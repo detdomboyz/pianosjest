@@ -4755,6 +4755,17 @@
       ]
     },
     {
+      "id": "detail-p-paired-waltz-right-entry-01",
+      "stage": "p7",
+      "branch": "paired-waltz-right-entry",
+      "fingerprint": "4a788a0c",
+      "challenge": true,
+      "preparation": [
+        "detail-p-paired-waltz-chord-to-bass-01",
+        "detail-p-paired-waltz-double-reply-01"
+      ]
+    },
+    {
       "id": "detail-p-left-waltz-eighth-relocate-01",
       "stage": "p7",
       "branch": "waltz-eighth-bass-shift",

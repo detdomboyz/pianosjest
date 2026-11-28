@@ -1539,6 +1539,20 @@
     events: [...pairedWaltzAlteredVoicing.events.slice(0, -1), [tone(62, 2, 'right')], pairedWaltzAlteredVoicing.events.at(-1)],
     options: { bpm: 48, beats: [2.5, 1, 1, 0.5, 1], startBeats: [0, 3, 4, 5, 6], articulation: 'standard' }
   };
+  const pairedWaltzRightEntry = {
+    id: 'detail-p-paired-waltz-right-entry-01',
+    title: 'Вальс с фа на «раз» и басом на «два»',
+    group: pairedWaltzPulse.group, groupTitle: pairedWaltzPulse.groupTitle, stage: 'p7',
+    after: pairedWaltzDoubleReply.id,
+    requires: [pairedWaltzChordToBass.id, pairedWaltzDoubleReply.id],
+    goal: 'Отпусти общий аккорд на «и» после «три». После полудоли тишины сыграй фа правой на новом «раз». Левая приготовит бас соль и вступит на «два».',
+    events: [
+      pairedWaltzChordToBass.events[0],
+      pairedWaltzDoubleReply.events.at(-1).filter(note => note.hand === 'right'),
+      pairedWaltzChordToBass.events[1]
+    ],
+    options: pairedWaltzRightAfterBass.options
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1553,7 +1567,7 @@
     pairedWaltzEighthBassShift, pairedWaltzUpbeat, pairedWaltzBassUpbeat, pairedWaltzBarlineHandoff,
     pairedWaltzBassHandoff, pairedWaltzDelayedMelody, pairedWaltzDyadEntry, pairedWaltzCommonBass, pairedWaltzRootFifth,
     pairedWaltzPickupDyad, pairedWaltzSharedCadence, pairedWaltzChordToBass, pairedWaltzRightAfterBass, pairedWaltzSharedReturn,
-    pairedWaltzAlteredVoicing, pairedWaltzDoubleReply);
+    pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -3771,6 +3785,48 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzDoubleReply.goal,
         context: 'Короткий мелодический ответ заканчивается перед сменой созвучия в вальсовом сопровождении.',
         sourceNote: 'Фитч описывает, как медленный темп даёт время подготовить положение руки и представить следующий звук. Ноты, пальцы, половина доли для паузы и темп выбраны для упражнения MelodiaJest.'
+      }
+    });
+  }
+
+  function describePairedWaltzRightEntry(lesson, adapter) {
+    const setup = 'Повтори общий аккорд и бас из первого подготовительного урока. Возьми C3–E3–G3 пальцами 5–3–1 левой и C4 большим пальцем правой. Во втором уроке найди верхнее F4 под безымянным. Педаль выключена.';
+    const motion = 'Отпусти четыре клавиши вместе на «и» после «три». Перемести левую руку к G2 и оставь её над клавишей. На новом «раз» нажми только F4 безымянным пальцем правой. На «два» отпусти фа и нажми G2 мизинцем левой.';
+    const count = 'При 48 BPM считай «раз-и, два-и, три-и | раз-и, два-и, три-и». Аккорд звучит две с половиной доли, затем тишина 625 мс. Фа и соль звучат по четверти. На «три» отпусти соль и досчитай последнюю долю в тишине.';
+    const hearing = 'Послушай образец. В первом такте слышны широкое созвучие и короткая пауза. Во втором сначала слышно только верхнее фа, через одну долю отвечает низкая соль.';
+    const mastery = 'После общего отпускания слышна восьмая пауза. На «раз» звучит только фа. На «два» отпусти фа и сыграй бас соль. На «три» отпусти бас.';
+    const hands = 'https://practisingthepiano.com/the-three-ss-part-one/';
+    const meter = 'https://www.oscarvandillen.com/basic_elements_of_music_theory/musical_notation/';
+    lesson.rhythm = waltzRhythm(pairedWaltzRightEntry.options, 'project-paired-waltz-right-entry-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Правая начинает новый такт', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-waltz-right-entry', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Проговори «три-и | раз, два». Вначале сыграй фа на «раз», а левой обозначь перенос к басу без звука. Проверь, что на сильной доле слышно одно фа. Затем добавь соль мизинцем точно на «два».',
+        motion, count, hearing,
+        'Если бас прозвучал вместе с фа или фа осталось под басом, остановись на двух одиночных звуках. Считай «раз, два, три» и меняй руки ровно на «два». Затем добавь общий аккорд и паузу.',
+        'Придумай своё созвучие и две удобные ноты для ответа. Освободи аккорд на последнем «и», оставь полдоли тишины и начни новый такт правой. Добавь бас на «два». Позанимайся 3–5 минут с отдыхом и повтори свою фразу после перерыва.'
+      ],
+      selfCheck: [
+        'Четыре клавиши отпущены вместе. Между аккордом и фа слышна восьмая пауза.',
+        'На новом «раз» звучит F4 правой. Левая готовится в тишине и вступает на «два».',
+        'Соль G2 заканчивается на «три». Кисти двигаются свободно, пальцы 4 справа и 5 слева проверяю за инструментом.'
+      ],
+      rhythmNotice: count,
+      references: [hands, meter],
+      referenceTitles: {
+        [hands]: 'Грэм Фитч. The Three S’s, часть 1, раздельная практика рук',
+        [meter]: 'Оскар ван Диллен. Basic elements of music theory, гл. 2, Note and rest values'
+      },
+      sourceEvidenceIds: ['fitch-silent-hand-delayed-entry-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightEntry.goal,
+        context: 'Мелодия начинает новый такт вальса, а бас отвечает на следующей доле.',
+        sourceNote: 'Фитч предлагает играть одну руку и обозначать движения другой без звука, чтобы слышать первую отдельно. Порядок вступлений, ноты, пальцы и темп выбраны для MelodiaJest.'
       }
     });
   }
@@ -7682,6 +7738,9 @@
     }
     if (!existing.has(pairedWaltzDoubleReply.id)) {
       describePairedWaltzDoubleReply(lessons.find(lesson => lesson.id === pairedWaltzDoubleReply.id), adapter);
+    }
+    if (!existing.has(pairedWaltzRightEntry.id)) {
+      describePairedWaltzRightEntry(lessons.find(lesson => lesson.id === pairedWaltzRightEntry.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);
