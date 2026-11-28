@@ -4779,6 +4779,18 @@
       ]
     },
     {
+      "id": "detail-p-paired-waltz-joined-third-01",
+      "stage": "p7",
+      "branch": "paired-waltz-joined-third",
+      "fingerprint": "84a63e0a",
+      "challenge": true,
+      "preparation": [
+        "detail-p-paired-waltz-right-entry-01",
+        "detail-p-left-waltz-eighth-relocate-01",
+        "detail-p-paired-waltz-double-reply-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-eighth-bass-shift-01",
       "stage": "p7",
       "branch": "paired-waltz-eighth-bass-shift",
