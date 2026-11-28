@@ -511,6 +511,40 @@ function assertWaltzSharedReturnPreparation(lesson, required) {
  }
 }
 
+function assertWaltzDoubleReplyPreparation(lesson, required) {
+ const [voicing, reply] = required;
+ assert.deepEqual(Array.from(required, row => row.id), [
+  'detail-p-paired-waltz-altered-voicing-01',
+  'detail-p-paired-waltz-right-rest-01'
+ ]);
+ for (const row of [lesson, voicing, reply]) {
+  assert.equal(row.contentKind, 'exercise');
+  assert.equal(row.handMode, 'split');
+  assert.equal(row.learning.timingPrecision, 'beat-boundary-v2');
+  assert.deepEqual(copy(row.rhythm.timeSignature), { numerator: 3, denominator: 4 });
+ }
+ assert.equal(lesson.steps.length, 5);
+ for (const hand of ['left', 'right']) {
+  for (const i of [0, 1, 2]) {
+   assert.deepEqual(waltzHandFrame(lesson, i, hand), waltzHandFrame(voicing, i, hand),
+    'The opening and first reply keep their prepared pitches, fingers and timing');
+  }
+  const [notes, start, duration, priorRest] = waltzHandFrame(voicing, 3, hand);
+  assert.deepEqual([start, duration, priorRest], [6, 1, 1]);
+  assert.deepEqual(waltzHandFrame(lesson, 4, hand), [notes, 6, 1, 0.5],
+   'Both hands keep the prepared voicing after an eighth rest');
+ }
+ for (const [i, length] of [[0, 1], [1, 0.5]]) {
+  const [notes, start, duration] = waltzHandFrame(reply, i, 'right');
+  assert.equal(notes.length, 1);
+  assert.deepEqual([start, duration], [i, 1]);
+  assert.deepEqual(waltzHandFrame(lesson, i + 2, 'right'), [notes, i + 4, length, 0],
+   'The prepared right fingers play separate notes and release the second halfway through beat three');
+ }
+ assert.deepEqual(waltzHandFrame(lesson, 3, 'left'), [[], 5, 0.5, 0],
+  'The left hand stays silent while the right finishes its reply');
+}
+
 function assertPreparedHandEvidence(lesson,preparation,lessons){
  if(lesson.handMode!=='split'){
   assert.ok(['left','right'].includes(lesson.handMode));assert.equal(preparation.handMode,lesson.handMode,'Optional motor preparation must use the same hand');
@@ -562,6 +596,10 @@ function assertPreparedHandEvidence(lesson,preparation,lessons){
  }
  if (lesson.learning.branch === 'paired-waltz-shared-return') {
   assertWaltzSharedReturnPreparation(lesson, required);
+  return;
+ }
+ if (lesson.learning.branch === 'paired-waltz-double-reply') {
+  assertWaltzDoubleReplyPreparation(lesson, required);
   return;
  }
  if (lesson.learning.branch === 'paired-waltz-altered-voicing') {
@@ -660,6 +698,24 @@ test('preparations precede lessons; historical branches stay independent and exp
   for(const [instrument,ls] of [['piano',app.lessons],['guitar',guitar.lessons]])for(const l of ls.filter(l=>l.learning?.after)){
     const entries=plan[instrument],i=entries.findIndex(e=>e.id===l.id);for(const id of l.learning.requires){const j=entries.findIndex(e=>e.id===id);assertPreparationEdge({instrument,lesson:l,preparation:ls.find(p=>p.id===id),entry:entries[i],preparationEntry:entries[j],index:i,preparationIndex:j,historicalIds:protectedPrerequisiteIds,canonicalRow:canonical.lessons.find(row=>row.id===l.id),plan,lessons:ls});}
   }
+});
+
+test('the short waltz reply needs the prepared fingers, silent eighth and identical joint voicing', () => {
+ const get = id => app.lessons.find(row => row.id === id);
+ const lesson = get('detail-p-paired-waltz-double-reply-01');
+ assert.ok(lesson);
+ const [voicing, reply] = lesson.learning.requires.map(get);
+ assertWaltzDoubleReplyPreparation(lesson, [voicing, reply]);
+ const wrongFinger = copy(reply);
+ wrongFinger.fingeringSpec.steps[1].find(finger => finger.hand === 'right').num = 3;
+ assert.throws(() => assertWaltzDoubleReplyPreparation(lesson, [voicing, wrongFinger]), /prepared right fingers/);
+ const filledRest = copy(lesson);
+ filledRest.rhythm.steps[3].durationBeats = 1;
+ filledRest.rhythm.steps[4].restBeforeBeats = 0;
+ assert.throws(() => assertWaltzDoubleReplyPreparation(filledRest, [voicing, reply]), /after an eighth rest/);
+ const changedVoicing = copy(lesson);
+ changedVoicing.fingeringSpec.steps[4][2].num = 5;
+ assert.throws(() => assertWaltzDoubleReplyPreparation(changedVoicing, [voicing, reply]), /keep the prepared voicing/);
 });
 
 test('the waltz after a shared chord needs the prepared release and a lone downbeat bass', () => {

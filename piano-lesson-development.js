@@ -1529,6 +1529,16 @@
     events: [...pairedWaltzRightAfterBass.events, pairedWaltzCommonBass.events[4]],
     options: pairedWaltzSharedReturn.options
   };
+  const pairedWaltzDoubleReply = {
+    id: 'detail-p-paired-waltz-double-reply-01',
+    title: 'Вальс с ответом до–ре перед аккордом',
+    group: pairedWaltzPulse.group, groupTitle: pairedWaltzPulse.groupTitle, stage: 'p7',
+    after: pairedWaltzAlteredVoicing.id,
+    requires: [pairedWaltzAlteredVoicing.id, pairedWaltzRightRest.id],
+    goal: 'После соль левой сыграй до–ре правой на «два–три». Отпусти ре на «и», выдержи полдоли тишины и вместе возьми фа–ля–фа на новом «раз».',
+    events: [...pairedWaltzAlteredVoicing.events.slice(0, -1), [tone(62, 2, 'right')], pairedWaltzAlteredVoicing.events.at(-1)],
+    options: { bpm: 48, beats: [2.5, 1, 1, 0.5, 1], startBeats: [0, 3, 4, 5, 6], articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1543,7 +1553,7 @@
     pairedWaltzEighthBassShift, pairedWaltzUpbeat, pairedWaltzBassUpbeat, pairedWaltzBarlineHandoff,
     pairedWaltzBassHandoff, pairedWaltzDelayedMelody, pairedWaltzDyadEntry, pairedWaltzCommonBass, pairedWaltzRootFifth,
     pairedWaltzPickupDyad, pairedWaltzSharedCadence, pairedWaltzChordToBass, pairedWaltzRightAfterBass, pairedWaltzSharedReturn,
-    pairedWaltzAlteredVoicing);
+    pairedWaltzAlteredVoicing, pairedWaltzDoubleReply);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -3719,6 +3729,48 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzAlteredVoicing.goal,
         context: 'Целая доля тишины даёт время найти новую гармонию после одиночного ответа правой.',
         sourceNote: 'Фитч предлагает в разборе вальса сначала найти клавиши следующего аккорда, затем сыграть. Подготовка обеих рук в заданной паузе, состав созвучий, пальцы и темп выбраны проектом.'
+      }
+    });
+  }
+
+  function describePairedWaltzDoubleReply(lesson, adapter) {
+    const setup = 'Повтори общее фа–ля–фа и пару до–ре правой по ссылкам подготовки. В первом такте на «раз» сыграй C3–E3–G3 левой пальцами 5–3–1 и C4 большим правой. Педаль выключена.';
+    const motion = 'Во втором такте на «раз» сыграй G2 мизинцем левой. На «два» отпусти бас и начни свободно перемещать левую к F3–A3. Правой сыграй C4 большим на «два» и D4 указательным на «три», освободив до. На «и» отпусти ре. Во время полудоли тишины приготовь правый безымянный над F4, левый указательный над F3 и большой над A3.';
+    const count = 'При 48 BPM считай «раз-и, два-и, три-и | раз-и, два-и, три-и | раз, два». На последнем «и» первого такта отпусти аккорд. На последнем «и» второго такта отпусти ре. Каждая восьмая пауза длится 625 мс. На новом «раз» нажми F3–A3 и F4 вместе и отпусти на «два».';
+    const hearing = 'Послушай образец и простучи счёт. Услышь бас, два отдельных звука правой, полдоли тишины и общее вступление с верхним фа.';
+    const mastery = 'Ре звучит первую половину третьей доли. На «и» все клавиши свободны. На новом «раз» слышно одно общее вступление, затем три клавиши отпускаются на «два».';
+    const slow = 'https://practisingthepiano.com/more-thoughts-on-slow-practising/';
+    const meter = 'https://www.oscarvandillen.com/basic_elements_of_music_theory/musical_notation/';
+    lesson.rhythm = waltzRhythm(pairedWaltzDoubleReply.options, 'project-paired-waltz-double-reply-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Два звука правой перед общим вступлением', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-waltz-double-reply', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Потренируй правую без пульса. Сыграй C4–D4 пальцами 1–2, отпусти ре и найди F4 безымянным. Левой отдельно сыграй G2 и после отпускания найди F3–A3 пальцами 2–1. Проверь положение лёгким касанием клавиш.',
+        motion, count, hearing,
+        'Если ре заполняет паузу или руки вступают вразнобой, повтори только «три-и-раз». Дай клавише ре подняться на «и» и дождись «раз» для всех трёх звуков. Когда стык получается спокойно, добавь до и бас.',
+        'Придумай свой двухзвуковый ответ правой в другой удобной позиции и выбери созвучие для обеих рук. Оставь вторую половину третьей доли тихой и вместе вступи на новом «раз». Занимайся 3–5 минут с отдыхом. После перерыва повтори свою фразу.'
+      ],
+      selfCheck: [
+        'На «два» и «три» слышны до и ре. Левая отпускает соль к началу ответа.',
+        'Ре освобождается на «и». До нового «раз» слышна полудоля тишины.',
+        'Фа–ля слева и фа справа начинаются одновременно. За инструментом проверяю пальцы 2–1 слева и 4 справа и свободу движения.'
+      ],
+      rhythmNotice: count,
+      references: [slow, meter],
+      referenceTitles: {
+        [slow]: 'Грэм Фитч. More Thoughts on Slow Practising',
+        [meter]: 'Оскар ван Диллен. Basic elements of music theory, гл. 2, Note and rest values'
+      },
+      sourceEvidenceIds: ['fitch-slow-placement-eighth-gap-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzDoubleReply.goal,
+        context: 'Короткий мелодический ответ заканчивается перед сменой созвучия в вальсовом сопровождении.',
+        sourceNote: 'Фитч описывает, как медленный темп даёт время подготовить положение руки и представить следующий звук. Ноты, пальцы, половина доли для паузы и темп выбраны для упражнения MelodiaJest.'
       }
     });
   }
@@ -7627,6 +7679,9 @@
     }
     if (!existing.has(pairedWaltzAlteredVoicing.id)) {
       describePairedWaltzAlteredVoicing(lessons.find(lesson => lesson.id === pairedWaltzAlteredVoicing.id), adapter);
+    }
+    if (!existing.has(pairedWaltzDoubleReply.id)) {
+      describePairedWaltzDoubleReply(lessons.find(lesson => lesson.id === pairedWaltzDoubleReply.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);

@@ -13,6 +13,9 @@ const { eventsInput, grade } = require('../service/game-grade.cjs');
 const registry = require('../service/course-registry.json');
 const sources = require('../docs/piano-curriculum-sources.json');
 const before = require('./fixtures/piano-before-waltz-altered-voicing-v1.json');
+const { catalogIds } = require('./fixtures/piano-before-b-major-paired-upper-turn-v1.json');
+const { catalogIdsAdded } = require('./fixtures/piano-before-paired-waltz-eighth-bass-shift-v1.json');
+const { extraCatalogIds } = require('./fixtures/piano-before-paired-waltz-chord-to-bass-v1.json');
 
 const id = 'detail-p-paired-waltz-altered-voicing-01';
 const voicingPrep = 'detail-p-paired-waltz-common-bass-01';
@@ -34,11 +37,14 @@ const app = loadApp({ events: true });
 app.setContentSection('learning');
 const learning = app.sectionLessons();
 const plan = vm.runInNewContext(fs.readFileSync(require.resolve('../curriculum-plan.js'),'utf8') + ';MUSIC_CURRICULUM_PLAN');
-const earlier = rows => rows.filter(row => row.id !== id);
+const earlierIds = new Set([...catalogIds, ...catalogIdsAdded, ...extraCatalogIds,
+  'detail-p-paired-waltz-chord-to-bass-01', 'detail-p-paired-waltz-right-after-bass-01', before.lastPriorId]);
+const earlier = rows => rows.filter(row => earlierIds.has(row.id));
 const target = () => learning.find(row => row.id === id);
 
 test('inserting the new voicing preserves every previous record, musical edition and Next destination', () => {
   const oldLearning = earlier(learning);
+  assert.equal(earlierIds.size, before.catalog);
   assert.equal(earlier(app.lessons).length,before.catalog);
   assert.equal(oldLearning.length,before.learning);
   assert.equal(earlier(registry.lessons).length,before.learning);
