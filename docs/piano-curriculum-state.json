@@ -1,7 +1,7 @@
 {
   "version": 1,
   "scope": "piano-only",
-  "status": "paused-by-user",
+  "status": "active-ready-for-next-local-batch",
   "automationId": "automation",
   "baseline": {
     "version": "23.4.0",
@@ -63,13 +63,13 @@
     "id": "waltz-double-right-reply-before-eighth-rest-and-shared-entry",
     "priority": 1,
     "phase": 308,
-    "status": "paused-awaiting-explicit-resume",
+    "status": "ready-for-next-local-stage",
     "action": "Проверить связку после баса на «раз» в 3/4. На «два» и «три» правая играет два отдельных звука, отпускает второй на «и» и оставляет восьмую паузу перед общим фа–ля–фа на новом «раз». Сверить короткий ответ C4–D4, подготовку обеих рук и первоисточник. Добавить одну связку при подтверждённом пробеле и удобном движении.",
     "checkpoint": "D:\\MelodiaJest-private\\host-maintenance\\local-checkpoints\\2026-11-28-307-23.5.271\\completion.json",
     "planReference": "docs/reports/piano-curriculum-2026-11-28-18.md",
     "plannedNewRecords": 1,
     "newLessonsImplemented": 0,
-    "resumeRequiresExplicitUserRequest": true,
+    "resumeRequiresExplicitUserRequest": false,
     "preparationCandidates": [
       "detail-p-paired-waltz-altered-voicing-01",
       "detail-p-paired-waltz-right-rest-01"
@@ -26815,7 +26815,7 @@
   "excludedWriteRoots": [
     "C:\\Users\\Alexander\\Documents\\web\\guitarjest"
   ],
-  "automationStatus": "PAUSED",
+  "automationStatus": "ACTIVE",
   "curriculumTarget": {
     "minimumMeaningfulLessons": 1000,
     "allowMore": true,
@@ -27050,7 +27050,7 @@
     "operationsGuide": "docs/MELODIAJEST_OPERATIONS.md",
     "hostingBackupsS3Authorized": true,
     "sameIntervalAndChatVerified": true,
-    "lastNativeUpdateVerifiedAt": "2026-11-28T10:31:43.076026+05:00",
+    "lastNativeUpdateVerifiedAt": "2026-11-29T00:59:35.265+05:00",
     "publicationMode": "local-course-development-until1000",
     "nativeSyncPending": false,
     "nativePromptSha256": "3c3fcc8647844785d9c339c24b22d3d80c3986fb48b848da80bd476618e48106",
@@ -27058,28 +27058,28 @@
     "canonicalPromptSha256": "3c3fcc8647844785d9c339c24b22d3d80c3986fb48b848da80bd476618e48106",
     "nativePromptNormalization": "universal-newlines-and-trailing-newline-trimmed",
     "sameAutomationVerified": true,
-    "latestUpdateReason": "Explicit user pause for MelodiaJest after separate publication.",
-    "nativeAutomationStatus": "PAUSED",
+    "latestUpdateReason": "Explicit user resumption of the existing MelodiaJest automation.",
+    "nativeAutomationStatus": "ACTIVE",
     "nativePauseObservedAt": "2026-11-28T05:37:19.693794+00:00",
     "automaticUnpauseAuthorized": false,
     "nativePauseObservationReport": "docs/reports/melodiajest-operations-2026-11-28-release-271.md",
-    "automationPausePreserved": true,
-    "status": "PAUSED",
-    "pausedIndefinitely": true,
+    "automationPausePreserved": false,
+    "status": "ACTIVE",
+    "pausedIndefinitely": false,
     "resumeAt": null,
     "pauseRequestedByUserAt": "2026-11-15T11:59:58.749969+00:00",
-    "resumeRequiresExplicitUserRequest": true,
-    "lastUserDirection": "разрешаю запуски каждые 20 минут",
-    "resumedAt": "2026-11-27T04:13:13.481Z",
-    "explicitUserResumeVerified": false,
-    "lastNativeResumeVerifiedAt": "2026-11-27T04:13:13.481Z",
-    "policyUpdatedOn": "2026-11-28",
+    "resumeRequiresExplicitUserRequest": false,
+    "lastUserDirection": "запусти запланированную задачу \"MelodiaJest - аккаунты, курс и эксплуатация\"",
+    "resumedAt": "2026-11-29T00:56:58.116+05:00",
+    "explicitUserResumeVerified": true,
+    "lastNativeResumeVerifiedAt": "2026-11-29T00:59:35.265+05:00",
+    "policyUpdatedOn": "2026-11-29",
     "resumeReport": "docs/reports/melodiajest-curriculum-resume-2026-11-18.md",
     "resumeScope": "piano-curriculum-only-and-required-supporting-fixes",
     "latestCursorVerification": "docs/qa/melodiajest-2026-11-28-302.json",
-    "nativeStatus": "PAUSED",
+    "nativeStatus": "ACTIVE",
     "pausePreservedAtCompletion": false,
-    "nativeStatusObservedAt": "2026-11-28T05:35:02.401784+05:00"
+    "nativeStatusObservedAt": "2026-11-29T00:59:35.265+05:00"
   },
   "lastDeployedProductCheckpoint": {
     "id": "2026-11-28-release-271",
@@ -48958,10 +48958,10 @@
     "report": "docs/reports/melodiajest-operations-2026-11-28-release-271.md"
   },
   "lastUserResume": {
-    "requestedOn": "2026-11-27",
-    "verifiedAt": "2026-11-27T04:13:13.481Z",
+    "requestedOn": "2026-11-29",
+    "verifiedAt": "2026-11-29T00:59:35.265+05:00",
     "source": "Explicit user request in this chat",
-    "userText": "разрешаю запуски каждые 20 минут",
+    "userText": "запусти запланированную задачу \"MelodiaJest - аккаунты, курс и эксплуатация\"",
     "status": "ACTIVE",
     "automationId": "automation",
     "scope": "piano-curriculum-only-and-required-supporting-fixes",
@@ -48970,9 +48970,8 @@
     "newAutomationCreated": false,
     "otherAutomationsChanged": false,
     "publicationBefore1000Authorized": false,
-    "firstLocalStage": 257,
-    "nextStage": 258,
-    "qa": "docs/qa/melodiajest-2026-11-27-257.json"
+    "firstLocalStage": 308,
+    "nextStage": 308
   },
   "lastLocalCopyReport": "docs/reports/melodiajest-operations-2026-11-28-307.md",
   "resolvedLocalMusicalCheckpoint234": {
