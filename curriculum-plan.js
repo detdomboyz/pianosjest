@@ -4899,6 +4899,17 @@
       ]
     },
     {
+      "id": "detail-p-paired-waltz-right-melody-to-g-bass-01",
+      "stage": "p7",
+      "branch": "paired-waltz-right-melody-to-g-bass",
+      "fingerprint": "ee5ab953",
+      "challenge": true,
+      "preparation": [
+        "detail-p-paired-waltz-c-major-right-continues-01",
+        "detail-p-paired-waltz-right-downbeat-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",

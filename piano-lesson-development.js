@@ -1666,6 +1666,16 @@
     events: [pairedWaltzFToCAfterRest.events.at(-1), ...rightWaltzFAfterRest.events.slice(0, 2)],
     options: { bpm: 48, beats: [1, 1, 1], articulation: 'standard' }
   };
+  const pairedWaltzRightMelodyToGBass = {
+    id: 'detail-p-paired-waltz-right-melody-to-g-bass-01',
+    title: 'Вальс: от ми правой к басу соль',
+    group: pairedWaltzPulse.group, groupTitle: pairedWaltzPulse.groupTitle, stage: 'p7',
+    after: pairedWaltzReleaseLeft.id,
+    requires: [pairedWaltzReleaseLeft.id, pairedWaltzRightDownbeat.id],
+    goal: 'Пока правая играет ре и ми, подготовь бас соль левой. На новом «раз» отпусти ми и вступи на G2 мизинцем, сохраняя пульс.',
+    events: [...pairedWaltzReleaseLeft.events, pairedWaltzRightDownbeat.events[1]],
+    options: { bpm: 48, beats: [1, 1, 1, 1], articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1683,7 +1693,7 @@
     pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry, pairedWaltzJoinedThird,
     pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat, pairedWaltzLeftThenRight,
     pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor, rightWaltzFAfterRest,
-    pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft);
+    pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft, pairedWaltzRightMelodyToGBass);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4286,6 +4296,47 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightThenLeft.goal,
         context: 'В вальсе низкий голос отвечает со второй доли. Пока звучит верхний голос, левая освобождает прежнюю форму и находит клавишу для ответа.',
         sourceNote: 'В Quick Cover Фитч предлагает найти поверхность следующей клавиши до звукоизвлечения. Здесь тот же порядок отрабатывается на соседнем ми без требования быстрого переноса. Ноты, пальцы и время вступления составлены для проекта.'
+      }
+    });
+  }
+
+  function describePairedWaltzRightMelodyToGBass(lesson, adapter) {
+    const setup = 'Повтори такт из урока «Вальс: левая отпускает, правая продолжает». Затем найди знакомую низкую соль G2 мизинцем левой. Поставь руку удобно над клавишей. Педаль выключена.';
+    const motion = 'На «раз» сыграй C3–E3–G3 пальцами 5–3–1 левой и C4 большим правой. На «два» отпусти четыре клавиши и сыграй D4 указательным правой. На «три» сыграй E4 средним. Пока звучат ре и ми, левая подводит мизинец к G2. На новом «раз» отпусти ми и в тот же момент возьми соль мизинцем.';
+    const count = 'Считай «раз, два, три | раз, два, три». При 48 BPM все четыре события длятся по четверти. Левая готовится над солью на «два» и «три» первого такта. Отпусти бас на «два» нового такта и досчитай «два, три» в тишине.';
+    const hearing = 'Послушай образец. После начального аккорда прозвучат ре и ми правой. Ми заканчивается в момент начала низкой соль. Бас звучит один и вступает точно на новом «раз».';
+    const mastery = 'Левая освобождает аккорд на «два» и успевает спокойно найти G2. На новом «раз» ми заканчивается одновременно со вступлением баса. Соль отпускается на «два».';
+    const practice = 'https://jeffreychappell.com/pianist/answers/';
+    lesson.rhythm = waltzRhythm(pairedWaltzRightMelodyToGBass.options, 'project-paired-waltz-right-melody-to-g-bass-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Подготовка левого баса во время мелодии', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-waltz-right-melody-to-g-bass', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Отдельно левой сыграй до–ми–соль на «раз». Освободи клавиши на «два» и заранее найди взглядом G2. Спокойно перемести руку левее, держи кисть близко к клавишам. Сыграй соль только на новом «раз».',
+        'Соедини «три | раз». Держи ми правой полную долю и заранее подготовь левый мизинец. Отпусти ми одновременно со вступлением баса. Затем добавь весь первый такт.',
+        motion, count, hearing,
+        'Если соль пришла до счёта, приготовь мизинец над ней и дождись «раз». Если бас запоздал, распознай нужную соль уже во время ре. Если ми ещё слышно под басом, разучи точное отпускание на стыке двух долей.',
+        'Придумай свой ответ басом на новом «раз». Выбери знакомую нижнюю клавишу и подготовь левую руку, пока правая заканчивает короткую фразу. Сначала проверь расстояние без звука. Позанимайся 3–5 минут с отдыхом и вернись к ответу после перерыва.'
+      ],
+      selfCheck: [
+        'После первого аккорда левая молчит две доли. Бас подготовлен до нового «раз».',
+        'Слышу ре, ми и низкую соль по четверти. На границе тактов ми заканчивается, соль начинается.',
+        'G2 сыграна мизинцем левой. Соль освобождается на «два», счёт продолжается до конца такта.'
+      ],
+      rhythmNotice: count,
+      references: [practice],
+      referenceTitles: {
+        [practice]: 'Джеффри Чаппелл. Answers, How to Accomplish Keyboard Leaps, выбор целевой клавиши и перенос'
+      },
+      sourceEvidenceIds: ['chappell-target-note-waltz-g-bass-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightMelodyToGBass.goal,
+        context: 'После короткой мелодии на второй и третьей доле вальса новый такт открывается одиночным басом. Левая использует две свободные доли для подготовки.',
+        sourceNote: 'Чаппелл предлагает заранее находить взглядом целевую клавишу и готовить переход близко к клавишам. Здесь эти приёмы помогают подготовить один левый бас во время мелодии. Ноты, пальцы, ритм и темп составлены для MelodiaJest.'
       }
     });
   }
@@ -8356,6 +8407,9 @@
     }
     if (!existing.has(pairedWaltzReleaseLeft.id)) {
       describePairedWaltzReleaseLeft(lessons.find(lesson => lesson.id === pairedWaltzReleaseLeft.id), adapter);
+    }
+    if (!existing.has(pairedWaltzRightMelodyToGBass.id)) {
+      describePairedWaltzRightMelodyToGBass(lessons.find(lesson => lesson.id === pairedWaltzRightMelodyToGBass.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);
