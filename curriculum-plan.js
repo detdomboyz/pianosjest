@@ -4791,6 +4791,18 @@
       ]
     },
     {
+      "id": "detail-p-paired-waltz-bass-melody-third-01",
+      "stage": "p7",
+      "branch": "paired-waltz-bass-melody-third",
+      "fingerprint": "33e63c4a",
+      "challenge": true,
+      "preparation": [
+        "detail-p-paired-waltz-right-after-bass-01",
+        "detail-p-paired-waltz-double-reply-01",
+        "detail-p-paired-waltz-joined-third-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-eighth-bass-shift-01",
       "stage": "p7",
       "branch": "paired-waltz-eighth-bass-shift",

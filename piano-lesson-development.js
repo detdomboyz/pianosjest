@@ -1563,6 +1563,16 @@
     events: [...pairedWaltzRightEntry.events, pairedWaltzDoubleReply.events.at(-1)],
     options: { bpm: 48, beats: [2.5, 1, 0.5, 1], startBeats: [0, 3, 4, 5], articulation: 'standard' }
   };
+  const pairedWaltzBassMelodyThird = {
+    id: 'detail-p-paired-waltz-bass-melody-third-01',
+    title: 'Вальс с коротким до перед созвучием',
+    group: pairedWaltzPulse.group, groupTitle: pairedWaltzPulse.groupTitle, stage: 'p7',
+    after: pairedWaltzJoinedThird.id,
+    requires: [pairedWaltzRightAfterBass.id, pairedWaltzDoubleReply.id, pairedWaltzJoinedThird.id],
+    goal: 'Начни такт соль левой. На «два» отпусти бас и сыграй короткое до правой. Освободи до на «и», выдержи паузу и сыграй фа–ля–фа обеими руками на «три».',
+    events: [...pairedWaltzRightAfterBass.events, pairedWaltzJoinedThird.events.at(-1)],
+    options: pairedWaltzJoinedThird.options
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1577,7 +1587,8 @@
     pairedWaltzEighthBassShift, pairedWaltzUpbeat, pairedWaltzBassUpbeat, pairedWaltzBarlineHandoff,
     pairedWaltzBassHandoff, pairedWaltzDelayedMelody, pairedWaltzDyadEntry, pairedWaltzCommonBass, pairedWaltzRootFifth,
     pairedWaltzPickupDyad, pairedWaltzSharedCadence, pairedWaltzChordToBass, pairedWaltzRightAfterBass, pairedWaltzSharedReturn,
-    pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry, pairedWaltzJoinedThird);
+    pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry, pairedWaltzJoinedThird,
+    pairedWaltzBassMelodyThird);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -3880,6 +3891,49 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzJoinedThird.goal,
         context: 'Мелодия начинает такт вальса, бас отвечает на второй доле, обе руки сходятся на третьей.',
         sourceNote: 'Фитч предлагает отдельно находить части аккорда при разучивании переноса. В этом упражнении MelodiaJest приём помогает подготовить нижние фа–ля. Ноты, пальцы и время переноса выбраны для проекта.'
+      }
+    });
+  }
+
+  function describePairedWaltzBassMelodyThird(lesson, adapter) {
+    const setup = 'Повтори первый аккорд C3–E3–G3 пальцами 5–3–1 левой и C4 большим правой. Левой по очереди найди G2 мизинцем и F3–A3 пальцами 2–1. В правой руке большой палец над C4, безымянный над F4. Педаль выключена.';
+    const motion = 'На новом «раз» нажми G2 мизинцем. На «два» отпусти бас, начни перенос левой к F3–A3 и нажми C4 большим пальцем правой. На «и» освободи до и приготовь безымянный над F4. На «три» нажми F3, A3 и F4 вместе.';
+    const count = 'При 48 BPM считай «раз-и, два-и, три-и | раз-и, два-и, три-и». Первый аккорд длится две с половиной доли. Отпусти его на «и» после «три». После восьмой паузы сыграй соль четверть, до восьмую, оставь ещё полдоли тишины. Последнее созвучие держи до нового «раз».';
+    const hearing = 'Послушай образец. После короткой тишины слышна соль, затем более высокое короткое до. За второй паузой слышно одно общее вступление, верхний голос поднимается к фа.';
+    const mastery = 'Бас умолкает к «два», до умолкает на «и». Левая начинает перенос сразу после отпускания баса. Фа справа и две ноты слева звучат вместе на «три».';
+    const position = 'https://pianoguide.net/wp-content/uploads/2023/03/Piano-Guide-IPAB-Lesson-1-Pages.pdf';
+    const meter = 'https://www.oscarvandillen.com/basic_elements_of_music_theory/musical_notation/';
+    lesson.rhythm = waltzRhythm(pairedWaltzBassMelodyThird.options, 'project-paired-waltz-bass-melody-third-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Короткий ответ перед общим вступлением', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-waltz-bass-melody-third', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Правой сыграй только короткое до на «два», отпусти его на «и» и возьми фа на «три». Кисть остаётся свободной. До и фа доступны большому и безымянному в одной позиции.',
+        'Левой отдельно отпусти G2 на «два» и перенеси руку к F3–A3 за целую долю. Сыграй обе клавиши на «три». Соедини руки и добавь первый такт.',
+        motion, count, hearing,
+        'Если бас остаётся под ответом или до занимает всю долю, медленно проговори «раз, два-и, три». Проверь два момента отпускания. Если созвучие распадается, приготовь обе руки у клавиш до «три».',
+        'Придумай свой такт с коротким ответом правой после баса. Выбери другие удобные ноты, оставь полдоли тишины и закончи общим созвучием. Позанимайся 3–5 минут и повтори свой такт после перерыва.'
+      ],
+      selfCheck: [
+        'Слышу соль только на первой доле, до только на первой половине второй. На «и» после «два» есть тишина.',
+        'Проверяю за инструментом пальцы правой 1 и 4. Левой удобно перенести руку после отпускания баса.',
+        'На «три» слышу три звука одним вступлением, на новом «раз» отпускаю их вместе.'
+      ],
+      rhythmNotice: count,
+      references: [position, meter],
+      referenceTitles: {
+        [position]: 'Питер Хостидж. The Piano Guide Book One, с. 11–12, позиция до мажора',
+        [meter]: 'Оскар ван Диллен. Basic elements of music theory, гл. 2, Note and rest values'
+      },
+      sourceEvidenceIds: ['hostage-c-position-waltz-release-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzBassMelodyThird.goal,
+        context: 'Вальсовый бас начинает такт. Короткий ответ оставляет место для общего вступления в конце такта.',
+        sourceNote: 'Питер Хостидж показывает, что в пятипальцевой позиции до мажора правая играет до большим пальцем, а фа безымянным. Последовательность вступлений, длительности и темп выбраны для MelodiaJest.'
       }
     });
   }
@@ -7797,6 +7851,9 @@
     }
     if (!existing.has(pairedWaltzJoinedThird.id)) {
       describePairedWaltzJoinedThird(lessons.find(lesson => lesson.id === pairedWaltzJoinedThird.id), adapter);
+    }
+    if (!existing.has(pairedWaltzBassMelodyThird.id)) {
+      describePairedWaltzBassMelodyThird(lessons.find(lesson => lesson.id === pairedWaltzBassMelodyThird.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);
