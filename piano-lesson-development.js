@@ -1706,6 +1706,18 @@
     events: [...pairedWaltzRightMelodyToBrokenGMajor.events, pairedWaltzBassUpbeat.events.at(-1)],
     options: { bpm: 48, beats: [1, 1, 1, 1, 1, 1, 1], articulation: 'standard' }
   };
+  const twoBlackKeysRight = Development.piano.find(lesson => lesson.id === 'detail-p-black-01');
+  const threeBlackKeysRight = Development.piano.find(lesson => lesson.id === 'detail-p-black-03');
+  const blackGroupsPentatonicShiftRight = {
+    id: 'detail-p-right-black-groups-pentatonic-shift-01',
+    title: 'Правая: с двух чёрных на три',
+    group: twoBlackKeysRight.group, groupTitle: twoBlackKeysRight.groupTitle, stage: 'p7',
+    after: pairedWaltzTwoCAfterFullB.id,
+    requires: [twoBlackKeysRight.id, threeBlackKeysRight.id],
+    goal: 'Сыграй две чёрные справа от до. Отпусти ре-диез на «и» после «два». За полдоли тишины перенеси правую к соседней тройке и сыграй фа-диез ровно на «три».',
+    events: [...twoBlackKeysRight.events.slice(0, 2), ...threeBlackKeysRight.events.slice(0, 3)],
+    options: { bpm: 48, beats: [1, 0.5, 1, 1, 1], rests: { 2: 0.5 }, articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1724,7 +1736,7 @@
     pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat, pairedWaltzLeftThenRight,
     pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor, rightWaltzFAfterRest,
     pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft, pairedWaltzRightMelodyToGBass, leftWaltzGMajorBassTopMiddle,
-    pairedWaltzRightMelodyToBrokenGMajor, pairedWaltzTwoCAfterFullB);
+    pairedWaltzRightMelodyToBrokenGMajor, pairedWaltzTwoCAfterFullB, blackGroupsPentatonicShiftRight);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4327,6 +4339,49 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightThenLeft.goal,
         context: 'В вальсе низкий голос отвечает со второй доли. Пока звучит верхний голос, левая освобождает прежнюю форму и находит клавишу для ответа.',
         sourceNote: 'В Quick Cover Фитч предлагает найти поверхность следующей клавиши до звукоизвлечения. Здесь тот же порядок отрабатывается на соседнем ми без требования быстрого переноса. Ноты, пальцы и время вступления составлены для проекта.'
+      }
+    });
+  }
+
+  function describeBlackGroupsPentatonicShiftRight(lesson, adapter) {
+    const setup = 'Найди правой две чёрные C♯4–D♯4 пальцами 2–3 и соседние три F♯4–G♯4–A♯4 пальцами 2–3–4. Между группами найди две соседние белые ми и фа. Проверь каждую позицию отдельно. Левая отдыхает, педаль выключена.';
+    const motion = 'Сыграй C♯4 указательным на «раз», затем D♯4 средним на «два». На «и» полностью отпусти D♯4. В тишине перенеси правую вправо, предплечье спокойно ведёт кисть. На «три» нажми F♯4 указательным, на «четыре» G♯4 средним, на новом «раз» A♯4 безымянным.';
+    const count = 'Размер 4/4, 48 BPM. До-диез занимает четверть. На «два» полдоли звучит ре-диез, на «и» полдоли тишины. Три верхние ноты идут четвертями. На «два» второго такта отпусти ля-диез и досчитай до нового «раз».';
+    const hearing = 'Послушай два звука, короткую тишину и три звука. Проговори счёт и простучи рисунок, оставляя место паузе. Услышь, что перенос помещается между короткой нотой и ровной третьей долей.';
+    const mastery = 'Между ре-диезом и фа-диезом ровно полдоли тишины. Указательный уверенно находит первую клавишу тройки, кисть остаётся свободной. Последнюю клавишу отпускаю на счёт «два».';
+    const groups = 'https://media.kjos.com/kjos/global.mt.lldns.net/kjos/pdf/Piano_Town_Teachers_Guide_Primer_Lessons.pdf';
+    const creating = 'https://practisingthepiano.com/create-first-teaching-improvisation-lesson-one/';
+    const { beats, bpm, rests } = blackGroupsPentatonicShiftRight.options;
+    lesson.rhythm = rhythmFromDurations(beats, bpm, 'project-right-black-groups-pentatonic-shift-v1', adapter, 4, rests);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Перенос между соседними группами чёрных клавиш', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'right-black-groups-pentatonic-shift', coverageDomain: 'collections',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Сначала без звука разучи сам переход. Приготовь средний у ре-диеза. На «и» начни движение всей руки к тройке. На «три» указательный находит фа-диез. Повтори медленно и добавь звуки по краям.',
+        motion, count, hearing,
+        'Если ре-диез звучит до «три», отдельно потренируй отпускание на «и». Если указательный попадает на соль-диез, перед переносом найди взглядом левую клавишу тройки. При напряжении уменьшай темп и возвращайся к тихой подготовке.',
+        'Придумай свой ответ из этих пяти чёрных клавиш. Можно оставить один звук в первой группе и два во второй. На смене групп сохрани полдоли тишины. Займись этим 3–5 минут с отдыхом и повтори после перерыва.'
+      ],
+      selfCheck: [
+        'Слышу две ноты, полдоли тишины и три ноты. Фа-диез звучит прямо на «три».',
+        'Справа пальцы 2–3 и 2–3–4. В паузе вся рука успевает спокойно сменить позицию.',
+        'Сохраняю счёт до конца и могу придумать другой ответ на тех же чёрных, оставляя паузу при переносе.'
+      ],
+      rhythmNotice: count,
+      references: [groups, creating],
+      referenceTitles: {
+        [groups]: 'Кит Снелл и Дайана Хайди. Piano Town Teacher’s Guide, с. 6, две и три чёрные клавиши',
+        [creating]: 'Форрест Кинни. Create First!, свободная фраза на ограниченном наборе клавиш'
+      },
+      sourceEvidenceIds: ['snell-hidy-black-key-group-shift-2026-11-29', 'kinney-black-key-free-play-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: blackGroupsPentatonicShiftRight.goal,
+        context: 'Пять чёрных клавиш в соседних группах дают материал для своей фразы. На стыке ученик свободно перемещает руку за отведённую восьмую паузу.',
+        sourceNote: 'Снелл и Хайди используют группы чёрных для ориентации и свободного перемещения руки. Кинни предлагает знакомиться со свободной игрой на небольшом наборе клавиш. Рисунок, ритм, перенос и аппликатура упражнения собраны MelodiaJest.'
       }
     });
   }
@@ -7163,16 +7218,17 @@
       provenance:{type:'project-technical-drill',author:'Упражнение проекта',purpose:'Сохранить внутренний пульс на конечной паузе, когда нет следующей атаки, которая показала бы её конец.',context:'Так заканчиваются короткие фразы и ответы перед следующим вступлением. Навык полезен при чтении, игре с партнёром и самостоятельном сопровождении.',sourceNote:'Последовательность C4 и её аппликатура созданы проектом. OpenLearn подтверждает длительности тишины, Open Music Theory — счёт и размер 4/4; это не цитата из произведения и не упражнение, утверждённое авторами. У издания copy и исходного URL различается нумерация примеров; здесь прочитаны Time Signatures / Counting, Examples 10–13.'}
     });
   }
-  function rhythmFromDurations(durations, bpm, source, adapter, beatsPerMeasure = 4) {
+  function rhythmFromDurations(durations, bpm, source, adapter, beatsPerMeasure = 4, rests = {}) {
     let cursor = 0;
     return adapter.normalizeRhythm({
       version: 1, source, bpm, practiceBpm: bpm,
       timeSignature: { numerator: beatsPerMeasure, denominator: 4 },
-      steps: durations.map(duration => {
-        const start = cursor;
-        cursor += duration;
+      steps: durations.map((duration, index) => {
+        const restBeforeBeats = rests[index] ?? 0;
+        const start = cursor + restBeforeBeats;
+        cursor = start + duration;
         return {
-          startBeat: start, durationBeats: duration, restBeforeBeats: 0,
+          startBeat: start, durationBeats: duration, restBeforeBeats,
           measure: Math.floor(start / beatsPerMeasure) + 1, beatInMeasure: start % beatsPerMeasure,
           sourceStartMs: Math.round(start * 60000 / bpm), sourceDurationMs: Math.round(duration * 60000 / bpm)
         };
@@ -8572,6 +8628,9 @@
     }
     if (!existing.has(pairedWaltzTwoCAfterFullB.id)) {
       describePairedWaltzTwoCAfterFullB(lessons.find(lesson => lesson.id === pairedWaltzTwoCAfterFullB.id), adapter);
+    }
+    if (!existing.has(blackGroupsPentatonicShiftRight.id)) {
+      describeBlackGroupsPentatonicShiftRight(lessons.find(lesson => lesson.id === blackGroupsPentatonicShiftRight.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);

@@ -1294,6 +1294,20 @@ test('the prepared whole right-hand finish transfers directly to a lower left ba
  assert.throws(() => assertWaltzRightMelodyToGBassPreparation(wrongBassFinger, required), /G2 on the new downbeat/);
 });
 
+test('the transfer across black-key groups keeps their prepared contacts at a new timed boundary', () => {
+ const get = id => app.lessons.find(row => row.id === id);
+ const lesson = get('detail-p-right-black-groups-pentatonic-shift-01');
+ assert.ok(lesson);
+ const [lower, upper] = lesson.learning.requires.map(get);
+ const contacts = (row, limit) => copy(row.steps.slice(0, limit).map((step, i) => [
+  app.stepMidiList(step), row.fingeringSpec.steps[i]
+ ]));
+ assert.deepEqual(contacts(lesson, 5), [...contacts(lower, 2), ...contacts(upper, 3)]);
+ assert.deepEqual(copy(lesson.rhythm.steps.map(step => [
+  step.sourceStartMs, step.sourceDurationMs, step.restBeforeBeats
+ ])), [[0, 1250, 0], [1250, 625, 0], [2500, 1250, 0.5], [3750, 1250, 0], [5000, 1250, 0]]);
+});
+
 test('the two-C return follows a full left quarter with both prepared fingerings', () => {
  const get = id => app.lessons.find(row => row.id === id);
  const lesson = get('detail-p-paired-waltz-two-c-after-full-b-01');

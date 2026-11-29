@@ -4944,6 +4944,17 @@
       ]
     },
     {
+      "id": "detail-p-right-black-groups-pentatonic-shift-01",
+      "stage": "p7",
+      "branch": "right-black-groups-pentatonic-shift",
+      "fingerprint": "7708d184",
+      "challenge": true,
+      "preparation": [
+        "detail-p-black-01",
+        "detail-p-black-03"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",
