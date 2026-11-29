@@ -1775,6 +1775,17 @@
       [...left, ...blackGroupsLeftwardReturnRight.events[index]]),
     options: { bpm: 48, beats: [1, 1, 0.5, 1, 1], rests: { 3: 0.5 }, articulation: 'standard' }
   };
+  const pairedBlackGroupsDivergingTransfer = {
+    id: 'detail-p-paired-black-groups-diverging-transfer-01',
+    title: 'Обе руки: перенос в разные стороны',
+    group: blackGroupsLeftwardTransferLeft.group, groupTitle: blackGroupsLeftwardTransferLeft.groupTitle, stage: 'p7',
+    after: pairedBlackGroupsLeftwardReturn.id,
+    requires: [blackGroupsLeftwardTransferLeft.id, blackGroupsPentatonicShiftRight.id, pairedBlackGroupsLeftwardReturn.id],
+    goal: 'На «и» после «два» отпусти обе клавиши. За полдоли перенеси левую руку влево, правую вправо. На «три» вместе сыграй ре-диез слева и фа-диез справа двумя указательными.',
+    events: blackGroupsLeftwardTransferLeft.events.slice(1, 5).map((left, index) =>
+      [...left, ...blackGroupsPentatonicShiftRight.events[index]]),
+    options: { bpm: 48, beats: [1, 0.5, 1, 1], rests: { 2: 0.5 }, articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1795,7 +1806,7 @@
     pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft, pairedWaltzRightMelodyToGBass, leftWaltzGMajorBassTopMiddle,
     pairedWaltzRightMelodyToBrokenGMajor, pairedWaltzTwoCAfterFullB, blackGroupsPentatonicShiftRight,
     blackGroupsLeftwardReturnRight, blackGroupsLeftwardTransferLeft, blackGroupsRightwardTransferLeft,
-    pairedBlackGroupsRightwardTransfer, pairedBlackGroupsLeftwardReturn);
+    pairedBlackGroupsRightwardTransfer, pairedBlackGroupsLeftwardReturn, pairedBlackGroupsDivergingTransfer);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4649,6 +4660,49 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedBlackGroupsLeftwardReturn.goal,
         context: 'Два подготовленных сольных спуска объединяются в короткую фразу на расстоянии октавы. Обе руки одновременно освобождают тройки и входят на правые клавиши пар после общей паузы.',
         sourceNote: 'Music Mark предлагает короткие фразы в ровном пульсе сначала отдельно и затем вместе. Alfred даёт положения пальцев на двух и трёх чёрных и бесшумное перемещение между группами одного размера. Нисходящая связка, общий перенос между разными группами, пауза и темп заданы проектом.'
+      }
+    });
+  }
+
+  function describePairedBlackGroupsDivergingTransfer(lesson, adapter) {
+    const setup = 'Из спуска левой возьми G♯3–F♯3–D♯3–C♯3 пальцами 3–4–2–3. Из подъёма правой возьми C♯4–D♯4–F♯4–G♯4 пальцами 2–3–2–3. Вспомни общий перенос влево, где обе руки отпускали клавиши вместе. Играй без педали.';
+    const motion = 'Начни на соль-диезе левой и до-диезе правой. На «два» сыграй F♯3 безымянным и D♯4 средним. На «и» отпусти обе клавиши. Перенеси левое предплечье влево к паре чёрных, а правое вправо к тройке. На «три» сыграй D♯3 и F♯4 обоими указательными. На «четыре» возьми C♯3 и G♯4 обоими средними.';
+    const count = 'Размер 4/4, темп 48 BPM. Пара на «два» звучит половину доли. На «и» начинается полдоли тишины. Первая, третья и четвёртая пары звучат четвертями. Последние клавиши отпусти вместе на новое «раз».';
+    const hearing = 'Послушай, как низкие звуки идут вниз, а высокие вверх. После тихого «и» две ноты снова вступают вместе. Простучи «два» и «три» с тихим «и» между ними, затем сыграй этот ритм.';
+    const mastery = 'После «два» обе руки вместе отпускают клавиши. В паузе предплечья уходят в разные стороны. На «три» два указательных вступают вместе, а на новом «раз» оба средних освобождают клавиши.';
+    const programme = 'https://www.musicmark.org.uk/a-common-approach/wp-content/uploads/2023/03/A-Common-Approach-Piano.pdf?x72353=';
+    const { beats, bpm, rests } = pairedBlackGroupsDivergingTransfer.options;
+    lesson.rhythm = rhythmFromDurations(beats, bpm, 'project-paired-black-groups-diverging-transfer-v1', adapter, 4, rests);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Разные направления рук после общей паузы', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-black-groups-diverging-transfer', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Начни с «два — и — три». Без звука подготовь безымянный левой на F♯3 и средний правой на D♯4. Смести предплечья в разные стороны и найди указательным левой правую клавишу пары, а указательным правой левую клавишу тройки.',
+        'Повтори этот перенос со звуком по одной руке. Затем сыграй пару на «два», вместе освободи клавиши на «и» и войди обоими указательными на «три». Добавь пары «раз» и «четыре», когда стык получается спокойно.',
+        motion, count, hearing,
+        'Если одна рука идёт вслед за другой, снова пройди движение без звука и проверь разные края групп. Если на «и» слышна одна нота или фа-диез вступает раньше, отработай одно общее отпускание и дождись «три».',
+        'Придумай короткий ответ на чёрных клавишах. Сам выбери первую и последнюю пару. Оставь полдоли тишины, смести руки в разные стороны и сыграй следующую пару вместе. Это движение пригодится, когда бас опускается, а мелодия поднимается. Позанимайся 3–5 минут и вернись к ответу после перерыва.'
+      ],
+      selfCheck: [
+        'На «и» отпускаю обе клавиши и слышу полдоли тишины.',
+        'На «три» играю D♯3 и F♯4 обоими указательными. Руки приходят с разных сторон и вступают вместе.',
+        'Отпускаю последнюю пару на новое «раз». В своей фразе сохраняю тихий перенос в разные стороны и общее вступление.'
+      ],
+      rhythmNotice: count,
+      references: [programme, alfredPrepBlackKeys],
+      referenceTitles: {
+        [programme]: 'Music Mark. A Common Approach, Piano P3–B2, независимость движений рук',
+        [alfredPrepBlackKeys]: 'Палмер, Манус и Летко. Alfred’s Basic Piano Library, Prep Course, Level A, с. 6–7'
+      },
+      sourceEvidenceIds: ['music-mark-p3-b2-arm-independence-2026-11-30', 'alfred-prep-a-black-key-silent-transfer-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedBlackGroupsDivergingTransfer.goal,
+        context: 'Из двух сольных рисунков получается короткая фраза, в которой руки за одну и ту же паузу перемещаются в разные стороны и одновременно вступают.',
+        sourceNote: 'Music Mark выделяет независимость движений рук и работу над короткими фрагментами в устойчивом пульсе. Alfred показывает пальцы на каждой группе и перенос без звука между однотипными группами. Пары, аппликатурная связка, пауза и темп составлены MelodiaJest.'
       }
     });
   }
@@ -8913,6 +8967,9 @@
     }
     if (!existing.has(pairedBlackGroupsLeftwardReturn.id)) {
       describePairedBlackGroupsLeftwardReturn(lessons.find(lesson => lesson.id === pairedBlackGroupsLeftwardReturn.id), adapter);
+    }
+    if (!existing.has(pairedBlackGroupsDivergingTransfer.id)) {
+      describePairedBlackGroupsDivergingTransfer(lessons.find(lesson => lesson.id === pairedBlackGroupsDivergingTransfer.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);

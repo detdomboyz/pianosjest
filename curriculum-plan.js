@@ -5013,6 +5013,18 @@
       ]
     },
     {
+      "id": "detail-p-paired-black-groups-diverging-transfer-01",
+      "stage": "p7",
+      "branch": "paired-black-groups-diverging-transfer",
+      "fingerprint": "645bbbff",
+      "challenge": true,
+      "preparation": [
+        "detail-p-left-black-groups-leftward-transfer-01",
+        "detail-p-right-black-groups-pentatonic-shift-01",
+        "detail-p-paired-black-groups-leftward-return-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",
