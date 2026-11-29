@@ -4839,6 +4839,19 @@
       ]
     },
     {
+      "id": "detail-p-paired-waltz-rejoin-third-01",
+      "stage": "p7",
+      "branch": "paired-waltz-rejoin-third",
+      "fingerprint": "6949ba88",
+      "challenge": true,
+      "preparation": [
+        "detail-p-paired-waltz-right-then-left-01",
+        "detail-p-paired-waltz-joined-third-01",
+        "course03-06",
+        "course04-07"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",

@@ -803,6 +803,37 @@ function assertWaltzRightThenLeftPreparation(lesson, required) {
   'The right hand releases for the left answer');
 }
 
+function assertWaltzRejoinThirdPreparation(lesson, required) {
+ const [opening, chord, leftLine, rightLine] = required;
+ assert.deepEqual(Array.from(required, row => row.id), [
+  'detail-p-paired-waltz-right-then-left-01',
+  'detail-p-paired-waltz-joined-third-01', 'course03-06', 'course04-07'
+ ]);
+ for (const row of [lesson, opening, chord]) {
+  assert.equal(row.contentKind, 'exercise');
+  assert.equal(row.handMode, 'split');
+  assert.equal(row.learning.timingPrecision, 'beat-boundary-v2');
+  assert.deepEqual(copy(row.rhythm.timeSignature), { numerator: 3, denominator: 4 });
+ }
+ assert.equal(lesson.steps.length, 7);
+ for (const hand of ['left', 'right']) {
+  for (let i = 0; i < opening.steps.length; i++) {
+   assert.deepEqual(waltzHandFrame(lesson, i, hand), waltzHandFrame(opening, i, hand),
+    'The full lead-in keeps its prepared notes and beat boundaries');
+  }
+  const [notes, start, length, rest] = waltzHandFrame(chord, chord.steps.length - 1, hand);
+  assert.deepEqual([start, length, rest], [5, 1, 0.5]);
+  assert.deepEqual(waltzHandFrame(lesson, 6, hand), [notes, 8, 1, 0],
+   'The prepared joint voicing returns on beat three without a preceding rest');
+ }
+ assert.deepEqual([waltzHandFrame(leftLine, 4, 'left'), waltzHandFrame(leftLine, 5, 'left')],
+  [[[[52, 'left', 3]], 4, 1, 0], [[[53, 'left', 2]], 5, 1, 0]],
+  'The left preparation supplies the adjacent E3–F3 with fingers 3–2');
+ assert.deepEqual([waltzHandFrame(rightLine, 8, 'right'), waltzHandFrame(rightLine, 9, 'right')],
+  [[[[67, 'right', 5]], 8, 1, 0], [[[65, 'right', 4]], 9, 1, 0]],
+  'The right preparation supplies the G4–F4 return with fingers 5–4');
+}
+
 function assertPreparedHandEvidence(lesson,preparation,lessons){
  if(lesson.handMode!=='split'){
   assert.ok(['left','right'].includes(lesson.handMode));assert.equal(preparation.handMode,lesson.handMode,'Optional motor preparation must use the same hand');
@@ -886,6 +917,10 @@ function assertPreparedHandEvidence(lesson,preparation,lessons){
  }
  if (lesson.learning.branch === 'paired-waltz-right-then-left') {
   assertWaltzRightThenLeftPreparation(lesson, required);
+  return;
+ }
+ if (lesson.learning.branch === 'paired-waltz-rejoin-third') {
+  assertWaltzRejoinThirdPreparation(lesson, required);
   return;
  }
  if (lesson.learning.branch === 'paired-waltz-altered-voicing') {
@@ -1018,6 +1053,23 @@ test('the prepared left reply keeps its middle finger and enters on beat two aft
  const delayedPreparation = copy(handoff);
  delayedPreparation.rhythm.steps[2].restBeforeBeats = 0.5;
  assert.throws(() => assertWaltzRightThenLeftPreparation(lesson, [opening, leftNote, delayedPreparation]), /solo left answer/);
+});
+
+test('the rejoined chord preserves the prepared fingers, full pulse and adjacent left step', () => {
+ const get = id => app.lessons.find(row => row.id === id);
+ const lesson = get('detail-p-paired-waltz-rejoin-third-01');
+ assert.ok(lesson);
+ const [opening, chord, leftLine, rightLine] = lesson.learning.requires.map(get);
+ assertWaltzRejoinThirdPreparation(lesson, [opening, chord, leftLine, rightLine]);
+ const split = copy(lesson);
+ split.rhythm.steps[6].startBeat = 8.5;
+ assert.throws(() => assertWaltzRejoinThirdPreparation(split, [opening, chord, leftLine, rightLine]), /returns on beat three/);
+ const differentVoicing = copy(lesson);
+ differentVoicing.fingeringSpec.steps[6][1].num = 2;
+ assert.throws(() => assertWaltzRejoinThirdPreparation(differentVoicing, [opening, chord, leftLine, rightLine]), /prepared joint voicing/);
+ const wrongPreparation = copy(leftLine);
+ wrongPreparation.fingeringSpec.steps[5][0].num = 1;
+ assert.throws(() => assertWaltzRejoinThirdPreparation(lesson, [opening, chord, wrongPreparation, rightLine]), /fingers 3–2/);
 });
 
 test('the new left downbeat preserves the prepared two-to-three move and stops the upper voice', () => {

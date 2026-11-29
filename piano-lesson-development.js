@@ -1613,6 +1613,16 @@
     events: [...pairedWaltzRightDownbeat.events, pairedWaltzLeftDownbeat.events.at(-1)],
     options: pairedWaltzLeftThenRight.options
   };
+  const pairedWaltzRejoinThird = {
+    id: 'detail-p-paired-waltz-rejoin-third-01',
+    title: 'Вальс: руки снова вместе на «три»',
+    group: pairedWaltzPulse.group, groupTitle: pairedWaltzPulse.groupTitle, stage: 'p7',
+    after: pairedWaltzRightThenLeft.id,
+    requires: [pairedWaltzRightThenLeft.id, pairedWaltzJoinedThird.id, 'course03-06', 'course04-07'],
+    goal: 'Сыграй соль правой на «раз» и ми левой на «два». На «три» отпусти ми и верни фа–ля–фа одним общим ударом.',
+    events: [...pairedWaltzRightThenLeft.events, pairedWaltzJoinedThird.events.at(-1)],
+    options: { bpm: 48, beats: [2.5, 1, 0.5, 1, 1, 1, 1], startBeats: [0, 3, 4, 5, 6, 7, 8], articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1629,7 +1639,7 @@
     pairedWaltzPickupDyad, pairedWaltzSharedCadence, pairedWaltzChordToBass, pairedWaltzRightAfterBass, pairedWaltzSharedReturn,
     pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry, pairedWaltzJoinedThird,
     pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat, pairedWaltzLeftThenRight,
-    pairedWaltzRightThenLeft);
+    pairedWaltzRightThenLeft, pairedWaltzRejoinThird);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4147,6 +4157,49 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightThenLeft.goal,
         context: 'В вальсе низкий голос отвечает со второй доли. Пока звучит верхний голос, левая освобождает прежнюю форму и находит клавишу для ответа.',
         sourceNote: 'В Quick Cover Фитч предлагает найти поверхность следующей клавиши до звукоизвлечения. Здесь тот же порядок отрабатывается на соседнем ми без требования быстрого переноса. Ноты, пальцы и время вступления составлены для проекта.'
+      }
+    });
+  }
+
+  function describePairedWaltzRejoinThird(lesson, adapter) {
+    const setup = 'Повтори вальс до ми левой из первой подготовки. Для общего «три» найди F3–A3 пальцами 2–1 левой и F4 безымянным 4 правой. Такое созвучие уже было в конце второго такта. Педаль выключена.';
+    const motion = 'На «раз» третьего такта сыграй G4 мизинцем 5 правой. На «два» отпусти соль и сыграй E3 средним 3 левой. Пока звучит ми, правая готовит F4. На «три» отпусти ми и сыграй F3–A3 и F4 вместе. На следующем «раз» отпусти все три клавиши.';
+    const count = 'При 48 BPM держи первое созвучие две с половиной доли, затем выдержи восьмую паузу. Во втором такте сыграй G2 четвертью, C4 восьмой, паузу восьмой и фа–ля–фа четвертью. В третьем такте на «раз, два, три» сыграй соль, ми и общее созвучие по четверти.';
+    const hearing = 'Послушай образец. В третьем такте высокая соль и низкое ми звучат по одному. За ними следует один общий удар трёх нот. В момент этого удара ми уже отпущено.';
+    const mastery = 'На «три» слышен один общий удар. Фа и ля левой вступают вместе с фа правой. Все три клавиши освобождаются на следующем «раз».';
+    const practice = 'https://practisingthepiano.com/practising-chords-part-three-the-difficult-chord/';
+    const meter = 'https://www.oscarvandillen.com/basic_elements_of_music_theory/musical_notation/';
+    lesson.rhythm = waltzRhythm(pairedWaltzRejoinThird.options, 'project-paired-waltz-rejoin-third-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Два одиночных звука и общий удар', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-waltz-rejoin-third', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Сначала сыграй ми–фа пальцами 3–2 левой вне счёта. Мягко поставь большой на ля и попробуй фа–ля вместе. Затем сыграй ми, отпусти его и возьми фа–ля одним общим движением. При напряжении отпусти клавиши и разучи только этот переход медленнее.',
+        'Повтори соль–фа правой пальцами 5–4. Затем оставь между ними долю для ми левой и на «три» присоедини правое фа к паре левой. Сначала сыграй один третий такт, затем всю фразу.',
+        motion, count, hearing,
+        'Если ля или верхнее фа слышны отдельно, проверь расположение пальцев без счёта и повтори один общий удар. Если ми остаётся под созвучием, отработай его отпускание вместе с новым нажатием левой.',
+        'Придумай своё окончание на «три». Выбери знакомое созвучие для обеих рук после двух одиночных четвертей. Подготовь его по частям и сыграй одним ударом. Позанимайся 3–5 минут с отдыхом и повтори свою фразу после перерыва.'
+      ],
+      selfCheck: [
+        'В третьем такте слышу соль на «раз», ми на «два» и три ноты вместе на «три».',
+        'Пара левой сыграна пальцами 2–1, верхнее фа безымянным правой. Ми отпускаю к началу созвучия.',
+        'На следующем «раз» отпускаю все три клавиши. В новом окончании снова проверяю общий удар на слух.'
+      ],
+      rhythmNotice: count,
+      references: [practice, meter],
+      referenceTitles: {
+        [practice]: 'Грэм Фитч. Practising Chords (Part Three), разучивание созвучия по группам нот',
+        [meter]: 'Оскар ван Диллен. Basic elements of music theory, гл. 2, Note and rest values'
+      },
+      sourceEvidenceIds: ['fitch-chord-components-waltz-rejoin-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRejoinThird.goal,
+        context: 'В конце вальсового такта басовый ответ возвращает обе руки к общему созвучию. Левая меняет одну ноту на пару, правая вступает после тихой для неё доли.',
+        sourceNote: 'Фитч показывает разучивание отдельных компонентов аккорда перед соединением. В проекте сначала готовится нижнее фа, затем фа–ля и только после этого обе руки. Высоты, пальцы и темп составлены для урока.'
       }
     });
   }
@@ -8077,6 +8130,7 @@
     if (!existing.has(pairedWaltzLeftThenRight.id)) {
       describePairedWaltzLeftThenRight(lessons.find(lesson => lesson.id === pairedWaltzLeftThenRight.id), adapter);
       describePairedWaltzRightThenLeft(lessons.find(lesson => lesson.id === pairedWaltzRightThenLeft.id), adapter);
+      describePairedWaltzRejoinThird(lessons.find(lesson => lesson.id === pairedWaltzRejoinThird.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);
