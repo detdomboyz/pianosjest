@@ -1643,6 +1643,19 @@
     events: [...pairedWaltzRightThenLeft.events, pairedWaltzJoinedThird.events.at(-1)],
     options: { bpm: 48, beats: [2.5, 1, 0.5, 1, 1, 1, 1], startBeats: [0, 3, 4, 5, 6, 7, 8], articulation: 'standard' }
   };
+  const pairedWaltzFToCAfterRest = {
+    id: 'detail-p-paired-waltz-f-to-c-after-rest-01',
+    title: 'Вальс: от фа–ля–фа к до мажору',
+    group: pairedWaltzPulse.group, groupTitle: pairedWaltzPulse.groupTitle, stage: 'p7',
+    after: rightWaltzFAfterRest.id,
+    requires: [pairedWaltzRejoinThird.id, leftWaltzPairToCMajor.id, rightWaltzFAfterRest.id],
+    goal: 'На «три» сыграй фа–ля левой и фа правой. На «и» отпусти все три клавиши. На новом «раз» сыграй до мажор левой и до правой одним общим вступлением.',
+    events: [
+      ...pairedWaltzRejoinThird.events.slice(-3),
+      [...leftWaltzPairToCMajor.events.at(-1), ...rightWaltzFAfterRest.events.at(-1)]
+    ],
+    options: { bpm: 48, beats: [1, 1, 0.5, 1], articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1659,7 +1672,8 @@
     pairedWaltzPickupDyad, pairedWaltzSharedCadence, pairedWaltzChordToBass, pairedWaltzRightAfterBass, pairedWaltzSharedReturn,
     pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry, pairedWaltzJoinedThird,
     pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat, pairedWaltzLeftThenRight,
-    pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor, rightWaltzFAfterRest);
+    pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor, rightWaltzFAfterRest,
+    pairedWaltzFToCAfterRest);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4262,6 +4276,49 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightThenLeft.goal,
         context: 'В вальсе низкий голос отвечает со второй доли. Пока звучит верхний голос, левая освобождает прежнюю форму и находит клавишу для ответа.',
         sourceNote: 'В Quick Cover Фитч предлагает найти поверхность следующей клавиши до звукоизвлечения. Здесь тот же порядок отрабатывается на соседнем ми без требования быстрого переноса. Ноты, пальцы и время вступления составлены для проекта.'
+      }
+    });
+  }
+
+  function describePairedWaltzFToCAfterRest(lesson, adapter) {
+    const setup = 'Повтори последний такт «Вальс: руки снова вместе на „три“». На «три» найди F3–A3 пальцами 2–1 левой и F4 пальцем 4 правой. Затем найди C3–E3–G3 пальцами 5–3–1 левой и C4 большим правой. Педаль выключена.';
+    const motion = 'Сыграй G4 мизинцем правой на «раз» и E3 средним левой на «два». На «три» отпусти ми и возьми фа–ля–фа вместе. На «и» освободи все три клавиши. В тишине подведи левую к до–ми–соль, справа приготовь большой над C4. На новом «раз» нажми все четыре клавиши одним движением.';
+    const count = 'Считай «раз-и, два-и, три-и | раз-и, два-и, три-и». Соль, ми и новые четыре звука держи по четверти. Фа–ля–фа звучит первую половину «три». На «и» полдоли тишины. На «два» второго такта освободи четыре клавиши и досчитай такт.';
+    const hearing = 'Послушай образец. После одиночных соль и ми слышно короткое фа–ля–фа. За тихой полудолей следует общий удар аккорда и верхнего до. Если верхнее до слышно отдельно, проверь общий момент нажатия.';
+    const mastery = 'На «и» после «три» все три старые клавиши свободны. На новом «раз» четыре ноты начинают звучать вместе и освобождаются на «два».';
+    const practice = 'https://app.hoffmanacademy.com/lessons/piano/when-the-saints-go-marching-in-hands-together/video/';
+    const meter = 'https://www.oscarvandillen.com/basic_elements_of_music_theory/musical_notation/';
+    lesson.rhythm = waltzRhythm(pairedWaltzFToCAfterRest.options, 'project-paired-waltz-f-to-c-after-rest-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Отпустить обе руки и начать новый такт вместе', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-waltz-f-to-c-after-rest', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Повтори две руки по отдельности. Слева фа–ля, отпускание на «и», затем до–ми–соль. Справа фа безымянным, отпускание на «и», затем до большим.',
+        'Скажи «три-и | раз» и простучи обеими руками только «три» и «раз». На клавишах повтори этот короткий стык. Добавь соль и ми, когда оба вступления и пауза слышны ясно.',
+        motion, count, hearing,
+        'Если прежнее ля или верхнее фа остаётся на «и», разучи отпускание каждой руки. Если новое созвучие распадается, найди четыре клавиши без счёта и сыграй их вместе. При напряжении отпусти руку и замедли стык.',
+        'Придумай свой переход через восьмую паузу. Возьми два знакомых удобных созвучия обеими руками. Освободи первое на «и» и начни второе на новом «раз». Позанимайся 3–5 минут с отдыхом и повтори свою фразу после перерыва.'
+      ],
+      selfCheck: [
+        'На «три» слышу короткое фа–ля–фа, а на «и» тишину в полдоли.',
+        'В тишине большой левой переходит с A3 на G3, большой правой готовит C4.',
+        'На новом «раз» слышу до–ми–соль и верхнее до вместе. На «два» отпускаю все четыре клавиши.'
+      ],
+      rhythmNotice: count,
+      references: [practice, meter],
+      referenceTitles: {
+        [practice]: 'Джозеф Хоффман. Урок 154, расшифровка, подготовка рук порознь и простукивание под счёт',
+        [meter]: 'Оскар ван Диллен. Basic elements of music theory, гл. 2, Note and rest values'
+      },
+      sourceEvidenceIds: ['hoffman-hands-separate-then-tap-waltz-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzFToCAfterRest.goal,
+        context: 'В конце такта вальса обе руки освобождают короткое созвучие. Тихая полудоля даёт время подготовить следующую гармонию и начать её на сильной доле.',
+        sourceNote: 'Хоффман предлагает освоить каждую руку отдельно, затем соединить их под счёт и простучать ритм. Здесь тот же порядок подготовки применяется к короткому переходу MelodiaJest. Ноты, пальцы, ритм 3/4 и темп заданы проектом.'
       }
     });
   }
@@ -8242,6 +8299,9 @@
       describePairedWaltzLeftThenRight(lessons.find(lesson => lesson.id === pairedWaltzLeftThenRight.id), adapter);
       describePairedWaltzRightThenLeft(lessons.find(lesson => lesson.id === pairedWaltzRightThenLeft.id), adapter);
       describePairedWaltzRejoinThird(lessons.find(lesson => lesson.id === pairedWaltzRejoinThird.id), adapter);
+    }
+    if (!existing.has(pairedWaltzFToCAfterRest.id)) {
+      describePairedWaltzFToCAfterRest(lessons.find(lesson => lesson.id === pairedWaltzFToCAfterRest.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);

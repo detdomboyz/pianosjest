@@ -4876,6 +4876,18 @@
       ]
     },
     {
+      "id": "detail-p-paired-waltz-f-to-c-after-rest-01",
+      "stage": "p7",
+      "branch": "paired-waltz-f-to-c-after-rest",
+      "fingerprint": "597d2a29",
+      "challenge": true,
+      "preparation": [
+        "detail-p-paired-waltz-rejoin-third-01",
+        "detail-p-left-waltz-pair-to-c-major-01",
+        "detail-p-right-waltz-f-to-c-after-rest-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",
