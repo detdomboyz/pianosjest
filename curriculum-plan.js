@@ -4989,6 +4989,18 @@
       ]
     },
     {
+      "id": "detail-p-paired-black-groups-rightward-transfer-01",
+      "stage": "p7",
+      "branch": "paired-black-groups-rightward-transfer",
+      "fingerprint": "762c557d",
+      "challenge": true,
+      "preparation": [
+        "detail-p-left-black-groups-rightward-transfer-01",
+        "detail-p-right-black-groups-pentatonic-shift-01",
+        "detail-p-paired-waltz-shared-rest-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",
