@@ -1676,6 +1676,16 @@
     events: [...pairedWaltzReleaseLeft.events, pairedWaltzRightDownbeat.events[1]],
     options: { bpm: 48, beats: [1, 1, 1, 1], articulation: 'standard' }
   };
+  const leftWaltzGMajorBassTopMiddle = {
+    id: 'detail-p-left-waltz-g-major-bass-top-middle-01',
+    title: 'Левая: соль–ре–си в вальсе',
+    group: leftWaltzBass.group, groupTitle: leftWaltzBass.groupTitle, stage: 'p7',
+    after: pairedWaltzRightMelodyToGBass.id,
+    requires: [leftWaltzPassingBass.id, pairedWaltzBassUpbeat.id, 'detail-p-g-major-split-left-01'],
+    goal: 'Сыграй соль, ре и си левой по одной ноте на долю. Отпусти ре и сыграй си средним прямо на «три».',
+    events: [...leftWaltzPassingBass.events.slice(0, 2), leftWaltzPassingBass.events[3]],
+    options: { bpm: 48, beats: [1, 1, 1], articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1693,7 +1703,7 @@
     pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry, pairedWaltzJoinedThird,
     pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat, pairedWaltzLeftThenRight,
     pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor, rightWaltzFAfterRest,
-    pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft, pairedWaltzRightMelodyToGBass);
+    pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft, pairedWaltzRightMelodyToGBass, leftWaltzGMajorBassTopMiddle);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4296,6 +4306,46 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightThenLeft.goal,
         context: 'В вальсе низкий голос отвечает со второй доли. Пока звучит верхний голос, левая освобождает прежнюю форму и находит клавишу для ответа.',
         sourceNote: 'В Quick Cover Фитч предлагает найти поверхность следующей клавиши до звукоизвлечения. Здесь тот же порядок отрабатывается на соседнем ми без требования быстрого переноса. Ноты, пальцы и время вступления составлены для проекта.'
+      }
+    });
+  }
+
+  function describeLeftWaltzGMajorBassTopMiddle(lesson, adapter) {
+    const setup = 'Положи левую на пять белых клавиш от нижней соль G2 до ре D3. Мизинец 5 на соль, средний 3 на си B2, большой 1 на ре. Правая отдыхает, играй без педали.';
+    const motion = 'На «раз» сыграй соль. На «два» отпусти соль и сыграй ре большим. На «три» отпусти ре и нажми си средним. Кисть остаётся в той же позиции. В конце отпусти си на следующем «раз».';
+    const count = 'В размере 3/4 при 48 BPM на каждую ноту приходится ровно одна доля. Произнеси «раз, два, три | раз» и отметь последним «раз» отпускание си.';
+    const hearing = 'Послушай образец и напой ход «низко, выше, в середину». Первая нота задаёт начало такта, две следующие продолжают движение. Затем сравни с уроком, где си звучит на «и» после «три».';
+    const mastery = 'Три отдельных звука идут по четверти. Ре заканчивается в момент вступления си прямо на «три». На новом «раз» все клавиши свободны.';
+    const kinney = 'https://www.mtac.org/wp-content/uploads/2013/05/Forrest-Kinney-Teaching-Songwriting.pdf';
+    lesson.rhythm = waltzRhythm(leftWaltzGMajorBassTopMiddle.options, 'project-left-waltz-g-major-bass-top-middle-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Разложенное трезвучие в 3/4', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'left-waltz-g-major-bass-top-middle', coverageDomain: 'arpeggios',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Повтори первые две ноты урока «Левая: си перед новым басом вальса». Сыграй соль и ре по четверти. Отдельно потренируй «два, три»: большой отпускает ре ровно тогда, когда средний нажимает си.',
+        motion, count, hearing,
+        'Если после ре выходит полдоли тишины, замедли счёт и приготовь средний над си. Если ре слышно вместе с си, отдельно отработай отпускание большого на «три». Затем снова сыграй весь такт.',
+        'Придумай свой такт на другом знакомом трезвучии в удобной позиции. Начни с низкой ноты, затем сыграй верхнюю и среднюю. Сохрани по одной доле на звук. Позанимайся 3–5 минут с отдыхом и повтори после перерыва.'
+      ],
+      selfCheck: [
+        'Слышу соль, ре и си в порядке 5–1–3. Позиция левой остаётся удобной.',
+        'На «три» си вступает одновременно с отпусканием ре. Вторая доля целая.',
+        'Удерживаю си до следующего «раз» и отпускаю её в это мгновение.'
+      ],
+      rhythmNotice: count,
+      references: [kinney],
+      referenceTitles: {
+        [kinney]: 'Форрест Кинни. Teaching Songwriting, с. 1, разложенные аккорды в сопровождении'
+      },
+      sourceEvidenceIds: ['kinney-broken-chord-waltz-g-major-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: leftWaltzGMajorBassTopMiddle.goal,
+        context: 'Один такт сопровождения из трёх звуков соль-мажорного трезвучия. Си на третьей доле завершает рисунок и подготавливает начало нового такта.',
+        sourceNote: 'Кинни предлагает разлагать аккорды в сопровождении и менять их ритм. Ноты, пальцы, размер и темп этого упражнения составлены для MelodiaJest.'
       }
     });
   }
@@ -8410,6 +8460,9 @@
     }
     if (!existing.has(pairedWaltzRightMelodyToGBass.id)) {
       describePairedWaltzRightMelodyToGBass(lessons.find(lesson => lesson.id === pairedWaltzRightMelodyToGBass.id), adapter);
+    }
+    if (!existing.has(leftWaltzGMajorBassTopMiddle.id)) {
+      describeLeftWaltzGMajorBassTopMiddle(lessons.find(lesson => lesson.id === leftWaltzGMajorBassTopMiddle.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);

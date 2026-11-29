@@ -939,7 +939,34 @@ function assertWaltzRightMelodyToGBassPreparation(lesson, required) {
  assert.equal(lesson.rhythm.steps[3].beatInMeasure, 0);
 }
 
+function assertWaltzGMajorBassTopMiddlePreparation(lesson, required) {
+ const [passing, upbeat, scale] = required;
+ assert.deepEqual(Array.from(required, row => row.id), [
+  'detail-p-left-waltz-passing-bass-01',
+  'detail-p-paired-waltz-bass-upbeat-01',
+  'detail-p-g-major-split-left-01'
+ ]);
+ assert.equal(lesson.handMode, 'left');
+ assert.equal(lesson.steps.length, 3);
+ assert.deepEqual([0, 1, 2, 3, 4].map(i => waltzHandFrame(scale, i, 'left')[0]),
+  [[[43, 'left', 5]], [[45, 'left', 4]], [[47, 'left', 3]], [[48, 'left', 2]], [[50, 'left', 1]]],
+  'The earlier scale starts in the complete G2–D3 left-hand position');
+ for (const i of [0, 1]) {
+  assert.deepEqual(waltzHandFrame(lesson, i, 'left'), waltzHandFrame(passing, i, 'left'),
+   'Keep the two prepared quarter notes');
+ }
+ const [middle, start, duration, rest] = waltzHandFrame(upbeat, 2, 'left');
+ assert.deepEqual([start, duration, rest], [2.5, 0.5, 0.5]);
+ assert.deepEqual(middle, waltzHandFrame(passing, 3, 'left')[0]);
+ assert.deepEqual(waltzHandFrame(lesson, 2, 'left'), [middle, 2, 1, 0],
+  'Place the prepared B2 on beat three for a full quarter');
+}
+
 function assertPreparedHandEvidence(lesson,preparation,lessons){
+ if (lesson.learning.branch === 'left-waltz-g-major-bass-top-middle') {
+  assertWaltzGMajorBassTopMiddlePreparation(lesson, lesson.learning.requires.map(id => lessons.find(candidate => candidate.id === id)));
+  return;
+ }
  if (lesson.learning.branch === 'right-waltz-f-to-c-after-rest') {
   assertWaltzFAfterRestPreparation(lesson, lesson.learning.requires.map(id => lessons.find(candidate => candidate.id === id)));
   return;
@@ -1213,6 +1240,25 @@ test('the prepared whole right-hand finish transfers directly to a lower left ba
  const wrongBassFinger = copy(lesson);
  wrongBassFinger.fingeringSpec.steps[3][0].num = 4;
  assert.throws(() => assertWaltzRightMelodyToGBassPreparation(wrongBassFinger, required), /G2 on the new downbeat/);
+});
+
+test('a split-hand upbeat prepares the pitches but the new left bar puts B2 on beat three', () => {
+ const get = id => app.lessons.find(row => row.id === id);
+ const lesson = get('detail-p-left-waltz-g-major-bass-top-middle-01');
+ assert.ok(lesson);
+ const required = lesson.learning.requires.map(get);
+ assertWaltzGMajorBassTopMiddlePreparation(lesson, required);
+ const late = copy(lesson);
+ late.rhythm.steps[2].startBeat = 2.5;
+ late.rhythm.steps[2].durationBeats = 0.5;
+ late.rhythm.steps[2].restBeforeBeats = 0.5;
+ assert.throws(() => assertWaltzGMajorBassTopMiddlePreparation(late, required), /B2 on beat three/);
+ const changedFinger = copy(lesson);
+ changedFinger.fingeringSpec.steps[2][0].num = 2;
+ assert.throws(() => assertWaltzGMajorBassTopMiddlePreparation(changedFinger, required), /B2 on beat three/);
+ const shortenedD = copy(lesson);
+ shortenedD.rhythm.steps[1].durationBeats = 0.5;
+ assert.throws(() => assertWaltzGMajorBassTopMiddlePreparation(shortenedD, required), /two prepared quarter notes/);
 });
 
 test('a prepared shared downbeat releases before the right hand finishes the waltz bar', () => {

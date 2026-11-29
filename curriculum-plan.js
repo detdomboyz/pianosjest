@@ -4910,6 +4910,18 @@
       ]
     },
     {
+      "id": "detail-p-left-waltz-g-major-bass-top-middle-01",
+      "stage": "p7",
+      "branch": "left-waltz-g-major-bass-top-middle",
+      "fingerprint": "bfd3d81e",
+      "challenge": true,
+      "preparation": [
+        "detail-p-left-waltz-passing-bass-01",
+        "detail-p-paired-waltz-bass-upbeat-01",
+        "detail-p-g-major-split-left-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",
