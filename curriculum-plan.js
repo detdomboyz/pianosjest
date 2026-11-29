@@ -4803,6 +4803,18 @@
       ]
     },
     {
+      "id": "detail-p-paired-waltz-right-downbeat-01",
+      "stage": "p7",
+      "branch": "paired-waltz-right-downbeat",
+      "fingerprint": "f596b71d",
+      "challenge": true,
+      "preparation": [
+        "detail-p-paired-waltz-bass-melody-third-01",
+        "detail-p-paired-waltz-left-rest-01",
+        "course04-07"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-eighth-bass-shift-01",
       "stage": "p7",
       "branch": "paired-waltz-eighth-bass-shift",

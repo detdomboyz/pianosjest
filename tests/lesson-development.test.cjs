@@ -658,6 +658,44 @@ function assertWaltzBassMelodyThirdPreparation(lesson, required) {
  }
 }
 
+function assertWaltzRightDownbeatPreparation(lesson, required) {
+ const [opening, release, melody] = required;
+ assert.deepEqual(Array.from(required, row => row.id), [
+  'detail-p-paired-waltz-bass-melody-third-01',
+  'detail-p-paired-waltz-left-rest-01',
+  'course04-07'
+ ]);
+ for (const row of [lesson, opening, release, melody]) {
+  assert.equal(Catalog.sectionOf('piano', row, app.themes), 'learning', 'Each preparation is classified as learning');
+  assert.deepEqual(copy(row.rhythm.timeSignature), { numerator: 3, denominator: 4 });
+ }
+ for (const row of [lesson, opening, release]) {
+  assert.equal(row.contentKind, 'exercise');
+  assert.equal(row.handMode, 'split');
+  assert.equal(row.learning.timingPrecision, 'beat-boundary-v2');
+ }
+ assert.equal(lesson.steps.length, 5);
+ for (const hand of ['left', 'right']) {
+  for (const i of [0, 1, 2, 3]) {
+   assert.deepEqual(waltzHandFrame(lesson, i, hand), waltzHandFrame(opening, i, hand),
+    'The first two bars retain the prepared contacts and release boundaries');
+  }
+ }
+ assert.deepEqual(waltzHandFrame(release, 1, 'left'), [[[48, 'left', 5]], 1, 1, 0]);
+ assert.deepEqual(waltzHandFrame(release, 2, 'left'), [[], 2, 1, 0],
+  'The left-hand preparation releases at the entrance of the next solo note');
+ assert.deepEqual(waltzHandFrame(release, 2, 'right'), [[[64, 'right', 3]], 2, 1, 0]);
+ const [from, fromStart, fromLength, fromRest] = waltzHandFrame(melody, 7, 'right');
+ const [to, toStart, toLength, toRest] = waltzHandFrame(melody, 8, 'right');
+ assert.deepEqual([from, to, fromStart, fromLength, fromRest, toStart, toLength, toRest],
+  [[[65, 'right', 4]], [[67, 'right', 5]], 7, 1, 0, 8, 1, 0], 'The melody preparation uses full consecutive F4 and G4');
+ assert.deepEqual(waltzHandFrame(lesson, 3, 'right'), [from, 5, fromLength, 0.5]);
+ assert.deepEqual(waltzHandFrame(lesson, 4, 'right'), [to, 6, toLength, 0],
+  'The prepared little finger enters immediately at the next downbeat');
+ assert.deepEqual(waltzHandFrame(lesson, 4, 'left'), [[], 6, toLength, 0],
+  'The new downbeat contains no left-hand attack');
+}
+
 function assertPreparedHandEvidence(lesson,preparation,lessons){
  if(lesson.handMode!=='split'){
   assert.ok(['left','right'].includes(lesson.handMode));assert.equal(preparation.handMode,lesson.handMode,'Optional motor preparation must use the same hand');
@@ -725,6 +763,10 @@ function assertPreparedHandEvidence(lesson,preparation,lessons){
  }
  if (lesson.learning.branch === 'paired-waltz-bass-melody-third') {
   assertWaltzBassMelodyThirdPreparation(lesson, required);
+  return;
+ }
+ if (lesson.learning.branch === 'paired-waltz-right-downbeat') {
+  assertWaltzRightDownbeatPreparation(lesson, required);
   return;
  }
  if (lesson.learning.branch === 'paired-waltz-altered-voicing') {
@@ -823,6 +865,25 @@ test('preparations precede lessons; historical branches stay independent and exp
   for(const [instrument,ls] of [['piano',app.lessons],['guitar',guitar.lessons]])for(const l of ls.filter(l=>l.learning?.after)){
     const entries=plan[instrument],i=entries.findIndex(e=>e.id===l.id);for(const id of l.learning.requires){const j=entries.findIndex(e=>e.id===id);assertPreparationEdge({instrument,lesson:l,preparation:ls.find(p=>p.id===id),entry:entries[i],preparationEntry:entries[j],index:i,preparationIndex:j,historicalIds:protectedPrerequisiteIds,canonicalRow:canonical.lessons.find(row=>row.id===l.id),plan,lessons:ls});}
   }
+});
+
+test('the barline continuation preserves the prepared right finger and the release of accompaniment', () => {
+ const get = id => app.lessons.find(row => row.id === id);
+ const lesson = get('detail-p-paired-waltz-right-downbeat-01');
+ assert.ok(lesson);
+ const [opening, release, melody] = lesson.learning.requires.map(get);
+ assertWaltzRightDownbeatPreparation(lesson, [opening, release, melody]);
+ const lateG = copy(lesson);
+ lateG.rhythm.steps[4].startBeat = 6.5;
+ assert.throws(() => assertWaltzRightDownbeatPreparation(lateG, [opening, release, melody]), /immediately at the next downbeat/);
+ const shiftedRelease = copy(release);
+ shiftedRelease.rhythm.steps[2].restBeforeBeats = 0.5;
+ assert.throws(() => assertWaltzRightDownbeatPreparation(lesson, [opening, shiftedRelease, melody]), /releases at the entrance/);
+ const wrongFinger = copy(melody);
+ wrongFinger.fingeringSpec.steps[8][0].num = 3;
+ assert.throws(() => assertWaltzRightDownbeatPreparation(lesson, [opening, release, wrongFinger]), /consecutive F4 and G4/);
+ const wrongKind = { ...melody, contentKind: 'piece' };
+ assert.throws(() => assertWaltzRightDownbeatPreparation(lesson, [opening, release, wrongKind]), /classified as learning/);
 });
 
 test('the short thumb reply uses the prepared opening and preserves the silent half beat', () => {
