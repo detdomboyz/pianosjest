@@ -5037,6 +5037,18 @@
       ]
     },
     {
+      "id": "detail-p-left-repeat-right-black-groups-transfer-01",
+      "stage": "p7",
+      "branch": "left-repeat-right-black-groups-transfer",
+      "fingerprint": "19cd5c50",
+      "challenge": true,
+      "preparation": [
+        "detail-p-eighth-rest-repeat-left-01",
+        "detail-p-right-black-groups-pentatonic-shift-01",
+        "detail-p-eighth-rest-repeat-paired-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",
