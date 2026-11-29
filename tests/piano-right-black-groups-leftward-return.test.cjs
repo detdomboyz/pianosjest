@@ -52,8 +52,8 @@ test('the historical lessons, editions, route and source applications stay exact
   ]) assert.equal(hash(sample), checksum);
   const oldSources = sources.entries.slice(0, before.sourceEntries).map(entry => sourceIds.includes(entry.id) ? {
     ...entry,
-    lessonIds: entry.lessonIds.filter(lessonId => lessonId !== id),
-    applications: entry.applications.filter(use => !use.lessonIds.includes(id))
+    lessonIds: entry.lessonIds.filter(lessonId => ids.has(lessonId)),
+    applications: entry.applications.filter(use => use.lessonIds.some(lessonId => ids.has(lessonId)))
   } : entry);
   assert.equal(hash(oldSources), before.sourcesSha);
   assert.equal(oldSources.reduce((sum, entry) => sum + (entry.applications?.length ?? 0), 0), before.sourceApplications);

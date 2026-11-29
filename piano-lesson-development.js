@@ -1708,6 +1708,7 @@
   };
   const twoBlackKeysRight = Development.piano.find(lesson => lesson.id === 'detail-p-black-01');
   const threeBlackKeysRight = Development.piano.find(lesson => lesson.id === 'detail-p-black-03');
+  const threeBlackKeysLeft = Development.piano.find(lesson => lesson.id === 'detail-p-black-04');
   const pianoTownBlackKeys = 'https://media.kjos.com/kjos/global.mt.lldns.net/kjos/pdf/Piano_Town_Teachers_Guide_Primer_Lessons.pdf';
   const kinneyCreateFirst = 'https://practisingthepiano.com/create-first-teaching-improvisation-lesson-one/';
   const blackGroupsPentatonicShiftRight = {
@@ -1730,6 +1731,16 @@
     events: [...threeBlackKeysRight.events.slice(2, 5), ...twoBlackKeysRight.events.slice(1, 3)],
     options: { bpm: 48, beats: [1, 1, 0.5, 1, 1], rests: { 3: 0.5 }, articulation: 'standard' }
   };
+  const blackGroupsLeftwardTransferLeft = {
+    id: 'detail-p-left-black-groups-leftward-transfer-01',
+    title: 'Левая: с трёх чёрных на две',
+    group: threeBlackKeysLeft.group, groupTitle: threeBlackKeysLeft.groupTitle, stage: 'p7',
+    after: blackGroupsLeftwardReturnRight.id,
+    requires: [threeBlackKeysLeft.id, csharpLowerFourDescentLeft.id],
+    goal: 'Сыграй левой три чёрные вниз. На «и» после «три» отпусти соль-бемоль. За полдоли перенеси руку влево и возьми ми-бемоль указательным на «четыре».',
+    events: [...threeBlackKeysLeft.events.slice(0, 3), ...csharpLowerFourDescentLeft.events.slice(-2)],
+    options: { bpm: 48, beats: [1, 1, 0.5, 1, 1], rests: { 3: 0.5 }, articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1749,7 +1760,7 @@
     pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor, rightWaltzFAfterRest,
     pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft, pairedWaltzRightMelodyToGBass, leftWaltzGMajorBassTopMiddle,
     pairedWaltzRightMelodyToBrokenGMajor, pairedWaltzTwoCAfterFullB, blackGroupsPentatonicShiftRight,
-    blackGroupsLeftwardReturnRight);
+    blackGroupsLeftwardReturnRight, blackGroupsLeftwardTransferLeft);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4436,6 +4447,47 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: blackGroupsLeftwardReturnRight.goal,
         context: 'В нисходящей фразе на пяти чёрных правая меняет позицию и находит ре-диез у правого края пары.',
         sourceNote: 'Снелл и Хайди показывают пальцы в каждой группе и предлагают свободно перемещать руку по клавиатуре. Кинни предлагает свободную игру на малом наборе клавиш. Переход правой влево, пауза и ритм составлены MelodiaJest.'
+      }
+    });
+  }
+
+  function describeBlackGroupsLeftwardTransferLeft(lesson, adapter) {
+    const setup = 'Найди левой B♭3–A♭3–G♭3 пальцами 2–3–4. Из короткого спуска до-диез мажора возьми две последние клавиши E♭3–D♭3 пальцами 2–3. На экране эти пять клавиш подписаны A♯3, G♯3, F♯3, D♯3 и C♯3. Правая отдыхает, педаль выключена.';
+    const motion = 'Сыграй си-бемоль указательным на «раз», ля-бемоль средним на «два» и соль-бемоль безымянным на «три». На «и» отпусти соль-бемоль. За полдоли мягко перенеси предплечье влево. Указательный берёт ми-бемоль на «четыре», средний берёт ре-бемоль на новом «раз».';
+    const count = 'Размер 4/4, темп 48 BPM. Соль-бемоль звучит половину третьей доли и сменяется восьмой паузой. Остальные ноты идут четвертями. Отпусти ре-бемоль на «два» второго такта и досчитай в тишине.';
+    const hearing = 'Услышь три ступени вниз, полдоли тишины и ещё два звука ниже. Простучи «три — и — четыре», оставив «и» без звука, затем повтори этот пульс на клавишах.';
+    const mastery = 'Соль-бемоль отпущен на «и». Указательный находит правую клавишу пары, ми-бемоль, ровно на «четыре». Средний берёт ре-бемоль и освобождает клавишу на «два».';
+    const { beats, bpm, rests } = blackGroupsLeftwardTransferLeft.options;
+    lesson.rhythm = rhythmFromDurations(beats, bpm, 'project-left-black-groups-leftward-transfer-v1', adapter, 4, rests);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Левая переносится с трёх чёрных на две', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'left-black-groups-leftward-transfer', coverageDomain: 'collections',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Начни с двух нот на стыке. Возьми соль-бемоль безымянным на «три», отпусти на «и» и приди указательным к ми-бемолю на «четыре». Когда перенос стал спокойным, добавь начало и конец.',
+        motion, count, hearing,
+        'Если на «четыре» попадаешь на ре-бемоль, заранее найди правый край пары рядом с белой ми. Если тишина пропала, повтори одно отпускание на «и». Во время переноса дай всей руке сменить позицию.',
+        'Придумай другую фразу левой из этих пяти чёрных. Выбери один или два звука в тройке. Оставь полдоли тишины и войди указательным на ми-бемоле в новую долю. Позанимайся 3–5 минут с отдыхом и вернись к фразе после перерыва.'
+      ],
+      selfCheck: [
+        'Слышу три звука, полдоли тишины и два звука. Снова вхожу указательным на «четыре».',
+        'Слева в тройке пальцы 2–3–4, в паре 2–3. Во время паузы свободно переношу предплечье.',
+        'Отпускаю последнюю ноту на «два», досчитываю такт и сохраняю такое же вступление в своей фразе.'
+      ],
+      rhythmNotice: count,
+      references: [pianoTownBlackKeys, kinneyCreateFirst],
+      referenceTitles: {
+        [pianoTownBlackKeys]: 'Кит Снелл и Дайана Хайди. Piano Town Teacher’s Guide, с. 6, группы чёрных левой вниз',
+        [kinneyCreateFirst]: 'Форрест Кинни. Create First!, свободная фраза на ограниченном наборе клавиш'
+      },
+      sourceEvidenceIds: ['snell-hidy-black-key-group-shift-2026-11-29', 'kinney-black-key-free-play-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: blackGroupsLeftwardTransferLeft.goal,
+        context: 'Левая соединяет два знакомых рисунка пальцев и возвращает пульс после короткой тишины в нисходящей фразе.',
+        sourceNote: 'Снелл и Хайди показывают левой движение вниз по группам чёрных пальцами 2–3–4 и 2–3. Кинни предлагает свободно играть на небольшом наборе клавиш. Проект составил переход влево между группами, ритм и собственное задание для переноса.'
       }
     });
   }
@@ -8688,6 +8740,9 @@
     }
     if (!existing.has(blackGroupsLeftwardReturnRight.id)) {
       describeBlackGroupsLeftwardReturnRight(lessons.find(lesson => lesson.id === blackGroupsLeftwardReturnRight.id), adapter);
+    }
+    if (!existing.has(blackGroupsLeftwardTransferLeft.id)) {
+      describeBlackGroupsLeftwardTransferLeft(lessons.find(lesson => lesson.id === blackGroupsLeftwardTransferLeft.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);

@@ -4967,6 +4967,17 @@
       ]
     },
     {
+      "id": "detail-p-left-black-groups-leftward-transfer-01",
+      "stage": "p7",
+      "branch": "left-black-groups-leftward-transfer",
+      "fingerprint": "e2da75aa",
+      "challenge": true,
+      "preparation": [
+        "detail-p-black-04",
+        "detail-p-csharp-major-lower-four-descent-left-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",
