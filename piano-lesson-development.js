@@ -1656,6 +1656,16 @@
     ],
     options: { bpm: 48, beats: [1, 1, 0.5, 1], articulation: 'standard' }
   };
+  const pairedWaltzReleaseLeft = {
+    id: 'detail-p-paired-waltz-c-major-right-continues-01',
+    title: 'Вальс: левая отпускает, правая продолжает',
+    group: pairedWaltzPulse.group, groupTitle: pairedWaltzPulse.groupTitle, stage: 'p7',
+    after: pairedWaltzFToCAfterRest.id,
+    requires: [pairedWaltzFToCAfterRest.id, 'course04-07'],
+    goal: 'Начни такт общим до-мажорным созвучием. На «два» отпусти аккорд левой и до правой, одновременно начни ре. На «три» сыграй ми правой, пока левая отдыхает.',
+    events: [pairedWaltzFToCAfterRest.events.at(-1), ...rightWaltzFAfterRest.events.slice(0, 2)],
+    options: { bpm: 48, beats: [1, 1, 1], articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1673,7 +1683,7 @@
     pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry, pairedWaltzJoinedThird,
     pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat, pairedWaltzLeftThenRight,
     pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor, rightWaltzFAfterRest,
-    pairedWaltzFToCAfterRest);
+    pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4276,6 +4286,47 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightThenLeft.goal,
         context: 'В вальсе низкий голос отвечает со второй доли. Пока звучит верхний голос, левая освобождает прежнюю форму и находит клавишу для ответа.',
         sourceNote: 'В Quick Cover Фитч предлагает найти поверхность следующей клавиши до звукоизвлечения. Здесь тот же порядок отрабатывается на соседнем ми без требования быстрого переноса. Ноты, пальцы и время вступления составлены для проекта.'
+      }
+    });
+  }
+
+  function describePairedWaltzReleaseLeft(lesson, adapter) {
+    const setup = 'Найди C3–E3–G3 левой пальцами 5–3–1 и C4 большим правой, как в конце предыдущего урока. Повтори первый такт «Размер 3/4: вальсовый счёт» правой: C4–D4–E4 пальцами 1–2–3. Педаль выключена.';
+    const motion = 'На «раз» нажми четыре клавиши вместе. На «два» отпусти три нижние клавиши и верхнее до. В тот же момент сыграй D4 указательным правой. На «три» отпусти ре и возьми E4 средним. Левая свободно отдыхает до конца такта.';
+    const count = 'При 48 BPM каждая нота правой длится четверть. Левая держит созвучие только на «раз». На «два» и «три» счёт ведёт мелодия правой. Отпусти ми на новом «раз».';
+    const hearing = 'Послушай образец. На «раз» слышны аккорд и верхнее до. На «два» и «три» слышны только ре и ми. Для сравнения задержи левое созвучие до «три» и услышь его под ре. Затем верни точное отпускание на «два».';
+    const mastery = 'Слышно одно общее начало, затем две отдельные четверти правой. Все низкие звуки прекращаются ровно при вступлении ре. Ми освобождается на границе такта.';
+    const practice = 'https://practisingthepiano.com/getting-students-to-use-the-practice-tools-2/';
+    lesson.rhythm = waltzRhythm(pairedWaltzReleaseLeft.options, 'project-paired-waltz-c-major-right-continues-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Отпускание аккорда при продолжении мелодии', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-waltz-c-major-right-continues', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Сыграй аккорд левой на «раз» и освободи все три клавиши на «два». Досчитай «два, три» в тишине. Отдельно сыграй правой три четверти до–ре–ми.',
+        'Соедини только «раз, два». Послушай, как левый аккорд прекращается вместе с началом ре. Добавь ми на «три» и сохрани ровный счёт.',
+        motion, count, hearing,
+        'Если ре позднее счёта, медленно повтори отпускание и вступление на одном «два». Если внизу всё ещё звучит нота, отпусти аккорд отдельно и проверь все три пальца. При напряжении остановись и замедлись.',
+        'Придумай новый такт с другим знакомым аккордом левой и короткой линией правой. Левая звучит на «раз» и освобождается вместе со вступлением следующей ноты правой. Позанимайся 3–5 минут с отдыхом и повтори после перерыва.'
+      ],
+      selfCheck: [
+        'На «раз» все четыре ноты звучат вместе. На «два» все три нижние клавиши свободны.',
+        'Ре и ми идут ровно на «два» и «три». Правая играет пальцами 1–2–3.',
+        'В новом такте левая тоже заканчивает на второй доле, пока мелодия продолжается.'
+      ],
+      rhythmNotice: count,
+      references: [practice],
+      referenceTitles: {
+        [practice]: 'Грэм Фитч. Getting Students to Use the Practice Tools (2), независимость рук и беззвучная подготовка сопровождения'
+      },
+      sourceEvidenceIds: ['fitch-independent-hands-waltz-release-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzReleaseLeft.goal,
+        context: 'Аккорд подчёркивает сильную долю вальса. Когда левая его отпускает, короткая мелодия правой сохраняет счёт.',
+        sourceNote: 'Фитч предлагает упражнять разные действия рук и временно оставлять сопровождение беззвучным ради контроля мелодии. Здесь эти принципы применены к отпусканию левого аккорда. Высоты, пальцы и ритм составлены для MelodiaJest.'
       }
     });
   }
@@ -8302,6 +8353,9 @@
     }
     if (!existing.has(pairedWaltzFToCAfterRest.id)) {
       describePairedWaltzFToCAfterRest(lessons.find(lesson => lesson.id === pairedWaltzFToCAfterRest.id), adapter);
+    }
+    if (!existing.has(pairedWaltzReleaseLeft.id)) {
+      describePairedWaltzReleaseLeft(lessons.find(lesson => lesson.id === pairedWaltzReleaseLeft.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);

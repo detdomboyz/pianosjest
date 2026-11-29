@@ -610,6 +610,7 @@
 | detail-p-paired-waltz-right-then-left-01 | Вальс: соль правой, ми левой | 11 | 48 | MIDI-челлендж | сначала detail-p-paired-waltz-right-downbeat-01; сначала detail-p-paired-waltz-left-downbeat-01; сначала detail-p-paired-waltz-right-entry-01 |
 | detail-p-paired-waltz-rejoin-third-01 | Вальс: руки снова вместе на «три» | 14 | 48 | MIDI-челлендж | сначала detail-p-paired-waltz-right-then-left-01; сначала detail-p-paired-waltz-joined-third-01; сначала course03-06; сначала course04-07 |
 | detail-p-paired-waltz-f-to-c-after-rest-01 | Вальс: от фа–ля–фа к до мажору | 9 | 48 | MIDI-челлендж | сначала detail-p-paired-waltz-rejoin-third-01; сначала detail-p-left-waltz-pair-to-c-major-01; сначала detail-p-right-waltz-f-to-c-after-rest-01 |
+| detail-p-paired-waltz-c-major-right-continues-01 | Вальс: левая отпускает, правая продолжает | 6 | 48 | MIDI-челлендж | сначала detail-p-paired-waltz-f-to-c-after-rest-01; сначала course04-07 |
 | detail-p-paired-waltz-left-then-right-01 | Вальс: ми левой, соль правой | 11 | 48 | MIDI-челлендж | сначала detail-p-paired-waltz-left-downbeat-01; сначала detail-p-paired-waltz-right-downbeat-01; сначала detail-p-paired-waltz-right-after-bass-01 |
 | detail-p-paired-waltz-eighth-bass-shift-01 | Вальс: перенеси бас на «и» | 12 | 48 | MIDI-челлендж | сначала detail-p-left-waltz-eighth-relocate-01; сначала detail-p-paired-waltz-eighth-handoff-01 |
 | detail-p-paired-waltz-upbeat-01 | Вальс: начни фразу с «три-и» | 11 | 48 | MIDI-челлендж | сначала detail-p-paired-waltz-eighth-handoff-01; сначала detail-p-paired-waltz-pulse-01 |

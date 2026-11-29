@@ -903,6 +903,25 @@ function assertPairedWaltzFToCAfterRestPreparation(lesson, required) {
  assert.equal(lesson.rhythm.steps[3].beatInMeasure, 0);
 }
 
+function assertPairedWaltzReleaseLeftPreparation(lesson, required) {
+ const [opening, melody] = required;
+ assert.deepEqual(Array.from(required, row => row.id), ['detail-p-paired-waltz-f-to-c-after-rest-01', 'course04-07']);
+ assert.equal(lesson.handMode, 'split');
+ assert.equal(lesson.steps.length, 3);
+ for (const hand of ['left', 'right']) {
+  const [notes, start, duration, rest] = waltzHandFrame(opening, opening.steps.length - 1, hand);
+  assert.deepEqual([start, duration, rest], [3, 1, 0.5]);
+  assert.deepEqual(waltzHandFrame(lesson, 0, hand), [notes, 0, 1, 0], 'Start with the prepared quarter chord');
+ }
+ for (const i of [1, 2]) {
+  assert.deepEqual(waltzHandFrame(lesson, i, 'left'), [[], i, 1, 0], 'Keep the two silent left-hand beats');
+ }
+ for (let i = 0; i < 3; i++) {
+  assert.deepEqual(waltzHandFrame(lesson, i, 'right'), waltzHandFrame(melody, i, 'right'),
+   'Keep the exact right-hand melody and its beat boundaries');
+ }
+}
+
 function assertPreparedHandEvidence(lesson,preparation,lessons){
  if (lesson.learning.branch === 'right-waltz-f-to-c-after-rest') {
   assertWaltzFAfterRestPreparation(lesson, lesson.learning.requires.map(id => lessons.find(candidate => candidate.id === id)));
@@ -933,6 +952,10 @@ function assertPreparedHandEvidence(lesson,preparation,lessons){
  }
  assert.equal(lesson.learning.coverageDomain,'coordination','Only explicitly declared paired coordination can combine prepared hands');
  const required=lesson.learning.requires.map(id=>{const l=lessons.find(x=>x.id===id);assert.ok(l,'Every declared preparation must exist');return l;});
+ if (lesson.learning.branch === 'paired-waltz-c-major-right-continues') {
+  assertPairedWaltzReleaseLeftPreparation(lesson, required);
+  return;
+ }
  if (lesson.learning.branch === 'paired-waltz-f-to-c-after-rest') {
   assertPairedWaltzFToCAfterRestPreparation(lesson, required);
   return;
@@ -1152,6 +1175,23 @@ test('the rejoined chord preserves the prepared fingers, full pulse and adjacent
  const wrongPreparation = copy(leftLine);
  wrongPreparation.fingeringSpec.steps[5][0].num = 1;
  assert.throws(() => assertWaltzRejoinThirdPreparation(lesson, [opening, chord, wrongPreparation, rightLine]), /fingers 3–2/);
+});
+
+test('a prepared shared downbeat releases before the right hand finishes the waltz bar', () => {
+ const get = id => app.lessons.find(row => row.id === id);
+ const lesson = get('detail-p-paired-waltz-c-major-right-continues-01');
+ assert.ok(lesson);
+ const required = lesson.learning.requires.map(get);
+ assertPairedWaltzReleaseLeftPreparation(lesson, required);
+ const held = copy(lesson);
+ held.rhythm.steps[0].durationBeats = 1.5;
+ assert.throws(() => assertPairedWaltzReleaseLeftPreparation(held, required), /prepared quarter chord/);
+ const extraLeft = copy(lesson);
+ extraLeft.fingeringSpec.steps[1][0].hand = 'left';
+ assert.throws(() => assertPairedWaltzReleaseLeftPreparation(extraLeft, required), /silent left-hand beats/);
+ const wrongFinger = copy(lesson);
+ wrongFinger.fingeringSpec.steps[2][0].num = 2;
+ assert.throws(() => assertPairedWaltzReleaseLeftPreparation(wrongFinger, required), /exact right-hand melody/);
 });
 
 test('a paired waltz joins both prepared shapes only after the shared eighth rest', () => {

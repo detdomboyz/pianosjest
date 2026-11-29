@@ -4888,6 +4888,17 @@
       ]
     },
     {
+      "id": "detail-p-paired-waltz-c-major-right-continues-01",
+      "stage": "p7",
+      "branch": "paired-waltz-c-major-right-continues",
+      "fingerprint": "5794bd08",
+      "challenge": true,
+      "preparation": [
+        "detail-p-paired-waltz-f-to-c-after-rest-01",
+        "course04-07"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",
