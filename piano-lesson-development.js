@@ -1212,6 +1212,16 @@
     events: [[leftCadenceBass], leftCadenceDyad, leftCadenceDyad, dominantSeventhLeft.events[0]],
     options: { bpm: 48, beats: [1, 0.5, 0.5, 3], articulation: 'standard' }
   };
+  const leftWaltzPairToCMajor = {
+    id: 'detail-p-left-waltz-pair-to-c-major-01',
+    title: 'Левая: от фа–ля к до–ми–соль',
+    group: leftWaltzBass.group, groupTitle: leftWaltzBass.groupTitle, stage: 'p7',
+    after: leftWaltzCadence.id,
+    requires: [leftWaltzCommonBass.id, leftWaltzCadence.id, 'detail-p-triads-02'],
+    goal: 'Отпусти фа–ля на «и» после «три». За полдоли тишины перенеси большой палец с ля на соль и собери до–ми–соль для нового «раз».',
+    events: [...leftWaltzCommonBass.events.slice(-3), leftWaltzCadence.events.at(-1)],
+    options: { bpm: 48, beats: [1, 0.5, 0.5, 1], articulation: 'standard' }
+  };
   const leftWaltzRootFifth = {
     id: 'detail-p-left-waltz-root-fifth-01',
     title: 'Левая: смена баса до–соль в вальсе',
@@ -1639,7 +1649,7 @@
     pairedWaltzPickupDyad, pairedWaltzSharedCadence, pairedWaltzChordToBass, pairedWaltzRightAfterBass, pairedWaltzSharedReturn,
     pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry, pairedWaltzJoinedThird,
     pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat, pairedWaltzLeftThenRight,
-    pairedWaltzRightThenLeft, pairedWaltzRejoinThird);
+    pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -2740,6 +2750,49 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: leftWaltzCommonBass.goal,
         context: 'Один способ сменить гармонию в аккомпанементе, когда мелодия продолжается над прежней басовой ступенью.',
         sourceNote: 'Первые два такта рисунка I–IV–I–V7–I у Майкла Кларка показывают две гармонии над C3. В печати все длительности четвертные, а вторые созвучия без номеров пальцев. Полудоли тишины, повтор той же аппликатуры в паре и темп 48 BPM заданы проектом. Карл Черни в третьем письме связывает отпускание клавиши с записанной длительностью ноты и паузой.'
+      }
+    });
+  }
+
+  function describeLeftWaltzPairToCMajor(lesson, adapter) {
+    const setup = 'Повтори такт с басом до и парой фа–ля из первой подготовки. Найди C3–E3–G3 мизинцем 5, средним 3 и большим 1. Правая отдыхает, педаль выключена.';
+    const motion = 'На «раз» нажми C3 мизинцем. На «два» отпусти бас и сыграй F3–A3 пальцами 2–1. Освободи пару на «и», повтори её на «три» и снова отпусти на «и». В тишине мягко подведи всю кисть левее. На новом «раз» сыграй до–ми–соль одним нажатием трёх клавиш.';
+    const count = 'При 48 BPM первый бас длится четверть. Фа–ля на «два» и «три» длятся по восьмой, после каждой пары полдоли тишины. Трезвучие на новом «раз» держи четверть. Отпусти все три клавиши на «два» и досчитай «два, три» в тишине.';
+    const hearing = 'Послушай образец. После баса слышны два коротких фа–ля, каждое с отдельным отпусканием. После второй паузы слышен один общий удар до–ми–соль. Верхний звук в трезвучии ниже прежнего ля.';
+    const mastery = 'Последнее фа–ля отпущено вместе на «и». Большой палец свободно переходит с A3 на G3. На новом «раз» три ноты вступают вместе и отпускаются на «два».';
+    const practice = 'https://public.gettysburg.edu/~jswigger/SwiggerChopinMTNA2014Handout.pdf';
+    const meter = 'https://www.oscarvandillen.com/basic_elements_of_music_theory/musical_notation/';
+    lesson.rhythm = waltzRhythm(leftWaltzPairToCMajor.options, 'project-left-waltz-pair-to-c-major-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Смена позиции левой за полдоли тишины', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'left-waltz-pair-to-c-major', coverageDomain: 'arpeggios',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Вне счёта сыграй F3–A3 и отпусти обе клавиши. Подведи предплечье к новой позиции, поставь большой на G3, средний на E3 и мизинец на C3. Сначала спокойно найди все три клавиши, затем нажми их вместе.',
+        'Повтори только «три-и | раз». На «три» фа–ля, на «и» полностью освободи пару, на новом «раз» нажми до–ми–соль. Когда переход получается спокойно, добавь первый бас и пару на «два».',
+        motion, count, hearing,
+        'Если ля ещё слышно на «и», повтори отпускание пары. Если в трезвучии слышны два удара, снова найди три клавиши без счёта. При напряжении остановись, отпусти руку и разучи короткий стык медленнее.',
+        'Придумай свой переход с восьмой паузой. Выбери другую удобную пару и знакомое трезвучие. Освободи старую форму, перенеси руку в эту паузу и начни новый такт одним ударом. Позанимайся 3–5 минут с отдыхом и повтори переход после перерыва.'
+      ],
+      selfCheck: [
+        'На «и» после каждого фа–ля слышу тишину длиной в полдоли.',
+        'После отпускания пары переношу большой с A3 на G3. До, ми и соль звучат вместе пальцами 5–3–1.',
+        'На «два» нового такта освобождаю трезвучие. Пальцы и свободу перехода сверяю за инструментом.'
+      ],
+      rhythmNotice: count,
+      references: [practice, meter],
+      referenceTitles: {
+        [practice]: 'Джослин Свиггер. The Chopin Etudes: Tips and Tricks for Smaller Hands, с. 1, General Principles',
+        [meter]: 'Оскар ван Диллен. Basic elements of music theory, гл. 2, Note and rest values'
+      },
+      sourceEvidenceIds: ['swigger-comfortable-positions-left-waltz-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: leftWaltzPairToCMajor.goal,
+        context: 'Короткая пауза в вальсовом сопровождении даёт время освободить пару и собрать левую руку для другой гармонии.',
+        sourceNote: 'В материалах конференции MTNA 2014 года Свиггер предлагает разучивать переходы между удобными положениями руки и освобождать лишнее напряжение. В упражнении проекта эта подготовка занимает восьмую паузу. Ноты, пальцы и темп заданы MelodiaJest.'
       }
     });
   }
@@ -8027,6 +8080,9 @@
     }
     if (!existing.has(leftWaltzCommonBass.id)) {
       describeLeftWaltzCommonBass(lessons.find(lesson => lesson.id === leftWaltzCommonBass.id), adapter);
+    }
+    if (!existing.has(leftWaltzPairToCMajor.id)) {
+      describeLeftWaltzPairToCMajor(lessons.find(lesson => lesson.id === leftWaltzPairToCMajor.id), adapter);
     }
     if (!existing.has(leftWaltzCadence.id)) {
       describeLeftWaltzCadence(lessons.find(lesson => lesson.id === leftWaltzCadence.id), adapter);

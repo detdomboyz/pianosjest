@@ -3600,6 +3600,18 @@
       ]
     },
     {
+      "id": "detail-p-left-waltz-pair-to-c-major-01",
+      "stage": "p7",
+      "branch": "left-waltz-pair-to-c-major",
+      "fingerprint": "a7cd7072",
+      "challenge": true,
+      "preparation": [
+        "detail-p-left-waltz-common-bass-01",
+        "detail-p-left-waltz-cadence-01",
+        "detail-p-triads-02"
+      ]
+    },
+    {
       "id": "detail-p-left-waltz-root-fifth-01",
       "stage": "p7",
       "branch": "left-waltz-root-fifth",

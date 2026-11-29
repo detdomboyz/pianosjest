@@ -834,9 +834,41 @@ function assertWaltzRejoinThirdPreparation(lesson, required) {
   'The right preparation supplies the G4–F4 return with fingers 5–4');
 }
 
+function assertWaltzPairToCMajorPreparation(lesson, required) {
+ const [opening, cadence, triad] = required;
+ assert.deepEqual(Array.from(required, row => row.id), [
+  'detail-p-left-waltz-common-bass-01', 'detail-p-left-waltz-cadence-01', 'detail-p-triads-02'
+ ]);
+ for (const row of [lesson, opening, cadence, triad]) {
+  assert.equal(row.contentKind, 'exercise');
+  assert.equal(row.handMode, 'left');
+  assert.equal(row.learning.timingPrecision, 'beat-boundary-v2');
+ }
+ assert.deepEqual(copy(lesson.rhythm.timeSignature), { numerator: 3, denominator: 4 });
+ assert.equal(lesson.steps.length, 4);
+ for (let i = 0; i < 3; i++) {
+  const [notes, start, length, rest] = waltzHandFrame(opening, i + 3, 'left');
+  assert.deepEqual(waltzHandFrame(lesson, i, 'left'), [notes, start - 3, i === 2 ? 0.5 : length, i === 0 ? 0 : rest],
+   'The prepared pair is shortened to an eighth on beat three');
+ }
+ assert.deepEqual(waltzHandFrame(lesson, 2, 'left'), [[[53, 'left', 2], [57, 'left', 1]], 2, 0.5, 0.5]);
+ assert.deepEqual(waltzHandFrame(cadence, 2, 'left'), [[[53, 'left', 2], [55, 'left', 1]], 2, 0.5, 0.5]);
+ const [chord, start, length, rest] = waltzHandFrame(cadence, 3, 'left');
+ assert.deepEqual([start, length, rest], [3, 3, 0.5], 'The cadence prepares a chord after an eighth rest');
+ assert.deepEqual(waltzHandFrame(triad, triad.steps.length - 1, 'left')[0], chord,
+  'The triad preparation supplies the exact left-hand closing shape');
+ assert.deepEqual(waltzHandFrame(lesson, 3, 'left'), [chord, 3, 1, 0.5],
+  'The new voicing starts on the downbeat after an eighth rest with the prepared fingers');
+}
+
 function assertPreparedHandEvidence(lesson,preparation,lessons){
  if(lesson.handMode!=='split'){
   assert.ok(['left','right'].includes(lesson.handMode));assert.equal(preparation.handMode,lesson.handMode,'Optional motor preparation must use the same hand');
+  if (lesson.learning.branch === 'left-waltz-pair-to-c-major') {
+   const required = lesson.learning.requires.map(id => lessons.find(candidate => candidate.id === id));
+   assertWaltzPairToCMajorPreparation(lesson, required);
+   return;
+  }
   if (lesson.themeId === 'detail-p-left-waltz' && preparation.themeId === lesson.themeId) {
    if (lesson.learning.branch === 'left-waltz-approach-chord') {
     assertWaltzApproachChordPreparation(lesson, preparation);
@@ -1070,6 +1102,23 @@ test('the rejoined chord preserves the prepared fingers, full pulse and adjacent
  const wrongPreparation = copy(leftLine);
  wrongPreparation.fingeringSpec.steps[5][0].num = 1;
  assert.throws(() => assertWaltzRejoinThirdPreparation(lesson, [opening, chord, wrongPreparation, rightLine]), /fingers 3–2/);
+});
+
+test('the eighth rest separates the left pair and the prepared C major with a moved thumb', () => {
+ const get = id => app.lessons.find(row => row.id === id);
+ const lesson = get('detail-p-left-waltz-pair-to-c-major-01');
+ assert.ok(lesson);
+ const required = lesson.learning.requires.map(get);
+ assertWaltzPairToCMajorPreparation(lesson, required);
+ const heldPair = copy(lesson);
+ heldPair.rhythm.steps[2].durationBeats = 1;
+ assert.throws(() => assertWaltzPairToCMajorPreparation(heldPair, required), /shortened to an eighth/);
+ const missingRest = copy(lesson);
+ missingRest.rhythm.steps[3].restBeforeBeats = 0;
+ assert.throws(() => assertWaltzPairToCMajorPreparation(missingRest, required), /downbeat after an eighth rest/);
+ const changedFinger = copy(lesson);
+ changedFinger.fingeringSpec.steps[3][2].num = 4;
+ assert.throws(() => assertWaltzPairToCMajorPreparation(changedFinger, required), /prepared fingers/);
 });
 
 test('the new left downbeat preserves the prepared two-to-three move and stops the upper voice', () => {
