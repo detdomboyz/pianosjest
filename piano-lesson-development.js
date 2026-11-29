@@ -1711,6 +1711,7 @@
   const threeBlackKeysLeft = Development.piano.find(lesson => lesson.id === 'detail-p-black-04');
   const pianoTownBlackKeys = 'https://media.kjos.com/kjos/global.mt.lldns.net/kjos/pdf/Piano_Town_Teachers_Guide_Primer_Lessons.pdf';
   const kinneyCreateFirst = 'https://practisingthepiano.com/create-first-teaching-improvisation-lesson-one/';
+  const alfredPrepBlackKeys = 'https://images.alfred.com/pdf/Piano/8889_TchGde_PrepA.pdf';
   const blackGroupsPentatonicShiftRight = {
     id: 'detail-p-right-black-groups-pentatonic-shift-01',
     title: 'Правая: с двух чёрных на три',
@@ -1741,6 +1742,16 @@
     events: [...threeBlackKeysLeft.events.slice(0, 3), ...csharpLowerFourDescentLeft.events.slice(-2)],
     options: { bpm: 48, beats: [1, 1, 0.5, 1, 1], rests: { 3: 0.5 }, articulation: 'standard' }
   };
+  const blackGroupsRightwardTransferLeft = {
+    id: 'detail-p-left-black-groups-rightward-transfer-01',
+    title: 'Левая: с двух чёрных на три',
+    group: threeBlackKeysLeft.group, groupTitle: threeBlackKeysLeft.groupTitle, stage: 'p7',
+    after: blackGroupsLeftwardTransferLeft.id,
+    requires: [csharpLowerFourAscentLeft.id, threeBlackKeysLeft.id],
+    goal: 'Сыграй левой две чёрные вверх. На «и» после «два» отпусти ре-диез. За полдоли перенеси руку вправо и возьми фа-диез безымянным на «три».',
+    events: [...csharpLowerFourAscentLeft.events.slice(0, 2), ...threeBlackKeysLeft.events.slice(2, 5)],
+    options: { bpm: 48, beats: [1, 0.5, 1, 1, 1], rests: { 2: 0.5 }, articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1760,7 +1771,7 @@
     pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor, rightWaltzFAfterRest,
     pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft, pairedWaltzRightMelodyToGBass, leftWaltzGMajorBassTopMiddle,
     pairedWaltzRightMelodyToBrokenGMajor, pairedWaltzTwoCAfterFullB, blackGroupsPentatonicShiftRight,
-    blackGroupsLeftwardReturnRight, blackGroupsLeftwardTransferLeft);
+    blackGroupsLeftwardReturnRight, blackGroupsLeftwardTransferLeft, blackGroupsRightwardTransferLeft);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4488,6 +4499,48 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: blackGroupsLeftwardTransferLeft.goal,
         context: 'Левая соединяет два знакомых рисунка пальцев и возвращает пульс после короткой тишины в нисходящей фразе.',
         sourceNote: 'Снелл и Хайди показывают левой движение вниз по группам чёрных пальцами 2–3–4 и 2–3. Кинни предлагает свободно играть на небольшом наборе клавиш. Проект составил переход влево между группами, ритм и собственное задание для переноса.'
+      }
+    });
+  }
+
+  function describeBlackGroupsRightwardTransferLeft(lesson, adapter) {
+    const setup = 'Возьми начало подъёма до-диез мажора C♯3–D♯3 пальцами 3–2. В упражнении на тройку чёрных найди последние три звука F♯3–G♯3–A♯3 под 4–3–2. Правая отдыхает, педаль выключена.';
+    const motion = 'Сыграй до-диез средним на «раз» и ре-диез указательным на «два». На «и» отпусти ре-диез и мягко перенеси руку вправо. Сыграй фа-диез безымянным на «три», соль-диез средним на «четыре» и ля-диез указательным на новом «раз».';
+    const count = 'Размер 4/4, темп 48 BPM. Ре-диез звучит половину второй доли. Её вторая половина проходит в тишине. Остальные ноты идут четвертями. Отпусти ля-диез на «два» второго такта и досчитай в тишине.';
+    const hearing = 'Услышь два восходящих звука, тишину на полдоли и три звука выше. Простучи «два» и «три», разделив их тихим «и». На клавишах звук ре-диеза кончается ровно на «и».';
+    const mastery = 'На «и» ре-диез отпущен. Безымянный находит фа-диез у левого края тройки и вступает ровно на «три». После паузы звучат три ровные четверти.';
+    const { beats, bpm, rests } = blackGroupsRightwardTransferLeft.options;
+    lesson.rhythm = rhythmFromDurations(beats, bpm, 'project-left-black-groups-rightward-transfer-v1', adapter, 4, rests);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Левая переносится с двух чёрных на три', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'left-black-groups-rightward-transfer', coverageDomain: 'collections',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Сначала пройди перенос без звука. Найди указательным ре-диез у правого края пары. Затем перемести предплечье вправо и приготовь безымянный над фа-диезом у левого края тройки. Белая фа находится сразу слева от фа-диеза.',
+        'Соедини только «два — и — три». Сыграй ре-диез, освободи клавишу на «и» и перешагни всей рукой к фа-диезу. Затем добавь до-диез в начале, соль-диез и ля-диез в конце.',
+        motion, count, hearing,
+        'Если рука перескакивает на соль-диез, заранее найди взглядом левый край тройки. Если фа-диез звучит на «и», повтори отдельно отпускание и бесшумный перенос с ровным счётом.',
+        'Придумай новый ответ левой на этих пяти чёрных. Начни одним или двумя звуками из пары. Оставь полдоли тишины и вступи безымянным на фа-диезе в новую долю. Позанимайся 3–5 минут с отдыхом и вернись к ответу после перерыва.'
+      ],
+      selfCheck: [
+        'Слышу два звука, полдоли тишины и три звука. Вступаю безымянным на «три».',
+        'До паузы двигаюсь по паре пальцами 3–2. После неё нахожу левый край тройки и играю 4–3–2.',
+        'На «два» второго такта освобождаю ля-диез и досчитываю такт. В своей фразе сохраняю тихий перенос и точное вступление.'
+      ],
+      rhythmNotice: count,
+      references: [alfredPrepBlackKeys, kinneyCreateFirst],
+      referenceTitles: {
+        [alfredPrepBlackKeys]: 'Палмер, Манус и Летко. Alfred’s Basic Piano Library, Prep Course, Level A, с. 6–7',
+        [kinneyCreateFirst]: 'Форрест Кинни. Свободная фраза на ограниченном наборе клавиш'
+      },
+      sourceEvidenceIds: ['alfred-prep-a-black-key-silent-transfer-2026-11-29', 'kinney-black-key-free-play-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: blackGroupsRightwardTransferLeft.goal,
+        context: 'Левая переносится в соседнюю более высокую позицию и начинает новую часть фразы безымянным после короткой паузы.',
+        sourceNote: 'В руководстве Alfred показаны позиции левой на паре и тройке. Авторы предлагают тихое перемещение между группами одинакового размера. Проект соединяет соседние разные группы через восьмую паузу. Кинни даёт основу для свободного ответа на чёрных клавишах.'
       }
     });
   }
@@ -8743,6 +8796,9 @@
     }
     if (!existing.has(blackGroupsLeftwardTransferLeft.id)) {
       describeBlackGroupsLeftwardTransferLeft(lessons.find(lesson => lesson.id === blackGroupsLeftwardTransferLeft.id), adapter);
+    }
+    if (!existing.has(blackGroupsRightwardTransferLeft.id)) {
+      describeBlackGroupsRightwardTransferLeft(lessons.find(lesson => lesson.id === blackGroupsRightwardTransferLeft.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);
