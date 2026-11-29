@@ -1583,6 +1583,16 @@
     events: [...pairedWaltzBassMelodyThird.events, [tone(67, 5, 'right')]],
     options: { bpm: 48, beats: [2.5, 1, 0.5, 1, 1], startBeats: [0, 3, 4, 5, 6], articulation: 'standard' }
   };
+  const pairedWaltzLeftDownbeat = {
+    id: 'detail-p-paired-waltz-left-downbeat-01',
+    title: 'Вальс: левая продолжает на новом «раз»',
+    group: pairedWaltzPulse.group, groupTitle: pairedWaltzPulse.groupTitle, stage: 'p7',
+    after: pairedWaltzRightDownbeat.id,
+    requires: [pairedWaltzBassMelodyThird.id, pairedWaltzRightRest.id, 'course03-06'],
+    goal: 'На «три» сыграй фа–ля–фа обеими руками. На новом «раз» отпусти созвучие и сыграй только ми средним пальцем левой.',
+    events: [...pairedWaltzBassMelodyThird.events, [tone(52, 3, 'left')]],
+    options: pairedWaltzRightDownbeat.options
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1598,7 +1608,7 @@
     pairedWaltzBassHandoff, pairedWaltzDelayedMelody, pairedWaltzDyadEntry, pairedWaltzCommonBass, pairedWaltzRootFifth,
     pairedWaltzPickupDyad, pairedWaltzSharedCadence, pairedWaltzChordToBass, pairedWaltzRightAfterBass, pairedWaltzSharedReturn,
     pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry, pairedWaltzJoinedThird,
-    pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat);
+    pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -3987,6 +3997,49 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightDownbeat.goal,
         context: 'Сопровождение заканчивается на границе такта, а мелодия продолжается на сильной доле.',
         sourceNote: 'Хостидж предлагает разучивать пятипальцевый рисунок сначала правой, затем левой под ровный счёт. В MelodiaJest этот способ готовит смену фа–соль и отдельное отпускание сопровождения.'
+      }
+    });
+  }
+
+  function describePairedWaltzLeftDownbeat(lesson, adapter) {
+    const setup = 'Повтори два такта из подготовки. В конце возьми F3–A3 указательным 2 и большим 1 левой, F4 безымянным 4 правой. Найди соседнее с F3 ми E3 средним 3 левой. Педаль выключена.';
+    const motion = 'На «три» сыграй три ноты созвучия и держи четверть. На новом «раз» отпусти F3 и A3 вместе, дай кисти свободно сместиться к E3 и сыграй ми средним. Правая отпускает F4 в тот же момент и отдыхает. На «два» отпусти ми.';
+    const count = 'При 48 BPM держи первый аккорд две с половиной доли и оставь восьмую паузу. Во втором такте сыграй соль четверть, до восьмую. На «и» после «два» тишина, на «три» общее созвучие. На новом «раз» сразу сыграй ми четвертью. Перед повтором досчитай «два, три» самостоятельно.';
+    const hearing = 'Послушай образец. Общее созвучие уступает место одному низкому ми. На новом «раз» ля и верхнее фа уже смолкли. Между созвучием и ми сохраняется ровный пульс.';
+    const mastery = 'Две ноты левой отпущены вместе. На новом «раз» слышно только E3. Средний палец играет свободно, правая остаётся в тишине. Ми заканчивается на «два».';
+    const release = 'https://practisingthepiano.com/practising-chords-part-four-odds-and-ends/';
+    const meter = 'https://www.oscarvandillen.com/basic_elements_of_music_theory/musical_notation/';
+    lesson.rhythm = waltzRhythm(pairedWaltzLeftDownbeat.options, 'project-paired-waltz-left-downbeat-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'От созвучия к одной левой ноте', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-waltz-left-downbeat', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Вне счёта возьми фа–ля левой и отпусти обе клавиши. Дай пальцам свободно собраться, затем найди ми средним. Повтори переход медленно под «три | раз, два».',
+        'Соедини руки. На «три» добавь фа правой, на новом «раз» освободи его одновременно со сменой левой. Сыграй всю фразу после двух удачных переходов.',
+        motion, count, hearing,
+        'Если ля остаётся на «раз» или ми запаздывает, снова разучи две доли левой. Отпусти обе клавиши вместе и перенеси внимание к соседнему ми. Сохрани лёгкое движение руки.',
+        'Придумай своё окончание левой. Выбери удобную пару звуков на «три» и соседнюю клавишу ниже на «раз», освободи прежние звуки и оставь правую в тишине. Позанимайся 3–5 минут и повтори после перерыва.'
+      ],
+      selfCheck: [
+        'Слышу две короткие паузы до созвучия. От «три» до нового «раз» сохраняю ровный счёт.',
+        'На «раз» от фа–ля остаётся свободная кисть, средний палец левой играет ми. Правая свободна.',
+        'В новом такте слышно только ми. Я отпускаю его на «два».'
+      ],
+      rhythmNotice: count,
+      references: [release, meter],
+      referenceTitles: {
+        [release]: 'Грэм Фитч. Practising Chords (Part Four), To Keep Loose and Flexible',
+        [meter]: 'Оскар ван Диллен. Basic elements of music theory, гл. 2, Note and rest values'
+      },
+      sourceEvidenceIds: ['fitch-release-hand-shape-left-downbeat-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzLeftDownbeat.goal,
+        context: 'Сопровождение заканчивается, и одна низкая нота продолжает фразу в следующем такте.',
+        sourceNote: 'Фитч предлагает в отдельной практике освобождать форму кисти между аккордами. Здесь этот приём помогает спокойно перейти от двух клавиш к одиночной. Ритм и аппликатура подготовлены в курсе MelodiaJest.'
       }
     });
   }
@@ -7910,6 +7963,9 @@
     }
     if (!existing.has(pairedWaltzRightDownbeat.id)) {
       describePairedWaltzRightDownbeat(lessons.find(lesson => lesson.id === pairedWaltzRightDownbeat.id), adapter);
+    }
+    if (!existing.has(pairedWaltzLeftDownbeat.id)) {
+      describePairedWaltzLeftDownbeat(lessons.find(lesson => lesson.id === pairedWaltzLeftDownbeat.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);
