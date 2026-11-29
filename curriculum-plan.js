@@ -4827,6 +4827,18 @@
       ]
     },
     {
+      "id": "detail-p-paired-waltz-right-then-left-01",
+      "stage": "p7",
+      "branch": "paired-waltz-right-then-left",
+      "fingerprint": "2bed3d28",
+      "challenge": true,
+      "preparation": [
+        "detail-p-paired-waltz-right-downbeat-01",
+        "detail-p-paired-waltz-left-downbeat-01",
+        "detail-p-paired-waltz-right-entry-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",

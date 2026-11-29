@@ -1603,6 +1603,16 @@
     events: [...pairedWaltzLeftDownbeat.events, pairedWaltzRightDownbeat.events.at(-1)],
     options: { bpm: 48, beats: [2.5, 1, 0.5, 1, 1, 1], startBeats: [0, 3, 4, 5, 6, 7], articulation: 'standard' }
   };
+  const pairedWaltzRightThenLeft = {
+    id: 'detail-p-paired-waltz-right-then-left-01',
+    title: 'Вальс: соль правой, ми левой',
+    group: pairedWaltzPulse.group, groupTitle: pairedWaltzPulse.groupTitle, stage: 'p7',
+    after: pairedWaltzRightDownbeat.id,
+    requires: [pairedWaltzRightDownbeat.id, pairedWaltzLeftDownbeat.id, pairedWaltzRightEntry.id],
+    goal: 'После общего созвучия сыграй соль правой на новом «раз». Пока звучит соль, приготовь ми левой. На «два» отпусти соль и сыграй ми.',
+    events: [...pairedWaltzRightDownbeat.events, pairedWaltzLeftDownbeat.events.at(-1)],
+    options: pairedWaltzLeftThenRight.options
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1618,7 +1628,8 @@
     pairedWaltzBassHandoff, pairedWaltzDelayedMelody, pairedWaltzDyadEntry, pairedWaltzCommonBass, pairedWaltzRootFifth,
     pairedWaltzPickupDyad, pairedWaltzSharedCadence, pairedWaltzChordToBass, pairedWaltzRightAfterBass, pairedWaltzSharedReturn,
     pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry, pairedWaltzJoinedThird,
-    pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat, pairedWaltzLeftThenRight);
+    pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat, pairedWaltzLeftThenRight,
+    pairedWaltzRightThenLeft);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4093,6 +4104,49 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzLeftThenRight.goal,
         context: 'После общего окончания такта низкий голос начинает новую фразу. Верхний голос отвечает со второй доли.',
         sourceNote: 'Фитч предлагает закончить один фрагмент первой нотой следующего такта и начать второй фрагмент с той же ноты. В MelodiaJest общей нотой двух учебных проходов служит ми, а ответ правой и ритм фразы составлены для проекта.'
+      }
+    });
+  }
+
+  function describePairedWaltzRightThenLeft(lesson, adapter) {
+    const setup = 'Повтори первые два такта и соль правой из первой подготовки. На «три» F3–A3 играют пальцы 2–1 левой, F4 — безымянный 4 правой. Найди соседнее ми E3 средним 3 левой. Педаль выключена.';
+    const motion = 'На новом «раз» отпусти все три клавиши созвучия и возьми G4 мизинцем 5 правой. Пока звучит соль, мягко подведи средний палец левой к ми. На «два» отпусти соль одновременно с нажатием E3. Отпусти ми на «три».';
+    const count = 'При 48 BPM держи первое созвучие две с половиной доли и оставь восьмую паузу. Во втором такте сыграй бас соль четвертью, до восьмой, затем восьмую паузу и общее созвучие четвертью. В третьем такте соль и ми длятся по четверти. Последнее «три» досчитай в тишине.';
+    const hearing = 'Послушай образец. После полного созвучия на «раз» слышна одна высокая соль, на «два» отвечает низкое ми. Вслушайся, как соль заканчивается в момент вступления ми и счёт продолжается без задержки.';
+    const mastery = 'На новом «раз» звучит только G4, левая успевает найти E3. На «два» звучит только ми, правая уже свободна. На «три» обе руки в тишине.';
+    const practice = 'https://practisingthepiano.com/dont-play/';
+    const meter = 'https://www.oscarvandillen.com/basic_elements_of_music_theory/musical_notation/';
+    lesson.rhythm = waltzRhythm(pairedWaltzRightThenLeft.options, 'project-paired-waltz-right-then-left-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Подготовь ми, пока звучит соль', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-waltz-right-then-left', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Сыграй фа–ля левой вне счёта. Отпусти обе клавиши и мягко положи средний палец на поверхность E3 без нажима. Когда нашёл ми, сыграй и отпусти его. Повтори до свободного движения.',
+        'Разучи «три | раз, два» отдельно. На соль правой посмотри, успела ли левая найти ми. На «два» передай звук без паузы. Затем добавь первые два такта.',
+        motion, count, hearing,
+        'Если ля звучит под солью, снова освободи обе клавиши левой на «раз». Если ми вступает раньше счёта, найди его молча и дождись «два». Если соль остаётся под ми, сверь отпускание правой и нажатие левой на одной доле.',
+        'Придумай свой ответ левой на «два». Выбери удобную одиночную ноту и заранее приготовь её, пока звучит правая. Сохрани ровные четверти. Позанимайся 3–5 минут с отдыхом и повтори свою фразу после перерыва.'
+      ],
+      selfCheck: [
+        'На новом «раз» звучит только G4. Средний палец левой спокойно находит E3 за эту долю.',
+        'На «два» отпускаю соль и беру ми средним 3. Слышу один новый звук.',
+        'На «три» отпускаю ми и выдерживаю тихую долю. В новом ответе левая тоже готовится заранее.'
+      ],
+      rhythmNotice: count,
+      references: [practice, meter],
+      referenceTitles: {
+        [practice]: 'Грэм Фитч. Don’t Play!, раздел Quick Cover',
+        [meter]: 'Оскар ван Диллен. Basic elements of music theory, гл. 2, Note and rest values'
+      },
+      sourceEvidenceIds: ['fitch-find-key-before-playing-waltz-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightThenLeft.goal,
+        context: 'В вальсе низкий голос отвечает со второй доли. Пока звучит верхний голос, левая освобождает прежнюю форму и находит клавишу для ответа.',
+        sourceNote: 'В Quick Cover Фитч предлагает найти поверхность следующей клавиши до звукоизвлечения. Здесь тот же порядок отрабатывается на соседнем ми без требования быстрого переноса. Ноты, пальцы и время вступления составлены для проекта.'
       }
     });
   }
@@ -8022,6 +8076,7 @@
     }
     if (!existing.has(pairedWaltzLeftThenRight.id)) {
       describePairedWaltzLeftThenRight(lessons.find(lesson => lesson.id === pairedWaltzLeftThenRight.id), adapter);
+      describePairedWaltzRightThenLeft(lessons.find(lesson => lesson.id === pairedWaltzRightThenLeft.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);
