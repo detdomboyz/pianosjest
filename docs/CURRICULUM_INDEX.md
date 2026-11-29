@@ -605,6 +605,7 @@
 | detail-p-paired-waltz-bass-melody-third-01 | Вальс с коротким до перед созвучием | 9 | 48 | MIDI-челлендж | сначала detail-p-paired-waltz-right-after-bass-01; сначала detail-p-paired-waltz-double-reply-01; сначала detail-p-paired-waltz-joined-third-01 |
 | detail-p-paired-waltz-right-downbeat-01 | Вальс: мелодия продолжается на новом «раз» | 10 | 48 | MIDI-челлендж | сначала detail-p-paired-waltz-bass-melody-third-01; сначала detail-p-paired-waltz-left-rest-01; сначала course04-07 |
 | detail-p-paired-waltz-left-downbeat-01 | Вальс: левая продолжает на новом «раз» | 10 | 48 | MIDI-челлендж | сначала detail-p-paired-waltz-bass-melody-third-01; сначала detail-p-paired-waltz-right-rest-01; сначала course03-06 |
+| detail-p-paired-waltz-left-then-right-01 | Вальс: ми левой, соль правой | 11 | 48 | MIDI-челлендж | сначала detail-p-paired-waltz-left-downbeat-01; сначала detail-p-paired-waltz-right-downbeat-01; сначала detail-p-paired-waltz-right-after-bass-01 |
 | detail-p-paired-waltz-eighth-bass-shift-01 | Вальс: перенеси бас на «и» | 12 | 48 | MIDI-челлендж | сначала detail-p-left-waltz-eighth-relocate-01; сначала detail-p-paired-waltz-eighth-handoff-01 |
 | detail-p-paired-waltz-upbeat-01 | Вальс: начни фразу с «три-и» | 11 | 48 | MIDI-челлендж | сначала detail-p-paired-waltz-eighth-handoff-01; сначала detail-p-paired-waltz-pulse-01 |
 | detail-p-paired-waltz-barline-handoff-01 | Вальс: передай «три-и» к новому такту | 12 | 48 | MIDI-челлендж | сначала detail-p-paired-waltz-upbeat-01; сначала detail-p-paired-waltz-eighth-handoff-01 |

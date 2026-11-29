@@ -4827,6 +4827,18 @@
       ]
     },
     {
+      "id": "detail-p-paired-waltz-left-then-right-01",
+      "stage": "p7",
+      "branch": "paired-waltz-left-then-right",
+      "fingerprint": "f312fd22",
+      "challenge": true,
+      "preparation": [
+        "detail-p-paired-waltz-left-downbeat-01",
+        "detail-p-paired-waltz-right-downbeat-01",
+        "detail-p-paired-waltz-right-after-bass-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-eighth-bass-shift-01",
       "stage": "p7",
       "branch": "paired-waltz-eighth-bass-shift",
