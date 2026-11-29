@@ -4922,6 +4922,17 @@
       ]
     },
     {
+      "id": "detail-p-paired-waltz-right-melody-to-broken-g-major-01",
+      "stage": "p7",
+      "branch": "paired-waltz-right-melody-to-broken-g-major",
+      "fingerprint": "b1d65f48",
+      "challenge": true,
+      "preparation": [
+        "detail-p-paired-waltz-right-melody-to-g-bass-01",
+        "detail-p-left-waltz-g-major-bass-top-middle-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",

@@ -1686,6 +1686,16 @@
     events: [...leftWaltzPassingBass.events.slice(0, 2), leftWaltzPassingBass.events[3]],
     options: { bpm: 48, beats: [1, 1, 1], articulation: 'standard' }
   };
+  const pairedWaltzRightMelodyToBrokenGMajor = {
+    id: 'detail-p-paired-waltz-right-melody-to-broken-g-major-01',
+    title: 'Вальс: от мелодии к соль–ре–си',
+    group: pairedWaltzPulse.group, groupTitle: pairedWaltzPulse.groupTitle, stage: 'p7',
+    after: pairedWaltzRightMelodyToGBass.id,
+    requires: [pairedWaltzRightMelodyToGBass.id, leftWaltzGMajorBassTopMiddle.id],
+    goal: 'Закончи мелодию правой и сразу возьми соль левой на новом «раз». Продолжи тот же счёт и сыграй ре и си на «два» и «три».',
+    events: [...pairedWaltzRightMelodyToGBass.events, ...leftWaltzGMajorBassTopMiddle.events.slice(1)],
+    options: { bpm: 48, beats: [1, 1, 1, 1, 1, 1], articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1703,7 +1713,8 @@
     pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry, pairedWaltzJoinedThird,
     pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat, pairedWaltzLeftThenRight,
     pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor, rightWaltzFAfterRest,
-    pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft, pairedWaltzRightMelodyToGBass, leftWaltzGMajorBassTopMiddle);
+    pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft, pairedWaltzRightMelodyToGBass, leftWaltzGMajorBassTopMiddle,
+    pairedWaltzRightMelodyToBrokenGMajor);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4306,6 +4317,47 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightThenLeft.goal,
         context: 'В вальсе низкий голос отвечает со второй доли. Пока звучит верхний голос, левая освобождает прежнюю форму и находит клавишу для ответа.',
         sourceNote: 'В Quick Cover Фитч предлагает найти поверхность следующей клавиши до звукоизвлечения. Здесь тот же порядок отрабатывается на соседнем ми без требования быстрого переноса. Ноты, пальцы и время вступления составлены для проекта.'
+      }
+    });
+  }
+
+  function describePairedWaltzRightMelodyToBrokenGMajor(lesson, adapter) {
+    const setup = 'В первом такте приготовь до–ми–соль (C3–E3–G3) левой пальцами 5–3–1 и C4 правым большим. Вспомни позицию левой для второго такта: G2 мизинцем, D3 большим, B2 средним. Играй без педали.';
+    const motion = 'Начни первый такт обеими руками. На «два» отпусти аккорд и верхнее до, правой возьми D4 пальцем 2. На «три» смени ре на E4 пальцем 3. За эти две доли подведи левую к позиции G2–D3. На новом «раз» отпусти E4 и сыграй G2, затем D3 на «два» и B2 на «три».';
+    const count = 'Два такта по три четверти при 48 BPM. Считай «раз, два, три | раз, два, три». Каждая нота длится долю. Досчитай до следующего «раз» и отпусти си.';
+    const hearing = 'Послушай, как два шага мелодии вверх приводят к низкой соль. Отметь голосом новое «раз» и услышь, как левая отвечает ещё двумя равными звуками. Во втором такте правая свободно отдыхает.';
+    const mastery = 'Левая успевает подготовить позицию за ре и ми правой. Ми отпущено в момент вступления соль. Второй такт целиком держит пульс, у си ровно одна доля.';
+    const spanswick = 'https://melaniespanswick.com/wp-content/uploads/2016/07/piano-professional-issue-41-art-of-polyphony1.pdf';
+    lesson.rhythm = waltzRhythm(pairedWaltzRightMelodyToBrokenGMajor.options, 'project-paired-waltz-right-melody-to-broken-g-major-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Передача движения на границе двух тактов 3/4', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-waltz-right-melody-to-broken-g-major', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Вспомни «Вальс: от ми правой к басу соль», а затем сыграй отдельно левой «Левая: соль–ре–си в вальсе». Сверь, что мизинец ложится на ту же G2 в обоих уроках.',
+        'Потренируй только «три | раз, два». Дай ми правой полную долю, на новом «раз» отпусти её и сыграй соль левой, на «два» перейди к ре большим. Добавь си, затем верни первые две доли.',
+        motion, count, hearing,
+        'Если бас запаздывает, начни готовить левую уже во время ре правой. Если после баса возникает заминка, снова разучи переход из ми через соль к ре с непрерывным счётом.',
+        'Придумай два своих такта. Заверши первый короткой фразой правой, а второй целиком ответь левой на знакомом трезвучии. Проверь границу тактов голосом. Позанимайся 3–5 минут с отдыхом и возвращайся к фразе после перерыва.'
+      ],
+      selfCheck: [
+        'На «два» первого такта нижний аккорд уже отпущен, левая готовится к следующей позиции.',
+        'На новом «раз» слышу вступление баса точно в момент окончания ми. За соль следуют ещё две полные четверти.',
+        'Си отпускаю на следующем «раз». Могу повторить связку с другим знакомым ответом левой, сохраняя счёт.'
+      ],
+      rhythmNotice: count,
+      references: [spanswick],
+      referenceTitles: {
+        [spanswick]: 'Мелани Спансвик. The Art of Polyphony, Piano Professional 41, с. 15, работа через тактовую черту'
+      },
+      sourceEvidenceIds: ['spanswick-waltz-across-barline-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightMelodyToBrokenGMajor.goal,
+        context: 'После общего начала правая завершает мелодию, а левая переводит её в полный такт разложенного аккорда. Подготовки соединены на одной басовой соль.',
+        sourceNote: 'В статье о полифонии Спансвик советует разучивать короткий отрезок с заходом в следующий такт для сохранения непрерывности. Здесь приём применён к авторскому вальсу MelodiaJest с собственными нотами, пальцами, размером и темпом.'
       }
     });
   }
@@ -8463,6 +8515,9 @@
     }
     if (!existing.has(leftWaltzGMajorBassTopMiddle.id)) {
       describeLeftWaltzGMajorBassTopMiddle(lessons.find(lesson => lesson.id === leftWaltzGMajorBassTopMiddle.id), adapter);
+    }
+    if (!existing.has(pairedWaltzRightMelodyToBrokenGMajor.id)) {
+      describePairedWaltzRightMelodyToBrokenGMajor(lessons.find(lesson => lesson.id === pairedWaltzRightMelodyToBrokenGMajor.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);
