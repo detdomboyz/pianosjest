@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
 const { loadApp } = require('./helpers/load-app.cjs');
 
 const app = loadApp();
@@ -100,6 +101,25 @@ test('existing in-bar rests retain their position and the open note starts on it
   closeTo(rests[0].width, 8.75);
   assert.equal(rests[0].tooltip, 'Пауза перед этой нотой: 525 мс');
   assert.match(bars.get(1), /data-score-step="1" style="--lane:0;left:25%;width:16\.25%/);
+});
+
+test('short rest labels keep their full duration and use the available width on phones', () => {
+  for (const [id, left, incoming] of [
+    ['detail-p-right-black-groups-pentatonic-shift-01', 37.5, 2],
+    ['detail-p-right-black-groups-leftward-return-01', 62.5, 3]
+  ]) {
+    const bar = measures(score(lesson(id))).get(1);
+    assert.deepEqual(restBoxes(bar), [{
+      lane: 0, left, width: 12.5, tooltip: 'Пауза перед этой нотой: 625 мс', label: '625 мс'
+    }]);
+    assert.match(bar, new RegExp('data-score-step="' + incoming + '"[^>]*пауза до: 625 мс'));
+  }
+  const trainer = readFileSync(require.resolve('../index.html'), 'utf8');
+  const compactRules = trainer.match(/@media\s*\(max-width:\s*700px\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/)?.[1];
+  assert.ok(compactRules, 'The trainer keeps its compact layout breakpoint');
+  const restRules = compactRules.match(/\.rhythm-rest\s*\{([^}]*)\}/)?.[1] ?? '';
+  assert.match(restRules, /\bpadding-inline:\s*0\s*;/);
+  assert.match(restRules, /\bword-spacing:\s*-0\.5px\s*;/);
 });
 
 test('a held note crossing a barline keeps its continuation without a rest marker', () => {
