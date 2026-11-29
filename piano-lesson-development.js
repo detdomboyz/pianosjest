@@ -1696,6 +1696,16 @@
     events: [...pairedWaltzRightMelodyToGBass.events, ...leftWaltzGMajorBassTopMiddle.events.slice(1)],
     options: { bpm: 48, beats: [1, 1, 1, 1, 1, 1], articulation: 'standard' }
   };
+  const pairedWaltzTwoCAfterFullB = {
+    id: 'detail-p-paired-waltz-two-c-after-full-b-01',
+    title: 'Вальс: два до после левого такта',
+    group: pairedWaltzPulse.group, groupTitle: pairedWaltzPulse.groupTitle, stage: 'p7',
+    after: pairedWaltzRightMelodyToBrokenGMajor.id,
+    requires: [pairedWaltzRightMelodyToBrokenGMajor.id, pairedWaltzBassUpbeat.id],
+    goal: 'Доиграй соль–ре–си левой до конца такта. На новом «раз» отпусти си и вместе сыграй две клавиши до. Правая ждёт весь левый такт и возвращается вместе с левой.',
+    events: [...pairedWaltzRightMelodyToBrokenGMajor.events, pairedWaltzBassUpbeat.events.at(-1)],
+    options: { bpm: 48, beats: [1, 1, 1, 1, 1, 1, 1], articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1714,7 +1724,7 @@
     pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat, pairedWaltzLeftThenRight,
     pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor, rightWaltzFAfterRest,
     pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft, pairedWaltzRightMelodyToGBass, leftWaltzGMajorBassTopMiddle,
-    pairedWaltzRightMelodyToBrokenGMajor);
+    pairedWaltzRightMelodyToBrokenGMajor, pairedWaltzTwoCAfterFullB);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4317,6 +4327,47 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzRightThenLeft.goal,
         context: 'В вальсе низкий голос отвечает со второй доли. Пока звучит верхний голос, левая освобождает прежнюю форму и находит клавишу для ответа.',
         sourceNote: 'В Quick Cover Фитч предлагает найти поверхность следующей клавиши до звукоизвлечения. Здесь тот же порядок отрабатывается на соседнем ми без требования быстрого переноса. Ноты, пальцы и время вступления составлены для проекта.'
+      }
+    });
+  }
+
+  function describePairedWaltzTwoCAfterFullB(lesson, adapter) {
+    const setup = 'Вспомни два такта «Вальс: от мелодии к соль–ре–си». Сначала C3–E3–G3 левой пальцами 5–3–1 вместе с C4 большим правой, затем D4 указательным и E4 средним. Для возвращения найди C3 указательным левой и C4 большим правой. Играй без педали.';
+    const motion = 'После ми правой на новом «раз» начни соль–ре–си левой, пальцы 5–1–3. Правая освобождает E4 и отдыхает. Пока звучат три четверти левой, приготовь правый большой у C4. Си держи всю третью долю. На следующем «раз» отпусти B2 и одновременно нажми C3 и C4 пальцами 2 и 1.';
+    const count = 'При 48 BPM считай «раз, два, три | раз, два, три | раз, два, три». Во втором такте левая играет все три доли, правая молчит. Два до звучат на «раз» третьего такта. Отпусти их на «два» и досчитай «три» в тишине.';
+    const hearing = 'Послушай, как соль–ре–си звучат по одному, затем две клавиши до звучат в один момент. Отметь голосом «три | раз» и услышь полную долю си перед общим до.';
+    const mastery = 'Си получает целую долю. Большой правой готов к новому «раз» без лишнего нажатия. Две клавиши до звучат вместе при отпускании си и освобождаются на «два».';
+    const elder = 'https://www.bcrmta.bc.ca/docs/magazines/2026/2026-spring.pdf';
+    lesson.rhythm = waltzRhythm(pairedWaltzTwoCAfterFullB.options, 'project-paired-waltz-two-c-after-full-b-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Возврат правой на первую долю после целого такта', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-waltz-two-c-after-full-b', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Повтори два до из «Вальс: подведи басом к „раз“». Услышь, где в старом уроке появляется короткая си на «и». В новой связке си играет всю третью долю.',
+        'Потренируй «три | раз». Сыграй B2 средним левой, дай ей целую долю, подготовь правый большой и сыграй два до одним ударом. Добавь соль и ре левой, затем верни первый такт.',
+        motion, count, hearing,
+        'Если правая начинает рано, дождись нового «раз», пока левая держит си. Если до выходят вразнобой, сначала подготовь оба пальца у клавиш и проговори «три | раз». Затем повтори с одним общим вступлением.',
+        'Придумай другой левый такт из трёх четвертей и знакомый общий ответ на следующем «раз». Сохрани полную последнюю долю и спокойную подготовку правой. Позанимайся 3–5 минут с отдыхом и повтори после перерыва.'
+      ],
+      selfCheck: [
+        'Правая свободна весь такт соль–ре–си. Я слышу ровно три четверти левой.',
+        'Си заканчивается в момент двух до. Ни одна клавиша до не опережает другую.',
+        'Два до освобождаются на «два». Сохраняю счёт до конца такта и могу сменить левый ответ.'
+      ],
+      rhythmNotice: count,
+      references: [elder],
+      referenceTitles: {
+        [elder]: 'Лори Элдер. Ask Lori, Progressions, весна 2026, с. 30, счёт и подготовка во время паузы'
+      },
+      sourceEvidenceIds: ['elder-count-and-prepare-waltz-return-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedWaltzTwoCAfterFullB.goal,
+        context: 'Правая возвращается вместе с левой на первой доле после целого левого такта. Переход из си в до даёт простую опору для повторного вступления.',
+        sourceNote: 'Элдер рекомендует сохранять счёт во время паузы и использовать её для подготовки следующего вступления. В этом вальсе отдыхает правая, а левая ведёт счёт нотами. Ноты, пальцы, размер и темп составлены для MelodiaJest.'
       }
     });
   }
@@ -8518,6 +8569,9 @@
     }
     if (!existing.has(pairedWaltzRightMelodyToBrokenGMajor.id)) {
       describePairedWaltzRightMelodyToBrokenGMajor(lessons.find(lesson => lesson.id === pairedWaltzRightMelodyToBrokenGMajor.id), adapter);
+    }
+    if (!existing.has(pairedWaltzTwoCAfterFullB.id)) {
+      describePairedWaltzTwoCAfterFullB(lessons.find(lesson => lesson.id === pairedWaltzTwoCAfterFullB.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);

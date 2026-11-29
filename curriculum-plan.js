@@ -4933,6 +4933,17 @@
       ]
     },
     {
+      "id": "detail-p-paired-waltz-two-c-after-full-b-01",
+      "stage": "p7",
+      "branch": "paired-waltz-two-c-after-full-b",
+      "fingerprint": "2732b2b7",
+      "challenge": true,
+      "preparation": [
+        "detail-p-paired-waltz-right-melody-to-broken-g-major-01",
+        "detail-p-paired-waltz-bass-upbeat-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",

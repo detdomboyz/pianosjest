@@ -984,6 +984,28 @@ function assertWaltzRightMelodyToBrokenGMajorPreparation(lesson, required) {
  }
 }
 
+function assertWaltzTwoCAfterFullBPreparation(lesson, required) {
+ const [lead, arrival] = required;
+ assert.deepEqual(Array.from(required, row => row.id), [
+  'detail-p-paired-waltz-right-melody-to-broken-g-major-01',
+  'detail-p-paired-waltz-bass-upbeat-01'
+ ]);
+ assert.equal(lesson.handMode, 'split');
+ assert.equal(lesson.steps.length, 7);
+ for (const hand of ['left', 'right']) {
+  for (const i of [0, 1, 2, 3, 4, 5]) {
+   assert.deepEqual(waltzHandFrame(lesson, i, hand), waltzHandFrame(lead, i, hand),
+    'Keep both initial bars, including the full B2 quarter and right-hand rest');
+  }
+  const [notes, start, duration, rest] = waltzHandFrame(arrival, 3, hand);
+  assert.deepEqual([start, duration, rest], [3, 1, 0]);
+  assert.deepEqual(waltzHandFrame(lesson, 6, hand), [notes, 6, 1, 0],
+   'The prepared two-C return sounds together on the new downbeat');
+ }
+ assert.deepEqual(waltzHandFrame(arrival, 2, 'left'), [[[47, 'left', 3]], 2.5, 0.5, 0.5]);
+ assert.deepEqual(waltzHandFrame(lesson, 5, 'left'), [[[47, 'left', 3]], 5, 1, 0]);
+}
+
 function assertPreparedHandEvidence(lesson,preparation,lessons){
  if (lesson.learning.branch === 'left-waltz-g-major-bass-top-middle') {
   assertWaltzGMajorBassTopMiddlePreparation(lesson, lesson.learning.requires.map(id => lessons.find(candidate => candidate.id === id)));
@@ -1018,6 +1040,10 @@ function assertPreparedHandEvidence(lesson,preparation,lessons){
  }
  assert.equal(lesson.learning.coverageDomain,'coordination','Only explicitly declared paired coordination can combine prepared hands');
  const required=lesson.learning.requires.map(id=>{const l=lessons.find(x=>x.id===id);assert.ok(l,'Every declared preparation must exist');return l;});
+ if (lesson.learning.branch === 'paired-waltz-two-c-after-full-b') {
+  assertWaltzTwoCAfterFullBPreparation(lesson, required);
+  return;
+ }
  if (lesson.learning.branch === 'paired-waltz-right-melody-to-broken-g-major') {
   assertWaltzRightMelodyToBrokenGMajorPreparation(lesson, required);
   return;
@@ -1266,6 +1292,23 @@ test('the prepared whole right-hand finish transfers directly to a lower left ba
  const wrongBassFinger = copy(lesson);
  wrongBassFinger.fingeringSpec.steps[3][0].num = 4;
  assert.throws(() => assertWaltzRightMelodyToGBassPreparation(wrongBassFinger, required), /G2 on the new downbeat/);
+});
+
+test('the two-C return follows a full left quarter with both prepared fingerings', () => {
+ const get = id => app.lessons.find(row => row.id === id);
+ const lesson = get('detail-p-paired-waltz-two-c-after-full-b-01');
+ assert.ok(lesson);
+ const required = lesson.learning.requires.map(get);
+ assertWaltzTwoCAfterFullBPreparation(lesson, required);
+ const shortened = copy(lesson);
+ shortened.rhythm.steps[5].durationBeats = 0.5;
+ assert.throws(() => assertWaltzTwoCAfterFullBPreparation(shortened, required), /full B2 quarter/);
+ const shifted = copy(lesson);
+ shifted.rhythm.steps[6].startBeat = 6.5;
+ assert.throws(() => assertWaltzTwoCAfterFullBPreparation(shifted, required), /two-C return/);
+ const altered = copy(lesson);
+ altered.fingeringSpec.steps[6][1].num = 2;
+ assert.throws(() => assertWaltzTwoCAfterFullBPreparation(altered, required), /two-C return/);
 });
 
 test('the waltz answer lands on the same bass and continues through the complete left bar', () => {
