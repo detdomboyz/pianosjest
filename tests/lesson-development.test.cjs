@@ -861,7 +861,29 @@ function assertWaltzPairToCMajorPreparation(lesson, required) {
   'The new voicing starts on the downbeat after an eighth rest with the prepared fingers');
 }
 
+function assertWaltzFAfterRestPreparation(lesson, required) {
+ const [bar, release, returnMotion] = required;
+ assert.deepEqual(Array.from(required, row => row?.id), ['course04-07', 'detail-p-eighth-rest-offbeat-right-01', 'detail-p-hearing-03']);
+ assert.equal(lesson.handMode, 'right');
+ const frame = (candidate, i) => waltzHandFrame(candidate, i, 'right');
+ for (let i = 0; i < 3; i++) {
+  const [notes, start, duration] = frame(bar, i + 3);
+  assert.equal(start, 3 + i);
+  assert.equal(duration, 1);
+  assert.deepEqual(frame(lesson, i), [notes, i, i === 2 ? 0.5 : 1, 0], 'Use the prepared bar with F4 shortened');
+ }
+ assert.equal(frame(release, 1)[3], 0.5, 'The right hand has already counted an eighth rest');
+ const [from, to] = [1, 2].map(i => frame(returnMotion, i)[0]);
+ assert.deepEqual(frame(lesson, 2)[0], from, 'Keep the prepared F4 with right finger four');
+ assert.deepEqual(frame(lesson, 3), [to, 3, 1, 0.5], 'Return with the prepared right thumb after the rest');
+ assert.equal(lesson.rhythm.steps[3].beatInMeasure, 0);
+}
+
 function assertPreparedHandEvidence(lesson,preparation,lessons){
+ if (lesson.learning.branch === 'right-waltz-f-to-c-after-rest') {
+  assertWaltzFAfterRestPreparation(lesson, lesson.learning.requires.map(id => lessons.find(candidate => candidate.id === id)));
+  return;
+ }
  if(lesson.handMode!=='split'){
   assert.ok(['left','right'].includes(lesson.handMode));assert.equal(preparation.handMode,lesson.handMode,'Optional motor preparation must use the same hand');
   if (lesson.learning.branch === 'left-waltz-pair-to-c-major') {
@@ -1102,6 +1124,23 @@ test('the rejoined chord preserves the prepared fingers, full pulse and adjacent
  const wrongPreparation = copy(leftLine);
  wrongPreparation.fingeringSpec.steps[5][0].num = 1;
  assert.throws(() => assertWaltzRejoinThirdPreparation(lesson, [opening, chord, wrongPreparation, rightLine]), /fingers 3–2/);
+});
+
+test('the right-hand waltz draws on the actual middle bar, a counted rest and the prepared return to C4', () => {
+ const get = id => app.lessons.find(row => row.id === id);
+ const lesson = get('detail-p-right-waltz-f-to-c-after-rest-01');
+ assert.ok(lesson);
+ const required = lesson.learning.requires.map(get);
+ assertWaltzFAfterRestPreparation(lesson, required);
+ const heldF = copy(lesson);
+ heldF.rhythm.steps[2].durationBeats = 1;
+ assert.throws(() => assertWaltzFAfterRestPreparation(heldF, required), /F4 shortened/);
+ const noRest = copy(lesson);
+ noRest.rhythm.steps[3].restBeforeBeats = 0;
+ assert.throws(() => assertWaltzFAfterRestPreparation(noRest, required), /thumb after the rest/);
+ const wrongHand = copy(required[0]);
+ wrongHand.fingeringSpec.steps[5][0].hand = 'left';
+ assert.throws(() => assertWaltzFAfterRestPreparation(lesson, [wrongHand, ...required.slice(1)]), /prepared bar/);
 });
 
 test('the eighth rest separates the left pair and the prepared C major with a moved thumb', () => {

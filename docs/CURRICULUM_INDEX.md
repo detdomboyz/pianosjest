@@ -502,6 +502,7 @@
 | detail-p-left-waltz-common-bass-01 | Левая: вальс со сменой созвучий над басом до | 10 | 48 | MIDI-челлендж | сначала detail-p-triads-02; сначала detail-p-c-f-common-bass-left-01; сначала detail-p-left-waltz-c-f-01 |
 | detail-p-left-waltz-cadence-01 | Левая: три доли в конце вальса | 8 | 48 | MIDI-челлендж | сначала detail-p-triads-02; сначала detail-p-c-g7-common-tone-left-01; сначала detail-p-left-waltz-common-bass-01 |
 | detail-p-left-waltz-pair-to-c-major-01 | Левая: от фа–ля к до–ми–соль | 8 | 48 | MIDI-челлендж | сначала detail-p-left-waltz-common-bass-01; сначала detail-p-left-waltz-cadence-01; сначала detail-p-triads-02 |
+| detail-p-right-waltz-f-to-c-after-rest-01 | Правая: фа–до после восьмой паузы | 4 | 48 | MIDI-челлендж | сначала course04-07; сначала detail-p-eighth-rest-offbeat-right-01; сначала detail-p-hearing-03 |
 | detail-p-left-waltz-root-fifth-01 | Левая: смена баса до–соль в вальсе | 10 | 48 | MIDI-челлендж | сначала detail-p-triads-02; сначала detail-p-g-major-split-left-01; сначала detail-p-left-waltz-common-bass-01 |
 | detail-p-left-waltz-passing-bass-01 | Левая: си перед новым басом вальса | 5 | 48 | MIDI-челлендж | сначала detail-p-left-triple-pulse-01; сначала detail-p-g-major-split-left-01; сначала detail-p-eighth-rest-offbeat-left-01 |
 | detail-p-paired-waltz-bass-upbeat-01 | Вальс: подведи басом к «раз» | 5 | 48 | MIDI-челлендж | сначала detail-p-left-waltz-passing-bass-01; сначала detail-p-bflat-major-prepared-paired-lower-ascent-01 |

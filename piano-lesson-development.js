@@ -1222,6 +1222,16 @@
     events: [...leftWaltzCommonBass.events.slice(-3), leftWaltzCadence.events.at(-1)],
     options: { bpm: 48, beats: [1, 0.5, 0.5, 1], articulation: 'standard' }
   };
+  const rightWaltzFAfterRest = {
+    id: 'detail-p-right-waltz-f-to-c-after-rest-01',
+    title: 'Правая: фа–до после восьмой паузы',
+    group: offbeatRhythm[0].group, groupTitle: offbeatRhythm[0].groupTitle, stage: 'p7',
+    after: leftWaltzPairToCMajor.id,
+    requires: ['course04-07', offbeatRhythm[0].id, 'detail-p-hearing-03'],
+    goal: 'Отпусти фа четвёртым пальцем на «и» после «три». Выдержи полдоли тишины и сыграй до большим пальцем на новом «раз».',
+    events: [[tone(62, 2, 'right')], [tone(64, 3, 'right')], [tone(65, 4, 'right')], [tone(60, 1, 'right')]],
+    options: { bpm: 48, beats: [1, 1, 0.5, 1], articulation: 'standard' }
+  };
   const leftWaltzRootFifth = {
     id: 'detail-p-left-waltz-root-fifth-01',
     title: 'Левая: смена баса до–соль в вальсе',
@@ -1649,7 +1659,7 @@
     pairedWaltzPickupDyad, pairedWaltzSharedCadence, pairedWaltzChordToBass, pairedWaltzRightAfterBass, pairedWaltzSharedReturn,
     pairedWaltzAlteredVoicing, pairedWaltzDoubleReply, pairedWaltzRightEntry, pairedWaltzJoinedThird,
     pairedWaltzBassMelodyThird, pairedWaltzRightDownbeat, pairedWaltzLeftDownbeat, pairedWaltzLeftThenRight,
-    pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor);
+    pairedWaltzRightThenLeft, pairedWaltzRejoinThird, leftWaltzPairToCMajor, rightWaltzFAfterRest);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -2793,6 +2803,48 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: leftWaltzPairToCMajor.goal,
         context: 'Короткая пауза в вальсовом сопровождении даёт время освободить пару и собрать левую руку для другой гармонии.',
         sourceNote: 'В материалах конференции MTNA 2014 года Свиггер предлагает разучивать переходы между удобными положениями руки и освобождать лишнее напряжение. В упражнении проекта эта подготовка занимает восьмую паузу. Ноты, пальцы и темп заданы MelodiaJest.'
+      }
+    });
+  }
+
+  function describeRightWaltzFAfterRest(lesson, adapter) {
+    const setup = 'Повтори ре–ми–фа из второго такта урока «Размер 3/4: вальсовый счёт». Поставь правую над до–соль. Ре под указательным, ми под средним, фа под безымянным, до под большим. Левая отдыхает, педаль выключена.';
+    const motion = 'Сыграй ре на «раз», ми на «два», фа на «три». На «и» после «три» отпусти фа. Оставь кисть над теми же клавишами и подготовь большой без нажима. На новом «раз» сыграй до большим пальцем.';
+    const count = 'Считай «раз-и, два-и, три-и | раз-и, два-и, три-и». Ре и ми длятся по четверти, фа звучит первую половину «три». На «и» полдоли тишины. До отпусти на «два», оставшиеся две доли досчитай про себя.';
+    const hearing = 'Послушай образец. Ре и ми звучат поровну, фа вдвое короче. Перед низким до слышна тишина. Сыграй для сравнения фа до конца «три-и» и услышь, как исчезает промежуток.';
+    const mastery = 'На «и» после фа пусто. До начинается на новом «раз» пальцем 1 и отпускается на «два». Кисть свободно остаётся над пятью клавишами.';
+    const practice = 'https://media.kjos.com/kjos/global.mt.lldns.net/kjos/pdf/Piano_Town_Teachers_Guide_Primer_Lessons.pdf';
+    const meter = 'https://www.oscarvandillen.com/basic_elements_of_music_theory/musical_notation/';
+    lesson.rhythm = waltzRhythm(rightWaltzFAfterRest.options, 'project-right-waltz-f-to-c-after-rest-v1', adapter);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Правая через паузу к новому такту', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'right-waltz-f-to-c-after-rest', coverageDomain: 'rhythm',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Медленно скажи «три-и | раз» и хлопни только на «три» и «раз». Затем повтори на клавишах. На «три» сыграй фа пальцем 4, на «и» отпусти его и на новом «раз» нажми большим пальцем на C4.',
+        motion, count, hearing,
+        'Если до совпало с «и», повтори только стык и оставь «и» без звука. Если тишина длится целую долю, равномерно проговори обе половины «три-и» и начни до строго на «раз».',
+        'Придумай своё вступление после восьмой паузы. Замени последнее до другой удобной нотой в позиции до–соль, сохрани короткое фа на «три» и вступи на новом «раз». Позанимайся 3–5 минут с отдыхом. После перерыва повтори без подсказки.'
+      ],
+      selfCheck: [
+        'Слышу две четверти, короткое фа, полдоли тишины и самостоятельное вступление до.',
+        'Освобождаю фа на «и» и спокойно нажимаю до большим пальцем ровно на «раз».',
+        'Отпускаю до на «два» и продолжаю счёт до конца такта.'
+      ],
+      rhythmNotice: count,
+      references: [practice, meter],
+      referenceTitles: {
+        [practice]: 'Кит Снелл и Дайан Хайди. Piano Town Teacher’s Guide, Primer Level Lessons, комментарий к с. 7, Notes and Rhythm',
+        [meter]: 'Оскар ван Диллен. Basic elements of music theory, гл. 2, Note and rest values'
+      },
+      sourceEvidenceIds: ['snell-hidy-piano-town-subdivision-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: rightWaltzFAfterRest.goal,
+        context: 'Во фразе на три доли короткое фа завершает такт. Пауза сохраняет отдельное вступление до на сильной доле следующего такта.',
+        sourceNote: 'Снелл и Хайди показывают, как проговаривание длительностей готовит деление четверти на восьмые. В MelodiaJest этот приём помогает отсчитать тихую половину доли. Ноты, пальцы, темп и переход заданы проектом.'
       }
     });
   }
@@ -8083,6 +8135,9 @@
     }
     if (!existing.has(leftWaltzPairToCMajor.id)) {
       describeLeftWaltzPairToCMajor(lessons.find(lesson => lesson.id === leftWaltzPairToCMajor.id), adapter);
+    }
+    if (!existing.has(rightWaltzFAfterRest.id)) {
+      describeRightWaltzFAfterRest(lessons.find(lesson => lesson.id === rightWaltzFAfterRest.id), adapter);
     }
     if (!existing.has(leftWaltzCadence.id)) {
       describeLeftWaltzCadence(lessons.find(lesson => lesson.id === leftWaltzCadence.id), adapter);

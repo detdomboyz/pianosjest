@@ -3612,6 +3612,18 @@
       ]
     },
     {
+      "id": "detail-p-right-waltz-f-to-c-after-rest-01",
+      "stage": "p7",
+      "branch": "right-waltz-f-to-c-after-rest",
+      "fingerprint": "7b6edff6",
+      "challenge": true,
+      "preparation": [
+        "course04-07",
+        "detail-p-eighth-rest-offbeat-right-01",
+        "detail-p-hearing-03"
+      ]
+    },
+    {
       "id": "detail-p-left-waltz-root-fifth-01",
       "stage": "p7",
       "branch": "left-waltz-root-fifth",
