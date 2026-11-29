@@ -1,20 +1,20 @@
 {
   "version": 5,
-  "generatedAt": "2026-11-29T13:33:40.798Z",
+  "generatedAt": "2026-11-29T14:42:34.865Z",
   "scope": "piano-only",
   "targetMinimum": 1000,
   "capacitySlots": 1310,
   "capacityStatus": "Preliminary topic budgets, not individual specified lesson IDs; refine with sources and deduplication.",
   "counts": {
     "plannedFutureLessons": 6,
-    "implementedLearningLessons": 706,
-    "checkedMidiRouteLessons": 436,
-    "withStructuredProvenance": 409,
-    "individuallyMappedToDomain": 409,
+    "implementedLearningLessons": 707,
+    "checkedMidiRouteLessons": 437,
+    "withStructuredProvenance": 410,
+    "individuallyMappedToDomain": 410,
     "independentTeacherReviewed": 0,
     "explicitSameGoalVariants": 11,
     "explicitCheckpoints": 13,
-    "goalGroupUpperBound": 682,
+    "goalGroupUpperBound": 683,
     "verifiedDistinctGoalCount": null
   },
   "sameGoalGroups": [
@@ -442,7 +442,8 @@
       "preparation": "Знаки, позиции, подготовленные переходы",
       "status": "capacity-draft-needs-individual-goals-and-sources",
       "lessonIds": [
-        "detail-p-right-black-groups-pentatonic-shift-01"
+        "detail-p-right-black-groups-pentatonic-shift-01",
+        "detail-p-right-black-groups-leftward-return-01"
       ],
       "plannedLessonIds": []
     },
@@ -9656,6 +9657,32 @@
       "independentTeacherReview": false
     },
     {
+      "id": "detail-p-right-black-groups-leftward-return-01",
+      "title": "Правая: с трёх чёрных на две",
+      "themeId": "detail-p-black",
+      "stage": "p7",
+      "actions": 5,
+      "explicitFingers": true,
+      "exactTiming": true,
+      "challenge": true,
+      "structuredProvenance": true,
+      "coverageDomain": "collections",
+      "goal": "Начни с трёх чёрных. На «и» после «три» отпусти фа-диез, перенеси правую влево и возьми ре-диез средним ровно на «четыре».",
+      "requires": [
+        "detail-p-black-03",
+        "detail-p-black-01",
+        "detail-p-right-black-groups-pentatonic-shift-01"
+      ],
+      "nextLessonId": null,
+      "sourceEvidenceIds": [
+        "snell-hidy-black-key-group-shift-2026-11-29",
+        "kinney-black-key-free-play-2026-11-29"
+      ],
+      "sameGoalAs": null,
+      "goalCounting": null,
+      "independentTeacherReview": false
+    },
+    {
       "id": "detail-p-hearing-01",
       "title": "Большая терция C4–E4",
       "themeId": "detail-p-hearing",
@@ -18690,5 +18717,5 @@
       "independentTeacherReview": false
     }
   ],
-  "nextAction": "Проверить обратный перенос правой с трёх чёрных на две. Кандидат A♯4/4–G♯4/3–F♯4/2, восьмая пауза на «и» после «три», затем D♯4/3 на «четыре» и C♯4/2 на новом «раз». Начала 0, 1, 2, 3, 4, длительности 1, 1, 0.5, 1, 1 доли. Три старых совпадения высот идут без заданных пальцев и без такой паузы. Сверить источник и проверить самостоятельность левого переноса с возвращением средним к правому краю пары. Если отдельная цель подтверждена, добавить один урок с самостоятельной короткой фразой."
+  "nextAction": "Воспроизвести на 390 px многоточие в жёлтой подписи «625 мс» у восьмой паузы в правом возвращении с трёх чёрных на две. Фактическая ширина 30 px, содержимому нужно 34 px. Сверить исходный перенос вправо, мобильную и широкую вёрстку. Проверить, можно ли уместить число и единицу, уменьшив отступ .rhythm-rest (сейчас 2 px с каждой стороны). Сохранить размеры пауз по длительностям, подписи для доступа и гитарный путь. Если понадобится изменение, проверить регрессией и двумя живыми карточками. Следом проверить подготовку смены групп левой рукой."
 }
