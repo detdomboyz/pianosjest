@@ -1764,6 +1764,17 @@
       [...left, ...blackGroupsPentatonicShiftRight.events[index]]),
     options: { bpm: 48, beats: [1, 0.5, 1, 1, 1], rests: { 2: 0.5 }, articulation: 'standard' }
   };
+  const pairedBlackGroupsLeftwardReturn = {
+    id: 'detail-p-paired-black-groups-leftward-return-01',
+    title: 'Обе руки: с трёх чёрных на две',
+    group: blackGroupsLeftwardTransferLeft.group, groupTitle: blackGroupsLeftwardTransferLeft.groupTitle, stage: 'p7',
+    after: pairedBlackGroupsRightwardTransfer.id,
+    requires: [blackGroupsLeftwardTransferLeft.id, blackGroupsLeftwardReturnRight.id, pairedBlackGroupsRightwardTransfer.id],
+    goal: 'На «и» после «три» отпусти оба фа-диеза. За полдоли перенеси обе руки влево. На «четыре» сыграй два ре-диеза вместе, левый указательным, правый средним.',
+    events: blackGroupsLeftwardTransferLeft.events.map((left, index) =>
+      [...left, ...blackGroupsLeftwardReturnRight.events[index]]),
+    options: { bpm: 48, beats: [1, 1, 0.5, 1, 1], rests: { 3: 0.5 }, articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1784,7 +1795,7 @@
     pairedWaltzFToCAfterRest, pairedWaltzReleaseLeft, pairedWaltzRightMelodyToGBass, leftWaltzGMajorBassTopMiddle,
     pairedWaltzRightMelodyToBrokenGMajor, pairedWaltzTwoCAfterFullB, blackGroupsPentatonicShiftRight,
     blackGroupsLeftwardReturnRight, blackGroupsLeftwardTransferLeft, blackGroupsRightwardTransferLeft,
-    pairedBlackGroupsRightwardTransfer);
+    pairedBlackGroupsRightwardTransfer, pairedBlackGroupsLeftwardReturn);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4596,6 +4607,48 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedBlackGroupsRightwardTransfer.goal,
         context: 'Два знакомых сольных рисунка становятся одной фразой на расстоянии октавы. Обе руки вместе отпускают клавиши и вступают после паузы разными пальцами.',
         sourceNote: 'Music Mark предлагает разбирать короткие фразы отдельно и вместе в устойчивом пульсе. В Alfred показаны позиции на парах и тройках и тихое перемещение внутри каждого вида групп. Ноты, общая пауза, последовательность аппликатур и темп этой связки заданы проектом.'
+      }
+    });
+  }
+
+  function describePairedBlackGroupsLeftwardReturn(lesson, adapter) {
+    const setup = 'Сыграй нисходящие рисунки по одной руке. На каждой тройке найди ля-диез, соль-диез и фа-диез. Слева пальцы 2–3–4, справа 4–3–2. Вспомни перенос вправо, где обе руки одновременно отпускали клавиши и вступали после тишины. Играй без педали.';
+    const motion = 'Начни двумя ля-диезами на «раз», сыграй два соль-диеза на «два» и два фа-диеза на «три». На «и» отпусти оба фа-диеза и мягко смести обе руки влево. На «четыре» возьми два ре-диеза у правого края каждой пары: левый указательным, правый средним. Затем на новом «раз» сыграй два до-диеза средним левой и указательным правой.';
+    const count = 'Размер 4/4, темп 48 BPM. Два фа-диеза звучат первую половину третьей доли, затем полдоли тишины. Остальные пары идут четвертями. Отпусти оба до-диеза на «два» второго такта и досчитай такт в тишине.';
+    const hearing = 'Послушай три пары вниз, полдоли тишины и две пары ниже. На «три» и «четыре» по одному общему вступлению. Вслух произнеси «три — и — четыре» и простучи «три» и «четыре», оставив «и» без удара.';
+    const mastery = 'На «и» оба фа-диеза отпущены. Две руки приходят на ре-диезы вместе на «четыре» и остаются каждая в своей октаве. До-диезы на новом «раз» заканчиваются вместе на «два».';
+    const { beats, bpm, rests } = pairedBlackGroupsLeftwardReturn.options;
+    lesson.rhythm = rhythmFromDurations(beats, bpm, 'project-paired-black-groups-leftward-return-v1', adapter, 4, rests);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Общий перенос влево с трёх чёрных на две', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'paired-black-groups-leftward-return', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Пройди перенос без звука. Найди безымянным левой и указательным правой фа-диезы у левого края троек. Смести предплечья влево и приготовь указательный левой и средний правой у ре-диезов, рядом с белыми ми.',
+        'Оставь только «три — и — четыре». Сыграй два фа-диеза. На «и» отпусти оба фа-диеза и приготовь новые пальцы над клавишами. Войди двумя ре-диезами на «четыре». Когда получается вместе, добавь остальные пары.',
+        motion, count, hearing,
+        'Если в паузе звучит один фа-диез, повтори общее отпускание на «и». Если руки приходят вразнобой или одна попадает на до-диез, заранее найди правый край обеих пар. Приготовь два пальца и дождись общего «четыре».',
+        'Придумай короткий ответ обеими руками в двух октавах. Выбери, с каких чёрных клавиш тройки начать и на какой доле вместе войти на ре-диезы после полдоли тишины. Выбери окончание. Такой перенос пригодится в мелодии, удвоенной в октаву. Позанимайся 3–5 минут с отдыхом и повтори свой ответ после перерыва.'
+      ],
+      selfCheck: [
+        'На «и» отпускаю оба фа-диеза и слышу полдоли тишины. Переношу предплечья влево свободно.',
+        'На «четыре» играю два ре-диеза вместе, левая указательным, правая средним.',
+        'На «два» нового такта освобождаю оба до-диеза и досчитываю. В своей фразе сохраняю общую паузу и общий вход.'
+      ],
+      rhythmNotice: count,
+      references: [musicMarkPianoCoordination, alfredPrepBlackKeys],
+      referenceTitles: {
+        [musicMarkPianoCoordination]: 'Music Mark. A Common Approach, Piano P2–B2, аппликатура и координация',
+        [alfredPrepBlackKeys]: 'Палмер, Манус и Летко. Alfred’s Basic Piano Library, Prep Course, Level A, с. 6–7'
+      },
+      sourceEvidenceIds: ['music-mark-p2-b2-hands-coordination-2026-11-29', 'alfred-prep-a-black-key-silent-transfer-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: pairedBlackGroupsLeftwardReturn.goal,
+        context: 'Два подготовленных сольных спуска объединяются в короткую фразу на расстоянии октавы. Обе руки одновременно освобождают тройки и входят на правые клавиши пар после общей паузы.',
+        sourceNote: 'Music Mark предлагает короткие фразы в ровном пульсе сначала отдельно и затем вместе. Alfred даёт положения пальцев на двух и трёх чёрных и бесшумное перемещение между группами одного размера. Нисходящая связка, общий перенос между разными группами, пауза и темп заданы проектом.'
       }
     });
   }
@@ -8857,6 +8910,9 @@
     }
     if (!existing.has(pairedBlackGroupsRightwardTransfer.id)) {
       describePairedBlackGroupsRightwardTransfer(lessons.find(lesson => lesson.id === pairedBlackGroupsRightwardTransfer.id), adapter);
+    }
+    if (!existing.has(pairedBlackGroupsLeftwardReturn.id)) {
+      describePairedBlackGroupsLeftwardReturn(lessons.find(lesson => lesson.id === pairedBlackGroupsLeftwardReturn.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);
