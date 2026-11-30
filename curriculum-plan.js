@@ -5061,6 +5061,18 @@
       ]
     },
     {
+      "id": "detail-p-right-repeat-left-black-groups-return-01",
+      "stage": "p7",
+      "branch": "right-repeat-left-black-groups-return",
+      "fingerprint": "fb38f310",
+      "challenge": true,
+      "preparation": [
+        "detail-p-eighth-rest-repeat-right-01",
+        "detail-p-left-black-groups-leftward-transfer-01",
+        "detail-p-eighth-rest-repeat-paired-01"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",
