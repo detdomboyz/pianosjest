@@ -5097,6 +5097,18 @@
       ]
     },
     {
+      "id": "detail-p-right-finger-change-left-repeat-01",
+      "stage": "p7",
+      "branch": "right-finger-change-left-repeat",
+      "fingerprint": "a621a69d",
+      "challenge": true,
+      "preparation": [
+        "detail-p-eighth-rest-thumb-middle-right-01",
+        "detail-p-eighth-rest-repeat-paired-01",
+        "detail-p-scale-03"
+      ]
+    },
+    {
       "id": "detail-p-paired-waltz-left-then-right-01",
       "stage": "p7",
       "branch": "paired-waltz-left-then-right",
