@@ -1808,6 +1808,18 @@
       [tone(midi, [5, 4, 4, 3][index], 'left'), ...blackGroupsPentatonicShiftRight.events[index]]),
     options: { bpm: 48, beats: [1, 0.5, 1, 1], rests: { 2: 0.5 }, articulation: 'standard' }
   };
+  const [eighthRestRepeatRight] = eighthRestRepeats;
+  const rightRepeatLeftBlackGroupsTransfer = {
+    id: 'detail-p-right-repeat-left-black-groups-transfer-01',
+    title: 'Правая повторяет до, левая переносится',
+    group: blackGroupsRightwardTransferLeft.group, groupTitle: blackGroupsRightwardTransferLeft.groupTitle, stage: 'p7',
+    after: leftRepeatRightBlackGroupsTransfer.id,
+    requires: [eighthRestRepeatRight.id, blackGroupsRightwardTransferLeft.id, 'detail-p-eighth-rest-repeat-paired-01'],
+    goal: 'На «и» после «два» отпусти обе клавиши. Правой останься над до, левую перенеси к тройке чёрных. На «три» одновременно нажми фа-диез безымянным слева и то же до большим справа.',
+    events: blackGroupsRightwardTransferLeft.events.slice(0, 4).map((left, index) =>
+      [...left, ...eighthRestRepeatRight.events[index + 3]]),
+    options: { bpm: 48, beats: [1, 0.5, 1, 1], rests: { 2: 0.5 }, articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1829,7 +1841,7 @@
     pairedWaltzRightMelodyToBrokenGMajor, pairedWaltzTwoCAfterFullB, blackGroupsPentatonicShiftRight,
     blackGroupsLeftwardReturnRight, blackGroupsLeftwardTransferLeft, blackGroupsRightwardTransferLeft,
     pairedBlackGroupsRightwardTransfer, pairedBlackGroupsLeftwardReturn, pairedBlackGroupsDivergingTransfer,
-    pairedBlackGroupsConvergingTransfer, leftRepeatRightBlackGroupsTransfer);
+    pairedBlackGroupsConvergingTransfer, leftRepeatRightBlackGroupsTransfer, rightRepeatLeftBlackGroupsTransfer);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -4812,6 +4824,49 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: leftRepeatRightBlackGroupsTransfer.goal,
         context: 'Во время общей паузы одна рука остаётся над прежней клавишей, вторая меняет группу. Повтор баса и следующая нота мелодии начинаются вместе.',
         sourceNote: 'Music Mark в P3–B2 предлагает развивать независимость рук, сохранять аппликатуру и работать короткими группами. Alfred показывает позиции на чёрных клавишах и бесшумный перенос между одинаковыми группами. Повтор ре, переход между разными группами, пауза и темп заданы MelodiaJest.'
+      }
+    });
+  }
+
+  function describeRightRepeatLeftBlackGroupsTransfer(lesson, adapter) {
+    const setup = 'Начни с ми E4 в конце первого такта сольного повтора до правой. Возьми следом до–до–ре теми же пальцами. В сольной фразе пауза в другом месте. Счёт «два — и — три» возьми из переноса левой, а общее отпускание из двуручного повтора. Играй без педали.';
+    const motion = 'На «два» сыграй ре-диез D♯3 указательным слева и до C4 большим справа. На «и» отпусти обе клавиши. Дай до подняться, оставь правый большой над ней и смести левую вправо к тройке чёрных. На «три» нажми фа-диез F♯3 безымянным и то же до большим одновременно.';
+    const count = 'При 48 BPM на «раз» сыграй до-диез C♯3 и ми E4 двумя средними. На «два» обе ноты звучат полдоли, на «и» обе молчат. На «три» фа-диез и до звучат целую долю. На «четыре» сыграй соль-диез G♯3 средним слева и ре D4 указательным справа. Отпусти обе ноты на новое «раз».';
+    const hearing = 'Послушай образец и простучи четыре доли. Справа слышны два отдельных до с полудолей тишины, слева ре-диез сменяется фа-диезом. После паузы обе ноты начинаются в один момент.';
+    const mastery = 'Правый большой остаётся над до и нажимает её снова после тишины. Левая без спешки готовит фа-диез. На «три» вступаю вместе, на новом «раз» вместе отпускаю последнюю пару.';
+    const programme = 'https://www.musicmark.org.uk/a-common-approach/wp-content/uploads/2023/03/A-Common-Approach-Piano.pdf?x72353=';
+    const { beats, bpm, rests } = rightRepeatLeftBlackGroupsTransfer.options;
+    lesson.rhythm = rhythmFromDurations(beats, bpm, 'project-right-repeat-left-black-groups-transfer-v1', adapter, 4, rests);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Новый удар правой вместе с переносом левой', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'right-repeat-left-black-groups-transfer', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Сначала без звука пройди «два — и — три». Правый большой остаётся над до. Левая кисть сдвигается вправо, чтобы безымянный оказался над первой клавишей тройки. Оставь между руками удобное расстояние.',
+        'Сыграй переход левой, пока правая без звука повторяет движение на месте. Добавь звук правой и проверь общее вступление. Потом прибавь «раз» и «четыре».',
+        motion, count, hearing,
+        'Если до звучит в паузе, сыграй её отдельно с полным отпусканием. Если правая смещается за левой, вернись к бесшумной подготовке. Если левая запаздывает, снова сыграй только середину такта.',
+        'Придумай короткий ответ. Найди другую удобную опору правой и два знакомых положения левой. Отпусти обе клавиши, выдержи полдоли и повтори опору правой вместе с новым басом. Такой ход помогает сохранить повтор в мелодии при смене баса. Позанимайся 3–5 минут и вернись к фразе после перерыва.'
+      ],
+      selfCheck: [
+        'На «и» обе клавиши отпущены, слышна полудоля тишины.',
+        'На «три» правый большой снова нажимает до, левый безымянный одновременно нажимает фа-диез.',
+        'В своей короткой фразе слышу повтор одной высоты справа, смену слева и общее вступление.'
+      ],
+      rhythmNotice: count,
+      references: [programme, alfredPrepBlackKeys],
+      referenceTitles: {
+        [programme]: 'Music Mark. A Common Approach, Piano P3–B2, независимость рук и аппликатура',
+        [alfredPrepBlackKeys]: 'Палмер, Манус и Летко. Alfred’s Basic Piano Library, Prep Course, Level A, с. 6–7'
+      },
+      sourceEvidenceIds: ['music-mark-p3-b2-arm-independence-2026-11-30', 'alfred-prep-a-black-key-silent-transfer-2026-11-29'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: rightRepeatLeftBlackGroupsTransfer.goal,
+        context: 'За общую короткую паузу левая меняет группу чёрных клавиш, а правая остаётся над прежним до. Повтор мелодической опоры и новый бас начинаются вместе.',
+        sourceNote: 'В P3–B2 Music Mark предлагает развивать независимость рук, сохранять аппликатуру и работать короткими группами. Alfred показывает пальцы левой на чёрных клавишах и бесшумный перенос между одинаковыми группами. Повтор до, переход между разными группами, пауза и темп заданы MelodiaJest.'
       }
     });
   }
@@ -9085,6 +9140,9 @@
     }
     if (!existing.has(leftRepeatRightBlackGroupsTransfer.id)) {
       describeLeftRepeatRightBlackGroupsTransfer(lessons.find(lesson => lesson.id === leftRepeatRightBlackGroupsTransfer.id), adapter);
+    }
+    if (!existing.has(rightRepeatLeftBlackGroupsTransfer.id)) {
+      describeRightRepeatLeftBlackGroupsTransfer(lessons.find(lesson => lesson.id === rightRepeatLeftBlackGroupsTransfer.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);
