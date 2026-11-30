@@ -1873,6 +1873,17 @@
     events: eighthRestThumbMiddleLeft.events.map((left, index) => [...left, ...eighthRestThumbMiddleRight.events[index]]),
     options: { bpm: 48, beats: [1, 0.5, 1, 1], rests: { 1: 0.5 }, articulation: 'standard' }
   };
+  const bothThumbsAfterRest = {
+    id: 'detail-p-both-thumbs-after-rest-01',
+    title: 'Обе руки возвращаются к большим пальцам',
+    group: eighthRestMiddleThumbLeftD.group, groupTitle: eighthRestMiddleThumbLeftD.groupTitle, stage: 'p7',
+    after: bothFingerChangeAfterRest.id,
+    requires: [eighthRestMiddleThumbLeftD.id, eighthRestMiddleThumbRight.id, bothFingerChangeAfterRest.id],
+    goal: 'Сыграй ля и ми средними. На «два» отпусти обе клавиши и за полдоли тишины приготовь над ними большие. На «два-и» вместе повтори ля и ми. Затем левая идёт вниз, а правая вверх.',
+    events: eighthRestMiddleThumbLeftD.events.slice(0, 4).map((left, index) =>
+      [...left, ...eighthRestMiddleThumbRight.events[index]]),
+    options: { bpm: 48, beats: [1, 0.5, 1, 1], rests: { 1: 0.5 }, articulation: 'standard' }
+  };
   piano.push(...eMajorRoundtrips, eMajorPairedRoundtrip, ...fsharpRoundtrips, fsharpPairedApex,
     fsharpPairedRoundtrip, ...bMajorRoundtrips, bMajorPairedUpperTurn, bMajorPairedMiddle,
     bMajorPairedJoinedAscent, bMajorPairedLowerAscent, bMajorPairedFullAscent,
@@ -1896,7 +1907,7 @@
     pairedBlackGroupsRightwardTransfer, pairedBlackGroupsLeftwardReturn, pairedBlackGroupsDivergingTransfer,
     pairedBlackGroupsConvergingTransfer, leftRepeatRightBlackGroupsTransfer, rightRepeatLeftBlackGroupsTransfer,
     rightRepeatLeftBlackGroupsReturn, leftRepeatRightBlackGroupsReturn, leftFingerChangeRightRepeat,
-    rightFingerChangeLeftRepeat, bothFingerChangeAfterRest);
+    rightFingerChangeLeftRepeat, bothFingerChangeAfterRest, bothThumbsAfterRest);
 
   function describeEMajorRoundtrip(lesson, spec, adapter) {
     const { hand, tonic, apex, turn, turnFingers, previousTurn, connection, fingers } = spec;
@@ -5140,6 +5151,50 @@
         type: 'project-technical-drill', author: 'Упражнение проекта', purpose: bothFingerChangeAfterRest.goal,
         context: 'Обе руки освобождают клавиши в один момент и готовят новые пальцы над теми же нотами. Левая продолжает вверх, правая вниз.',
         sourceNote: 'Music Mark в P3–B1 описывает свободное встречное движение, а в P3–B2 независимость рук и пальцев. Эстрин обсуждает выбор пальцев при повторе в разных контекстах. Совместная смена после измеренной тишины, аппликатура, ноты и темп заданы MelodiaJest.'
+      }
+    });
+  }
+
+  function describeBothThumbsAfterRest(lesson, adapter) {
+    const setup = 'Поставь средние над ля A3 и ми E4 в тех же регистрах, что в сольных подготовках. Остальные пальцы свободны, между кистями есть место. Слева возьми первые четыре ноты сольного спуска, соль и фа-диез сыграй четвертями. Вспомни общий счёт из двуручной подготовки. Играй без педали.';
+    const motion = 'На «раз» нажми A3 и E4 средними. На «два» отпусти обе клавиши. За полдоли смести левую кисть немного влево, а правую вправо, чтобы большие оказались над прежними ля и ми. На «два-и» нажми эти клавиши вместе большими.';
+    const count = 'При 48 BPM первая пара длится четверть. Первая половина «два» тихая, на «два-и» повтори пару на восьмую. На «три» сыграй G3 и F4 указательными. На «четыре» сыграй F♯3 и G4 средними. Отпусти обе на следующем «раз».';
+    const hearing = 'Послушай две атаки ля и ми с тишиной между ними. После повтора бас спускается к фа-диезу, а мелодия поднимается к соль. Сравни две отдельные атаки с удержанной парой.';
+    const mastery = 'Оба больших нажимают те же клавиши вместе на «два-и». До атаки слышна полудоля тишины, затем линии расходятся. Последнюю пару отпусти одновременно.';
+    const programme = 'https://www.musicmark.org.uk/a-common-approach/wp-content/uploads/2023/03/A-Common-Approach-Piano.pdf?x10913=';
+    const estrin = 'https://www.livingpianos.com/articles/2-reasons-you-must-change-fingers-on-repeated-notes/';
+    const { beats, bpm, rests } = bothThumbsAfterRest.options;
+    lesson.rhythm = rhythmFromDurations(beats, bpm, 'project-both-thumbs-after-rest-v1', adapter, 4, rests);
+    lesson.guide = adapter.normalizeGuide({
+      stage: 'Возврат к большим пальцам и расходящиеся линии', setup, motion, blind: hearing, mastery
+    });
+    Object.assign(lesson.learning, {
+      branch: 'both-thumbs-after-rest', coverageDomain: 'coordination',
+      timingPrecision: 'beat-boundary-v2', nextLessonId: null,
+      practiceSteps: [
+        setup,
+        'Наметь обе смены без звука. Левое предплечье сопровождает кисть влево, правое вправо. Большие остаются над ля и ми до счёта «два-и».',
+        'Сыграй каждую линию отдельно в счёте нового урока. Затем сыграй две общие атаки через паузу. Когда они совпадут, добавь расходящиеся продолжения.',
+        motion, count, hearing,
+        'Если кистям тесно в начале, пройди исходное положение без звука и оставь соседние пальцы свободными. Если слева задел соседнюю белую клавишу, отдельно приготовь средний над фа-диезом. Если одна рука вступает раньше, простучи «раз — два — два-и».',
+        'Придумай короткий ответ. Найди удобные опоры в разных регистрах, после тишины повтори их большими и разведи линии. Так можно начать встречное движение баса и мелодии. Позанимайся 3–5 минут и вернись после перерыва.'
+      ],
+      selfCheck: [
+        'На «два» обе клавиши отпущены, слышна полудоля тишины.',
+        'Оба больших нажимают те же клавиши вместе на «два-и». Проверь пальцы по движению рук.',
+        'Слышу спуск баса и подъём мелодии. Обе последние ноты заканчиваются вместе.'
+      ],
+      rhythmNotice: count,
+      references: [programme, estrin],
+      referenceTitles: {
+        [programme]: 'Music Mark. A Common Approach, Piano P3–B1 и B2, свобода движений и координация',
+        [estrin]: 'Роберт Эстрин. Смена пальцев на повторных нотах, Living Pianos, июль 2023'
+      },
+      sourceEvidenceIds: ['music-mark-p3-b2-arm-independence-2026-11-30', 'estrin-repeat-finger-context-2026-11-30'],
+      provenance: {
+        type: 'project-technical-drill', author: 'Упражнение проекта', purpose: bothThumbsAfterRest.goal,
+        context: 'После общей паузы обе руки готовят большие на прежних высотах и расходятся. Регистры сохранены из сольных подготовок, две заключительные ноты левой получили по четверти.',
+        sourceNote: 'Music Mark в P3–B1 описывает свободное встречное движение, а в P3–B2 независимость рук. Эстрин обсуждает смену пальцев на повторных нотах. Длительности слева, общее отпускание и темп двуручной фразы заданы MelodiaJest.'
       }
     });
   }
@@ -9431,6 +9486,9 @@
     }
     if (!existing.has(bothFingerChangeAfterRest.id)) {
       describeBothFingerChangeAfterRest(lessons.find(lesson => lesson.id === bothFingerChangeAfterRest.id), adapter);
+    }
+    if (!existing.has(bothThumbsAfterRest.id)) {
+      describeBothThumbsAfterRest(lessons.find(lesson => lesson.id === bothThumbsAfterRest.id), adapter);
     }
     if(!existing.has(fsharpFourThumbRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpFourThumbRight.id),adapter,false);
     if(!existing.has(fsharpThumbExitRight.id))describeFsharpFourThumbRight(lessons.find(l=>l.id===fsharpThumbExitRight.id),adapter,true);
