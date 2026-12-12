@@ -3,7 +3,7 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const {createService}=require('./server.cjs');
 const {ASSETS}=require('../tools/build-web.cjs');
-const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webp':'image/webp','.txt':'text/plain; charset=utf-8'};
+const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8'};
 async function createPreview({root,dataDir,port=0,captchaEnabled=false}){
   root=path.resolve(root);const allowed=new Set([...ASSETS,'web-runtime.js','web-release.json']);
   const api=await createService({dataDir,origin:'http://127.0.0.1:'+port,development:true,captchaEnabled});

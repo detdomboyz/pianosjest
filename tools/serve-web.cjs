@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {ASSETS}=require('./build-web.cjs');
 const DEFAULT_ROOT=path.resolve(__dirname,'../dist/web');
-const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webp':'image/webp','.txt':'text/plain; charset=utf-8'};
+const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8'};
 // Local preview of the exact export. No API handlers or access to the source directory.
 function makeWebServer({root=DEFAULT_ROOT}={}){
   const allowed=new Set([...ASSETS,'web-runtime.js','web-release.json']);

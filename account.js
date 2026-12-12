@@ -3,9 +3,9 @@
   const $=id=>document.getElementById(id);
   const items=new Map();let authKind='login',editing=null,draftEntry=null,imported=null,publishItem=null,dirty=false,recoveryCode='',publicOffset=0,preferenceBase=null,loadedAccount=null,melodyOperation=crypto.randomUUID(),feedbackOperation=crypto.randomUUID();
   const authViews={
-    login:{title:'Войти в melodiajest',lead:'Продолжи уроки и открой свои мелодии.',action:'Войти по логину'},
-    register:{title:'Создать аккаунт',lead:'Сохраняй прогресс и собирай свою библиотеку мелодий.',action:'Зарегистрироваться по логину'},
-    recover:{title:'Восстановить доступ',lead:'Введи логин и резервный код, чтобы задать новый пароль.',action:'Сохранить новый пароль'}
+    login:{title:'Войти в melodiajest',lead:'Продолжи уроки и открой свои мелодии.',action:'Войти по логину',icon:'login'},
+    register:{title:'Создать аккаунт',lead:'Сохраняй прогресс и собирай свою библиотеку мелодий.',action:'Зарегистрироваться по логину',icon:'join'},
+    recover:{title:'Восстановить доступ',lead:'Введи логин и резервный код, чтобы задать новый пароль.',action:'Сохранить новый пароль',icon:'key'}
   };
   let captchaBundle, captchaWidget, captchaProof='', captchaMode='', captchaRevision=0;
   const client=window.MelodiaService.create({fetch:window.fetch.bind(window),storage:window.localStorage,locks:navigator.locks,channelFactory:typeof BroadcastChannel==='function'?()=>new BroadcastChannel('melodiajest-auth-v1'):null,
@@ -15,6 +15,11 @@
       setAuth('login');message('Аккаунт в другой вкладке изменился. Войди заново.');clearPrivateView();loadedAccount=null;
     }});
   function element(tag,text,attrs={}){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;for(const[key,value]of Object.entries(attrs)){if(key==='class')node.className=value;else node.setAttribute(key,String(value));}return node;}
+  function stickerControl(tag, text, icon, attrs) {
+    const control = element(tag, text, {...attrs,class:'with-sticker'});
+    control.prepend(window.MelodiaStickers.create(icon));
+    return control;
+  }
   function message(text,error=false){
     const guest=!$('auth').hidden,feedback=$(guest?'auth-status':'status');
     $(guest?'status':'auth-status').textContent='';
@@ -28,7 +33,9 @@
   function setPasswordVisible(visible){
     const toggle=$('toggle-password');
     $('password').type=visible?'text':'password';
-    toggle.textContent=visible?'Скрыть':'Показать';toggle.setAttribute('aria-label',toggle.textContent+' пароль');
+    const label=visible?'Скрыть':'Показать';
+    $('password-toggle-label').textContent=label;toggle.setAttribute('aria-label',label+' пароль');
+    toggle.querySelector('use').setAttribute('href','stickers.svg#'+(visible?'eye-closed':'eye'));
   }
   function providerVisibility(state){
     const visible=authKind!=='recover'&&state.sso.enabled&&!state.user&&!state.locked;
@@ -68,8 +75,9 @@
   }
   function setAuth(kind,{navigate=false}={}){
     authKind=kind;
-    const {title,lead,action}=authViews[kind],login=kind==='login',register=kind==='register',recover=kind==='recover';
-    $('auth-title').textContent=title;$('auth-lead').textContent=lead;$('auth-submit').textContent=action;
+    const {title,lead,action,icon}=authViews[kind],login=kind==='login',register=kind==='register',recover=kind==='recover';
+    $('auth-title').textContent=title;$('auth-lead').textContent=lead;$('auth-submit-label').textContent=action;
+    $('auth-submit').querySelector('use').setAttribute('href','stickers.svg#'+icon);
     document.title=login?title:title+' — melodiajest';
     $('show-login').hidden=login;$('show-register').hidden=$('show-recover').hidden=!login;
     $('name-label').hidden=!register;$('display-name').required=register;
@@ -106,12 +114,12 @@
   async function loadLibrary(){const result=await client.api('/library');items.clear();$('melody-list').replaceChildren();for(const item of result.items){items.set(item.id,item);$('melody-list').append(melodyCard(item));}
     if(!result.items.length)$('melody-list').append(element('p','Пока нет своих мелодий. Добавь короткую фразу или перенеси запись из JSON каталога.'));
   }
-  function action(text,fn){const button=element('button',text,{type:'button'});button.addEventListener('click',()=>void Promise.resolve().then(fn).catch(errorMessage));return button;}
+  function action(text,icon,fn){const button=stickerControl('button',text,icon,{type:'button'});button.addEventListener('click',()=>void Promise.resolve().then(fn).catch(errorMessage));return button;}
   function melodyCard(item){const entry=item.data.entry,card=element('article',undefined,{class:'melody'});card.append(element('h3',entry.title));card.append(element('p',entry.description));
     card.append(element('p',item.publication?.visible?'Опубликована версия '+item.publication.melodyRevision+(item.publication.melodyRevision!==item.revision?' · есть новые личные правки':''):'Личная мелодия · версия '+item.revision,{class:'meta'}));
-    const actions=element('div',undefined,{class:'actions'});actions.append(element('a','Играть',{href:'/?privateMelody='+encodeURIComponent(item.id)}),action('Редактировать',()=>openEditor(item)),action('Скачать JSON',()=>download('melodiajest-melody-'+item.id+'.json',JSON.stringify({version:1,kind:'melodiajest-private-melody',data:item.data},null,2)+'\n')),
-      action(item.publication?.visible?'Обновить публикацию':'Опубликовать для всех',()=>openPublish(item)));
-    if(item.publication?.visible)actions.append(action('Снять публикацию',async()=>{
+    const actions=element('div',undefined,{class:'actions'});actions.append(stickerControl('a','Играть','play',{href:'/?privateMelody='+encodeURIComponent(item.id)}),action('Редактировать','edit',()=>openEditor(item)),action('Скачать JSON','download',()=>download('melodiajest-melody-'+item.id+'.json',JSON.stringify({version:1,kind:'melodiajest-private-melody',data:item.data},null,2)+'\n')),
+      action(item.publication?.visible?'Обновить публикацию':'Опубликовать для всех','send',()=>openPublish(item)));
+    if(item.publication?.visible)actions.append(action('Снять публикацию','lock',async()=>{
       if(!confirm('Снять эту мелодию с общего доступа? Личная мелодия и история сохранятся.'))return;
       await client.api('/library/'+item.id+'/unpublish',{method:'POST',data:{expectedPublicationRevision:item.publication.revision}});await loadLibrary();await loadPublic(true);message('Публикация снята. Личная мелодия сохранена.');
     }));card.append(actions);return card;
@@ -136,7 +144,7 @@
   async function loadFeedback(){const result=await client.api('/feedback');$('feedback-list').replaceChildren();for(const item of result.items){const entry=element('article',undefined,{class:'feedback-entry'});entry.append(element('h3',item.title),element('p',({received:'Получено',reviewing:'На проверке',resolved:'Исправлено',declined:'Отклонено'})[item.status]||'Получено'),element('p',item.body));$('feedback-list').append(entry);}}
   async function loadPublic(reset=false){if(reset){publicOffset=0;$('public-list').replaceChildren();}const result=await client.api('/publications?offset='+publicOffset,{publicRequest:true});
     if(reset&&!result.items.length)$('public-list').append(element('p','Пока нет опубликованных мелодий. Первые авторские версии появятся здесь.'));
-    for(const item of result.items){const card=element('article',undefined,{class:'melody'});card.append(element('h3',item.data.entry.title),element('p','Опубликовал: '+item.author,{class:'meta'}),element('p',item.data.entry.description),element('a','Открыть и играть',{href:'/?publication='+encodeURIComponent(item.id)}));$('public-list').append(card);}publicOffset=result.nextOffset;$('more-public').hidden=result.items.length<20;
+    for(const item of result.items){const card=element('article',undefined,{class:'melody'});card.append(element('h3',item.data.entry.title),element('p','Опубликовал: '+item.author,{class:'meta'}),element('p',item.data.entry.description),stickerControl('a','Открыть и играть','play',{href:'/?publication='+encodeURIComponent(item.id)}));$('public-list').append(card);}publicOffset=result.nextOffset;$('more-public').hidden=result.items.length<20;
   }
   for(const kind of ['login','register','recover'])$('show-'+kind).addEventListener('click',()=>setAuth(kind,{navigate:true}));
   $('toggle-password').addEventListener('click',()=>setPasswordVisible($('password').type==='password'));

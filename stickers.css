@@ -1,0 +1,38 @@
+.sticker {
+  display: inline-block;
+  width: var(--sticker-size, 1.2em);
+  height: var(--sticker-size, 1.2em);
+  flex: none;
+  vertical-align: -.2em;
+  pointer-events: none;
+}
+
+.with-sticker:where(:not([hidden])) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sticker-gap, .45em);
+}
+
+button.with-sticker {
+  justify-content: center;
+}
+
+.sticker-accent,
+.sticker-badge {
+  color: #7dd3fc;
+  --sticker-secondary: #c4b5fd;
+}
+
+.sticker-badge {
+  --sticker-size: 1.2rem;
+  box-sizing: content-box;
+  padding: .3rem;
+  border-radius: .55rem;
+  background: #7dd3fc1a;
+}
+
+.sticker-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

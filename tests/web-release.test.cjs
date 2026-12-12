@@ -50,6 +50,10 @@ test('static preview rejects API mutations, native launch, source files and enco
   const image=await fetch(base+'/login-piano.webp');
   assert.equal(image.headers.get('content-type'),'image/webp');
   assert.equal(Buffer.from(await image.arrayBuffer()).subarray(8,12).toString(),'WEBP');
+  const stickers=await fetch(base+'/stickers.svg');
+  assert.equal(stickers.status,200);
+  assert.equal(stickers.headers.get('content-type'),'image/svg+xml');
+  assert.match(await stickers.text(),/<symbol id="play" viewBox="0 0 24 24"/);
   for(const name of ['altcha-3.2.2.min.js','altcha-ru-3.2.2.js']){
     const response=await fetch(base+'/'+name);
     assert.equal(response.status,200);
@@ -64,6 +68,14 @@ test('service export builds its course hub and trainer from their canonical sour
   assert.equal(fs.readFileSync(path.join(OUT,'index.html'),'utf8'),fs.readFileSync(path.join(ROOT,'learn.html'),'utf8'));
   const original=fs.readFileSync(path.join(ROOT,'index.html'),'utf8').replace('<script src="chopin-theme.js">','<script src="web-runtime.js"></script>\n<script src="chopin-theme.js">');assert.equal(fs.readFileSync(path.join(OUT,'trainer.html'),'utf8'),original);
   assert.match(fs.readFileSync(path.join(OUT,'web-runtime.js'),'utf8'),/serviceVersion:1,gameVersion:1/);
+  const stickers=fs.readFileSync(path.join(OUT,'stickers.svg'),'utf8');
+  const symbols=new Set([...stickers.matchAll(/<symbol id="([^"]+)"/g)].map(match=>match[1]));
+  for(const name of ['index.html','trainer.html','account.html']){
+    const page=fs.readFileSync(path.join(OUT,name),'utf8');
+    assert.match(page,/href="stickers\.css"/,name);
+    assert.match(page,/src="stickers\.js"/,name);
+    for(const [,icon] of page.matchAll(/<use href="stickers\.svg#([^"]+)"/g)) assert.ok(symbols.has(icon),name+' uses sticker '+icon);
+  }
 });
 
 test('actual web app saves/loads private edits without calling any server API or native bridge',async()=>{

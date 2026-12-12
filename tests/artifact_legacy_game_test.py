@@ -51,6 +51,11 @@ class LegacyGameProfileTests(unittest.TestCase):
     def test_current_complete_game_profile_remains_valid(self):
         self.assertEqual(artifact.verify_web(public_files(artifact.ASSETS, '23.5.165'))['version'], '23.5.165')
 
+    def test_complete_releases_before_stickers_remain_valid(self):
+        names = artifact.ASSETS - {'stickers.svg', 'stickers.js', 'stickers.css', 'sticker-notices.txt'}
+        self.assertIn('altcha-3.2.2.min.js', names)
+        self.assertEqual(artifact.verify_web(public_files(names, '23.5.305'))['version'], '23.5.305')
+
     def test_legacy_subsets_extra_assets_and_wrong_game_contract_are_rejected(self):
         for names in [LEGACY - {'service-client.js'}, LEGACY - {'piano-game-player.js'}, LEGACY | {'unexpected.js'}]:
             with self.assertRaises(artifact.ArtifactError):

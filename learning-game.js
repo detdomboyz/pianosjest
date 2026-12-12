@@ -20,15 +20,22 @@
   const average=value=>value?new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value.decimalTen)+' / 10 · '+value.count+' '+plural(value.count,'оценка','оценки','оценок'):'Пока без оценок';
   async function busy(form,fn,statusId){const buttons=[...form.querySelectorAll('button')];buttons.forEach(button=>button.disabled=true);form.setAttribute('aria-busy','true');try{await fn();}catch(error){if(statusId)$(statusId).textContent=error.message;else message(error.message,true);}finally{buttons.forEach(button=>button.disabled=false);form.removeAttribute('aria-busy');}}
   function renderProgress(){
-    const user=client.status().user;$('account-link').replaceChildren(document.createTextNode(signedIn()?user.displayName:'Войти'),element('span','↗',{'aria-hidden':'true'}));
+    const user=client.status().user,level=learning?.experience.portal.level;
+    const linked=learning?.experience.portal.totalXp!=null;
+    $('account-link-label').textContent=signedIn()?user.displayName:'Войти';
+    $('account-link').querySelector('use').setAttribute('href','stickers.svg#'+(signedIn()?'user':'login'));
+    $('level-kind').textContent=linked?'LVL':'XP';
+    $('music-level').textContent=linked?String(level):'';
+    $('music-level').hidden=!linked;
+    $('music-level-sticker').toggleAttribute('hidden',linked);
     if(learning){
-      const portal=learning.experience.portal,linked=portal.totalXp!==null;$('level-kind').textContent=linked?'LVL':'XP';$('music-level').textContent=linked?String(portal.level):'♪';$('xp-heading').textContent=linked?'Общий опыт портала':'Твой музыкальный вклад';$('xp-total').textContent=(linked?portal.totalXp:learning.experience.musicXp)+' XP';$('xp-progress').hidden=!linked;
+      const portal=learning.experience.portal;$('xp-heading').textContent=linked?'Общий опыт портала':'Твой музыкальный вклад';$('xp-total').textContent=(linked?portal.totalXp:learning.experience.musicXp)+' XP';$('xp-progress').hidden=!linked;
       if(linked)$('xp-progress').value=window.PortalExperience.level(portal.totalXp).progress;
       $('xp-caption').textContent=linked?'Последнее подтверждение общего уровня: '+new Date(portal.checkedAt).toLocaleString('ru-RU'):'Опыт за уроки сохранён. Общий LVL станет доступен после явной SSO-связи аккаунтов.';
       $('completed-count').textContent=learning.completed+' / '+learning.total;$('completed-caption').textContent='шагов пройдено';
       $('mode-description').textContent=learning.preferences.courseMode==='free'?'Свободный маршрут: выбирай нужный навык.':'По порядку: каждый шаг готовит следующий.';
-    }else{$('level-kind').textContent='XP';$('music-level').textContent='♪';$('xp-heading').textContent='Твоя музыкальная история';$('xp-total').textContent='Прогресс в аккаунте';$('xp-progress').hidden=true;$('xp-caption').textContent='Войди: сохраняй результаты, возвращайся к ним с другого устройства.';$('completed-count').textContent='—';$('completed-caption').textContent='шагов пройдено';}
-    const next=row(learning?.nextLessonId||course?.route[0]);if(next){$('continue-link').href=playUrl(next);$('continue-link').firstChild.textContent=signedIn()?'Продолжить игру ':'Попробовать пианино ';$('hero-foot').textContent=(learning?.completed?'Следующий шаг: ':'Начни здесь: ')+next.title+' · '+(next.bpm||'—')+' BPM';}
+    }else{$('xp-heading').textContent='Твоя музыкальная история';$('xp-total').textContent='Прогресс в аккаунте';$('xp-progress').hidden=true;$('xp-caption').textContent='Войди: сохраняй результаты, возвращайся к ним с другого устройства.';$('completed-count').textContent='—';$('completed-caption').textContent='шагов пройдено';}
+    const next=row(learning?.nextLessonId||course?.route[0]);if(next){$('continue-link').href=playUrl(next);$('continue-link-label').textContent=signedIn()?'Продолжить игру':'Попробовать пианино';$('hero-foot').textContent=(learning?.completed?'Следующий шаг: ':'Начни здесь: ')+next.title+' · '+(next.bpm||'—')+' BPM';}
     $('history-open').disabled=!signedIn();
   }
   function routeIds(){return course?.route.filter(id=>row(id)?.stage===chapter)||[];}
@@ -41,8 +48,15 @@
       const symbol=complete?'✓':String(index).padStart(2,'0');li.append(element('span',symbol,{class:'route-note','aria-label':complete?'Пройден':current?'Следующий шаг':'Шаг '+index}));
       const card=element('article',undefined,{class:'route-card'}),copy=element('div'),title=element('h3'),detail=element('button',item.title,{type:'button',class:'lesson-detail-button'});detail.onclick=()=>void openLesson(item);title.append(detail);copy.append(title);
       const meta=element('div',undefined,{class:'route-meta'});meta.append(element('span',item.bpm+' BPM'),element('span',complete?'Пройдено':current?'Твой следующий звук':open?'Доступен':'Впереди'),element('span',item.rating?average(item.rating):'Без оценок'));copy.append(meta);card.append(copy);
-      if(open||(!signedIn()&&current)){card.append(element('a',complete?'Повторить':'Играть ↗',{class:'route-play',href:playUrl(item)}));}
-      else{const locked=element('button','♧',{class:'route-play',type:'button',disabled:'','aria-label':'Урок откроется после предыдущего шага',title:'Сначала пройди предыдущий шаг'});locked.textContent='Закрыт';card.append(locked);}
+      if(open||(!signedIn()&&current)){
+        const play=element('a',complete?'Повторить':'Играть',{class:'route-play with-sticker',href:playUrl(item)});
+        play.prepend(window.MelodiaStickers.create(complete?'repeat':'play'));
+        card.append(play);
+      }else{
+        const locked=element('button',undefined,{class:'route-play with-sticker',type:'button',disabled:'','aria-label':'Урок откроется после предыдущего шага',title:'Сначала пройди предыдущий шаг'});
+        locked.append(window.MelodiaStickers.create('lock'),element('span','Закрыт',{class:'route-lock-label'}));
+        card.append(locked);
+      }
       li.append(card);list.append(li);
     }
     $('route-more').hidden=shown>=ids.length;
