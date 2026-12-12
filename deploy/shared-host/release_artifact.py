@@ -79,7 +79,7 @@ def source_allowed(name):
     if path.parts[0] == 'tools':
         return path.suffix in {'.cjs', '.js', '.py', '.json', '.md'}
     if path.parts[0] == 'service':
-        return path.suffix in {'.cjs', '.js', '.ts', '.py', '.json', '.md', '.html', '.css', '.sql'} and not any(part in {'data', 'backups', 'node_modules'} for part in path.parts)
+        return name == 'service/libreta-sso.cts' or (path.suffix in {'.cjs', '.js', '.ts', '.py', '.json', '.md', '.html', '.css', '.sql'} and not any(part in {'data', 'backups', 'node_modules'} for part in path.parts))
     return path.parts[:2] == ('deploy', 'shared-host') and path.suffix in {'.py', '.json', '.yaml', '.conf', '.fragment', '.md'}
 
 

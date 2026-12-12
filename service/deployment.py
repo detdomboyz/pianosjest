@@ -20,7 +20,7 @@ import release_artifact as artifact
 V1_FILES=frozenset({'service/server.cjs','service/security.cjs','service/store.cjs','service/validation.cjs','service/backup.cjs','service/package.json','service/runtime.json','service/socket-clean.cjs',
                  'catalog-transfer.js','catalog-personalization.js','music-document.js','piano-catalog-adapter.js','practice-assessment.js'})
 FILES=frozenset(json.loads((ROOT/'service/implementation-files.json').read_text(encoding='utf-8')))
-PROFILES={1:V1_FILES,2:FILES}
+PROFILES={1:(V1_FILES,),2:(FILES-{'service/libreta-sso.cts'},FILES)}
 require=artifact.require
 
 
@@ -44,9 +44,11 @@ def source_plan(archive,sha):
     entries,bundle=artifact.read_bundle(archive,sha)
     package=json.loads(entries['source/service/package.json']);schema=package.get('dataSchemaVersion')
     require(package.get('name')=='melodiajest-account-service' and package.get('apiVersion')==1 and schema in PROFILES,'Unsupported account API/schema')
-    selected={name:entries['source/'+name] for name in PROFILES[schema]}
+    expected=V1_FILES
     if schema==2:
-        require(set(json.loads(selected['service/implementation-files.json']))==FILES and package.get('dependencies')=={'pg':'8.23.1'},'Unknown database implementation/dependencies')
+        expected=frozenset(json.loads(entries['source/service/implementation-files.json']))
+        require(expected in PROFILES[2] and package.get('dependencies')=={'pg':'8.23.1'},'Unknown database implementation/dependencies')
+    selected={name:entries['source/'+name] for name in expected}
     runtime=json.loads(selected['service/runtime.json'])
     require(runtime['version']=='v24.22.2' and runtime['linuxArchiveSha256']=='48cc0e21e048790e54c0cf5749c2725005313d652651c40b7a21feb9697aaf75','Unexpected service runtime')
     files={name:artifact.descriptor(data) for name,data in selected.items()}
@@ -86,8 +88,8 @@ def verify_sources(target):
     target=Path(target).absolute()
     require(target.resolve()==target and target.is_dir() and not target.is_symlink(),'Unsafe backend release')
     manifest=json.loads(artifact.regular_bytes(target,'backend.json'))
-    expected=PROFILES.get(manifest.get('dataSchemaVersion'))
-    require(manifest.get('kind')=='melodiajest-account-source' and manifest.get('version')==1 and expected is not None and set(manifest.get('files',{}))==expected,'Invalid backend manifest')
+    expected=frozenset(manifest.get('files',{}))
+    require(manifest.get('kind')=='melodiajest-account-source' and manifest.get('version')==1 and expected in PROFILES.get(manifest.get('dataSchemaVersion'),()),'Invalid backend manifest')
     actual={p.relative_to(target).as_posix() for p in target.rglob('*') if p.is_file() or p.is_symlink()}
     require(actual==expected|{'backend.json'},'Unexpected backend files')
     for name,info in manifest['files'].items():require(artifact.descriptor(artifact.regular_bytes(target,name))==info,'Backend source checksum differs')

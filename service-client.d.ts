@@ -1,13 +1,15 @@
 export as namespace MelodiaService;
 export interface User {readonly id:string;readonly username:string;readonly displayName:string;readonly createdAt:number}
-export interface Status {readonly user:User|null;readonly initialized:boolean;readonly locked:boolean;readonly notice:string;readonly pending:boolean;readonly saving:boolean}
+export interface Status {readonly user:User|null;readonly initialized:boolean;readonly locked:boolean;readonly notice:string;readonly pending:boolean;readonly saving:boolean;readonly sso:{readonly enabled:boolean;readonly linked:boolean};readonly passwordEnabled:boolean}
 export interface StoredObject {readonly revision:number;readonly raw:string|null;readonly sha256?:string|null;readonly updatedAt?:number|null}
-export interface Session {readonly serviceVersion:1;readonly user:User|null;readonly csrfToken:string;readonly recoveryCode?:string;readonly sso:{readonly enabled:false;readonly linking:'explicit-authenticated-link'};readonly personalProgress:'account-scoped-browser'|'database-and-versioned-browser-history'}
+export interface Session {readonly serviceVersion:1;readonly user:User|null;readonly csrfToken:string;readonly recoveryCode?:string;readonly passwordEnabled?:boolean;readonly sso:Status['sso'] & {readonly linking:'explicit-authenticated-link'};readonly personalProgress:'account-scoped-browser'|'database-and-versioned-browser-history'}
 export interface APIOptions {readonly method?:'GET'|'POST'|'PUT';readonly data?:unknown;readonly publicRequest?:boolean}
 export interface Client {
   api<T=unknown>(route:string,options?:APIOptions):Promise<T>;
   init():Promise<Status>;
   auth(kind:'register'|'login'|'recover'|'password',data:unknown):Promise<Session>;
+  beginLibreta(mode:'login'|'link'):Promise<string>;
+  announceSessionChange():void;
   logout():Promise<Session>;
   checkSession():Promise<void>;
   getObject(kind:'catalog'|'preferences'):Promise<StoredObject>;

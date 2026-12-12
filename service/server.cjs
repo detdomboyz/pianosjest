@@ -42,7 +42,11 @@ function config(input) {
 async function createService(input) {
     const options = config(input);
     const store = await openRepository({ filename: path.join(options.dataDir, 'accounts.sqlite'), database: input.database });
-    let secret;try{secret=secretAt(options.dataDir);}catch(error){await store.close();throw error;}
+    let secret, libreta;
+    try {
+        secret = secretAt(options.dataDir);
+        libreta = options.libreta ? require('./libreta-sso.cts').configure(options.libreta, options.origin, options.development, secret) : null;
+    } catch (error) { await store.close(); throw error; }
     const contracts = Object.fromEntries(CONTRACT_FILES.map(name => [name, S.sha(fs.readFileSync(path.join(__dirname, '..', name)))]));
     const implementation = Object.fromEntries(IMPLEMENTATION_FILES.map(name => { const bytes = fs.readFileSync(path.join(__dirname, '..', name)); return [name, { bytes: bytes.length, sha256: S.sha(bytes) }]; }));
     const implementationSha256 = S.sha(JSON.stringify(implementation));
@@ -50,7 +54,7 @@ async function createService(input) {
     const game=createGame(store,input.courseRegistry);
     const cookieName = options.development ? 'melodiajest-dev-session' : '__Host-melodiajest-session';
     const dummyHash = await S.hashPassword(crypto.randomBytes(24).toString('base64url'));
-    let authJobs = 0, bodyJobs = 0;
+    let authJobs = 0, bodyJobs = 0, libretaJobs = 0;
     const jsonHeaders = Object.freeze({ 'Content-Type': 'application/json; charset=utf-8',
             'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
             'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" });
@@ -133,16 +137,57 @@ async function createService(input) {
         }
         return { raw, session, user: session?.user_id ? (await store.getUser(session.user_id)) : null };
     }
-    function sessionResult(user, raw) {
-        return { serviceVersion: 1, user, csrfToken: S.csrf(secret, raw), registration: { kind: 'username-password', recovery: 'one-time-code' }, sso: { enabled: false, linking: 'explicit-authenticated-link' }, personalProgress: 'database-and-versioned-browser-history' };
+    function sessionResult(user, raw, methods = {}) {
+        return { serviceVersion: 1, user, csrfToken: S.csrf(secret, raw), passwordEnabled: methods.password === true,
+            registration: { kind: 'username-password', recovery: 'one-time-code' },
+            sso: { enabled: Boolean(libreta), linked: methods.libreta === true, linking: 'explicit-authenticated-link' },
+            personalProgress: 'database-and-versioned-browser-history' };
     }
     async function rotate(req, res, user, oldRaw, extra = {}, expectedPasswordHash) {
         const raw = S.token();
-        (await store.atomic(async () => {
+        const methods = await store.atomic(async () => {
             if(expectedPasswordHash)S.check((await store.credentials(user.username))?.password_hash===expectedPasswordHash,409,'CREDENTIAL_CHANGED','Доступ уже изменился. Войди заново.');
+            const methods = await store.accountMethods(user.id, libreta?.issuer || 'https://libreta.ru');
             (await store.revokeSession(oldRaw)); (await store.newSession(raw, user.id, now()));
-        },user.id));
-        send(res, 200, { ...sessionResult(user, raw), ...extra }, { 'Set-Cookie': cookie(raw) });
+            return methods;
+        },user.id);
+        send(res, 200, { ...sessionResult(user, raw, methods), ...extra }, { 'Set-Cookie': cookie(raw) });
+    }
+    function requireWritable() {
+        S.check(options.maintenanceReadOnly !== true, 503, 'MAINTENANCE_READ_ONLY', 'Обновление сервиса: чтение доступно, сохранение скоро возобновится. Твой черновик остаётся у тебя.');
+        const space = options.diskFreeBytes ? options.diskFreeBytes() : (() => { const stat = fs.statfsSync(options.dataDir); return stat.bavail * stat.bsize; })();
+        S.check(space >= 512 * 1024 * 1024, 503, 'DISK_RESERVE', 'Сохранение временно приостановлено: сервису нужно место для безопасной копии. Текущие данные сохранены.');
+    }
+    function libretaReturn(res, result, cookies = []) {
+        return sendBytes(res, 303, Buffer.alloc(0), {Location: '/account.html?libreta=' + result,
+            ...(cookies.length ? {'Set-Cookie': cookies} : {})});
+    }
+    async function libretaCallback(req, res, parameters) {
+        const auth = await authenticate(req);
+        const flow = auth.session && libreta.read(req.headers.cookie, parameters, auth.raw, now());
+        if (!flow) return libretaReturn(res, 'expired');
+        const cookies = [libreta.clearCookie];
+        if (parameters.getAll('error').length === 1 && parameters.get('error') === 'access_denied' && !parameters.has('code'))
+            return libretaReturn(res, 'cancelled', cookies);
+        if (parameters.getAll('code').length !== 1 || parameters.has('error')) return libretaReturn(res, 'expired', cookies);
+        try {
+            requireWritable();
+            await rate(req, 'libreta-callback', 30, 600);
+            S.check(libretaJobs < 4, 503, 'AUTH_BUSY', 'Вход временно занят. Повтори через несколько секунд.');
+            libretaJobs++;
+            try {
+                const profile = await libreta.exchange(parameters.get('code'), flow);
+                const raw = S.token();
+                await store.completeLibreta(profile, auth.raw, auth.user?.id || null, raw, options.registrationEnabled !== false, now());
+                return libretaReturn(res, auth.user ? 'linked' : 'signed-in', [...cookies, cookie(raw)]);
+            } finally { libretaJobs--; }
+        } catch (error) {
+            if (error.code === 'LIBRETA_LINKED') return libretaReturn(res, 'conflict', cookies);
+            if (error.code === 'LIBRETA_SESSION') return libretaReturn(res, 'expired', cookies);
+            if (error.code === 'REGISTRATION_NOT_OPEN') return libretaReturn(res, 'closed', cookies);
+            if (!(error instanceof S.ServiceError)) options.onError?.({code: 'LIBRETA_UNAVAILABLE', name: error.name});
+            return libretaReturn(res, 'unavailable', cookies);
+        }
     }
     async function body(req, maxBytes = 8192) {
         S.check(bodyJobs < 2, 503, 'BODY_BUSY', 'Сервис занят сохранением. Повтори через несколько секунд.');
@@ -187,11 +232,13 @@ async function createService(input) {
             const databaseHealth = await (await store.health());
             return send(res, 200, { ...databaseHealth, status: 'ok', serviceVersion: 1, schemaVersion: 1, contracts, implementationSha256, registrationEnabled: options.registrationEnabled !== false, maintenanceReadOnly:options.maintenanceReadOnly===true,courseSha256:game.course.contentSha256 });
         }
-        if(req.method!=='GET'){S.check(options.maintenanceReadOnly!==true,503,'MAINTENANCE_READ_ONLY','Обновление сервиса: чтение доступно, сохранение скоро возобновится. Твой черновик остаётся у тебя.');const available=options.diskFreeBytes?options.diskFreeBytes():(()=>{const space=fs.statfsSync(options.dataDir);return space.bavail*space.bsize;})();S.check(available>=512*1024*1024,503,'DISK_RESERVE','Сохранение временно приостановлено: сервису нужно место для безопасной копии. Текущие данные сохранены.');}
+        if (req.method !== 'GET') requireWritable();
         if (req.method === 'GET' && route === '/session') {
             const old = (await authenticate(req));
-            if (old.session)
-                return send(res, 200, sessionResult(old.user, old.raw));
+            if (old.session) {
+                const methods = old.user ? await store.accountMethods(old.user.id, libreta?.issuer || 'https://libreta.ru') : undefined;
+                return send(res, 200, sessionResult(old.user, old.raw, methods));
+            }
             (await rate(req, 'session', 120, 3600));
             const raw = S.token();
             (await store.newSession(raw, null, now()));
@@ -210,6 +257,18 @@ async function createService(input) {
         let match;
         if (req.method === 'GET' && (match = route.match(new RegExp('^/publications/(' + ID + ')$'))))
             return send(res, 200, (await store.publicMelody(match[1])));
+        if (req.method === 'POST' && route === '/auth/libreta/start' && libreta) {
+            const auth = await authenticate(req, {mutation: true});
+            const input = await body(req);
+            S.exactFields(input, ['mode']);
+            S.check(auth.user ? input.mode === 'link' && req.headers['x-melodiajest-account'] === auth.user.id : input.mode === 'login',
+                409, 'ACCOUNT_CHANGED', 'Обнови страницу и начни вход заново.');
+            await rate(req, 'libreta-start', 20, 600);
+            const flow = libreta.start(auth.raw, now());
+            return send(res, 200, {url: flow.url}, {'Set-Cookie': flow.cookie});
+        }
+        if (req.method === 'GET' && route === '/auth/libreta/callback' && libreta)
+            return libretaCallback(req, res, url.searchParams);
         if (req.method === 'POST' && ['/auth/register', '/auth/login', '/auth/recover'].includes(route)) {
             const auth = (await authenticate(req, { mutation: true }));
             (await rate(req, 'auth-ip', 30, 900));
@@ -351,6 +410,8 @@ if (require.main === module) {
         throw Error('Explicit data directory and canonical origin are required');
     const database=process.env.MELODIA_POSTGRES_CONFIG?new PostgresDatabase(require('./db-config.cjs').loadPostgresConfig(process.env.MELODIA_POSTGRES_CONFIG)):undefined;
     createService({ development, database, dataDir: process.env.MELODIA_SERVICE_DATA_DIR, origin: process.env.MELODIA_SERVICE_ORIGIN,
+        libreta: process.env.MELODIA_LIBRETA_SSO_CLIENT_SECRET ? {clientSecret: process.env.MELODIA_LIBRETA_SSO_CLIENT_SECRET,
+            issuer: process.env.MELODIA_LIBRETA_ORIGIN, socket:process.env.MELODIA_LIBRETA_SOCKET} : undefined,
         maintenanceReadOnly:process.env.MELODIA_MAINTENANCE_READ_ONLY==='1',
         registrationEnabled: process.env.MELODIA_REGISTRATION_ENABLED === '1' || (development && process.env.MELODIA_REGISTRATION_ENABLED !== '0'),
         trustProxy: process.env.MELODIA_SERVICE_TRUST_PROXY === '1', onError: error => console.error(error.code, error.name) }).then(service => {

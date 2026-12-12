@@ -1,0 +1,30 @@
+name: melodiajest-sso
+
+services:
+  melodiajest-sso-egress:
+    image: nginx:stable-alpine
+    pull_policy: never
+    entrypoint: ["nginx"]
+    command: ["-g", "daemon off;"]
+    user: "101:101"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=4m,mode=1777
+    volumes:
+      - ./nginx-sso.conf:/etc/nginx/nginx.conf:ro
+      - type: bind
+        source: /run/melodiajest-sso
+        target: /run/melodiajest-sso
+        bind:
+          create_host_path: false
+    mem_limit: 32m
+    cpus: 0.1
+    pids_limit: 16
+    logging:
+      driver: json-file
+      options:
+        max-size: "1m"
+        max-file: "2"

@@ -2,11 +2,11 @@
   'use strict';
   const API='/api/service/v1', UI_KEY='piano-blind-trainer-ui-v20',GUEST_MATERIAL_KEY='melodiajest-guest-material-view-v1';
   function create({fetch:request,storage,onStatus=()=>{},onAccountChange=()=>{},timeoutMs=15000,channelFactory=null,locks=null}){
-    let user=null,csrf='',initialized=false,locked=false,notice='',jobs=0;
+    let user=null,csrf='',initialized=false,locked=false,notice='',jobs=0,sso={enabled:false,linked:false},passwordEnabled=false;
     const memory=new Map(),objects=new Map(),queues=new Map(),pending=new Map();
     const channel=channelFactory?channelFactory():null;
     if(channel)channel.onmessage=()=>{void checkSession();};
-    const status=()=>({user,initialized,locked,notice,pending:pending.size>0,saving:jobs>0});
+    const status=()=>({user,initialized,locked,notice,pending:pending.size>0,saving:jobs>0,sso,passwordEnabled});
     const notify=()=>onStatus(status());
     const sessionLock=fn=>locks&&typeof locks.request==='function'?locks.request('melodiajest:account-session-v1',{mode:'exclusive'},fn):fn();
     function fail(code,message){const error=new Error(message);error.code=code;return error;}
@@ -32,7 +32,8 @@
       finally{clearTimeout(timer);}
     }
     function adopt(result){
-      user=result.user||null;csrf=result.csrfToken||'';initialized=true;locked=false;notice='';memory.clear();objects.clear();notify();return result;
+      user=result.user||null;csrf=result.csrfToken||'';sso={enabled:result.sso?.enabled===true,linked:result.sso?.linked===true};
+      passwordEnabled=result.passwordEnabled??Boolean(user);initialized=true;locked=false;notice='';memory.clear();objects.clear();notify();return result;
     }
     async function init(){
       if(initialized)return status();
@@ -54,6 +55,17 @@
       channel?.postMessage({kind:'session-changed'});
       return result;
     }
+    async function beginLibreta(mode){
+      if(pending.size)throw fail('PENDING_CHANGES','Сначала сохрани или скачай ожидающие изменения.');
+      return sessionLock(async()=>{
+        const current=await api('/session',{publicRequest:true});
+        if(locked||(current.user?.id||null)!==(user?.id||null))throw fail('ACCOUNT_CHANGED','Обнови страницу и начни вход заново.');
+        csrf=current.csrfToken;
+        const result=await api('/auth/libreta/start',{method:'POST',data:{mode}});
+        return result.url;
+      });
+    }
+    function announceSessionChange(){channel?.postMessage({kind:'session-changed'});}
     async function logout(){
       if(pending.size)throw fail('PENDING_CHANGES','Сначала сохрани или скачай ожидающие изменения.');
       const result=await sessionLock(async()=>{
@@ -127,7 +139,7 @@
       }
     };
     function pendingExport(){return JSON.stringify({version:1,kind:'melodiajest-account-pending',accountId:user?.id||null,objects:Object.fromEntries(pending)},null,2)+'\n';}
-    return {api,init,auth,logout,checkSession,getObject,saveObject,requireUser,storage:accountStorage,status,pendingExport,UI_KEY};
+    return {api,init,auth,beginLibreta,announceSessionChange,logout,checkSession,getObject,saveObject,requireUser,storage:accountStorage,status,pendingExport,UI_KEY};
   }
   return Object.freeze({create,API,UI_KEY});
 });
