@@ -8,7 +8,7 @@ export interface Client {
   api<T=unknown>(route:string,options?:APIOptions):Promise<T>;
   init():Promise<Status>;
   auth(kind:'register'|'login'|'recover'|'password',data:unknown):Promise<Session>;
-  beginLibreta(mode:'login'|'link'):Promise<string>;
+  beginLibreta(mode:'login'|'link',provider?:'google'|'yandex'):Promise<string>;
   announceSessionChange():void;
   logout():Promise<Session>;
   checkSession():Promise<void>;

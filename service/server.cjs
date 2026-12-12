@@ -260,11 +260,13 @@ async function createService(input) {
         if (req.method === 'POST' && route === '/auth/libreta/start' && libreta) {
             const auth = await authenticate(req, {mutation: true});
             const input = await body(req);
-            S.exactFields(input, ['mode']);
+            S.exactFields(input, ['mode', 'provider']);
             S.check(auth.user ? input.mode === 'link' && req.headers['x-melodiajest-account'] === auth.user.id : input.mode === 'login',
                 409, 'ACCOUNT_CHANGED', 'Обнови страницу и начни вход заново.');
+            S.check(input.provider === undefined || (input.mode === 'login' && ['google', 'yandex'].includes(input.provider)),
+                400, 'LIBRETA_PROVIDER', 'Выбери доступный способ входа.');
             await rate(req, 'libreta-start', 20, 600);
-            const flow = libreta.start(auth.raw, now());
+            const flow = libreta.start(auth.raw, now(), input);
             return send(res, 200, {url: flow.url}, {'Set-Cookie': flow.cookie});
         }
         if (req.method === 'GET' && route === '/auth/libreta/callback' && libreta)

@@ -29,8 +29,9 @@ LEGACY_ASSETS = frozenset({
 ACCOUNT_ASSETS = LEGACY_ASSETS | {'service-client.js', 'catalog-personalization.js', 'account.html', 'account.js', 'account.css'}
 # Complete game profile of published99/100, before the open-response module.
 LEGACY_GAME_ASSETS = ACCOUNT_ASSETS | frozenset({'learning-game.js', 'portal-experience.js', 'learning-client.js', 'learning-game.css', 'piano-game-player.js', 'trainer.html', 'lesson-rating.js'})
-GAME_ASSET_PROFILES = (LEGACY_GAME_ASSETS, ASSETS)
-ASSET_PROFILES = (LEGACY_ASSETS, ACCOUNT_ASSETS, LEGACY_GAME_ASSETS, ASSETS)
+PREVIOUS_GAME_ASSETS = ASSETS - {'login-piano.webp'}
+GAME_ASSET_PROFILES = (LEGACY_GAME_ASSETS, PREVIOUS_GAME_ASSETS, ASSETS)
+ASSET_PROFILES = (LEGACY_ASSETS, ACCOUNT_ASSETS, *GAME_ASSET_PROFILES)
 CONFIG = frozenset({'compose.yaml', 'nginx.conf', 'Caddyfile.fragment'})
 MAX_FILE = 16 * 1024 * 1024
 MAX_TOTAL = 128 * 1024 * 1024
@@ -71,7 +72,7 @@ def source_allowed(name):
     safe_name(name)
     path = PurePosixPath(name)
     if len(path.parts) == 1:
-        return path.suffix in {'.js', '.cjs', '.ts', '.css', '.html'} or name in {'AGENTS.md', 'README.md', 'package.json', 'package-lock.json'}
+        return path.suffix in {'.js', '.cjs', '.ts', '.css', '.html'} or name in {'AGENTS.md', 'README.md', 'package.json', 'package-lock.json', 'login-piano.webp'}
     if path.parts[0] == 'docs':
         return path.suffix in {'.md', '.json'}
     if path.parts[0] == 'tests':

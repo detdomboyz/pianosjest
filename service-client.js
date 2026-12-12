@@ -55,13 +55,13 @@
       channel?.postMessage({kind:'session-changed'});
       return result;
     }
-    async function beginLibreta(mode){
+    async function beginLibreta(mode,provider){
       if(pending.size)throw fail('PENDING_CHANGES','Сначала сохрани или скачай ожидающие изменения.');
       return sessionLock(async()=>{
         const current=await api('/session',{publicRequest:true});
         if(locked||(current.user?.id||null)!==(user?.id||null))throw fail('ACCOUNT_CHANGED','Обнови страницу и начни вход заново.');
         csrf=current.csrfToken;
-        const result=await api('/auth/libreta/start',{method:'POST',data:{mode}});
+        const result=await api('/auth/libreta/start',{method:'POST',data:{mode,provider}});
         return result.url;
       });
     }

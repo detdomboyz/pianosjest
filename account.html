@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer"><meta name="color-scheme" content="dark">
-  <title>Моя музыка — MelodiaJest</title>
+  <meta name="theme-color" content="#091321">
+  <title>Войти в melodiajest</title>
   <link rel="stylesheet" href="account.css">
   <link rel="stylesheet" href="learning-game.css">
   <script src="service-client.js" defer></script><script src="catalog-transfer.js" defer></script>
@@ -11,24 +12,67 @@
 </head>
 <body class="account-page">
 <a class="skip" href="#main">К содержимому</a>
-<header><a class="brand" href="/" translate="no">MelodiaJest</a><nav aria-label="Основное"><a href="/">Мой маршрут</a><a href="trainer.html?section=pieces">Произведения</a><a href="#public-music">Музыка сообщества</a><button type="button" id="logout" hidden>Выйти</button></nav></header>
+<header class="account-header"><a class="brand" href="/" translate="no">melodiajest</a><nav aria-label="Основное"><a href="/">К урокам</a><a id="pieces-nav" href="trainer.html?section=pieces" hidden>Произведения</a><a href="#public-music">Музыка сообщества</a><button type="button" id="logout" hidden>Выйти</button></nav></header>
 <main id="main">
-  <div class="intro"><div><h1>Моя музыка</h1><p>Собирай свои мелодии, играй и делись готовыми версиями.</p></div><p id="identity" class="identity">Проверяем вход…</p></div>
+  <p id="auth-wait" class="auth-wait" role="status">Проверяем вход…</p>
+  <div class="intro" id="account-intro" hidden><div><h1>Моя музыка</h1><p>Собирай свои мелодии, играй и делись готовыми версиями.</p></div><p id="identity" class="identity"></p></div>
   <p id="status" class="status" role="status" aria-live="polite" tabindex="-1"></p>
   <button type="button" id="pending-export" hidden>Скачать неподтверждённые изменения</button>
   <section id="auth" class="auth" aria-labelledby="auth-title" hidden>
-    <div class="auth-copy"><h2 id="auth-title">Сохрани своё музыкальное место</h2><p>В аккаунте — личные мелодии и настройки. Каждая новая мелодия сначала доступна только тебе.</p><p>Общий курс и опубликованную музыку можно открыть без регистрации.</p></div>
-    <div class="auth-forms"><div class="libreta-login" id="libreta-login" hidden><button class="primary" id="libreta-sign-in" type="button">Войти через Libreta</button><p class="help">Уже есть аккаунт melodiajest? Войди в него по паролю и привяжи Libreta в разделе «Безопасность».</p></div><nav aria-label="Вход в аккаунт"><button id="show-login" type="button" aria-pressed="true">Войти</button><button id="show-register" type="button" aria-pressed="false">Зарегистрироваться</button><button id="show-recover" type="button" aria-pressed="false">Восстановить доступ</button></nav>
-      <form id="auth-form"><h3 id="auth-form-title">Вход</h3>
-        <label>Логин<input id="username" name="username" autocomplete="username" spellcheck="false" autocapitalize="none" minlength="4" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{3,31}" required aria-describedby="username-help"></label>
-        <small id="username-help">4–32 латинские буквы, цифры, _ или -.</small>
-        <label id="name-label" hidden>Имя для публикаций<input id="display-name" name="displayName" autocomplete="nickname" maxlength="60"></label>
-        <label id="recovery-label" hidden>Резервный код<input id="recovery-input" name="recoveryCode" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="43"></label>
-        <label><span id="password-label">Пароль</span><input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required aria-describedby="password-help"></label>
-        <small id="password-help">При регистрации — от 15 символов. Подойдёт длинная фраза.</small>
-        <p id="registration-note" hidden>После регистрации сохрани резервный код: он понадобится, если забудешь пароль. Восстановления по почте пока нет.</p>
-        <button class="primary" id="auth-submit" type="submit">Войти</button>
-      </form>
+    <div class="auth-panel">
+      <div class="auth-content">
+        <h1 id="auth-title" tabindex="-1">Войти в melodiajest</h1>
+        <p class="auth-lead" id="auth-lead">Продолжи уроки и открой свои мелодии.</p>
+        <p id="auth-status" class="status auth-status" role="status" aria-live="polite" tabindex="-1"></p>
+        <div class="auth-providers" id="libreta-login" hidden>
+          <button class="primary auth-libreta" id="libreta-sign-in" type="button" data-libreta-mode="login">
+            <span class="auth-provider-mark" aria-hidden="true">l</span>
+            <span data-label>Войти через Libreta</span><span class="auth-provider-arrow" aria-hidden="true">→</span>
+          </button>
+          <div class="auth-social" role="group" aria-label="Другие способы входа через Libreta">
+            <button type="button" aria-label="Войти через Google" data-libreta-mode="login" data-provider="google">
+              <span class="auth-social-mark google" aria-hidden="true">G</span><span data-label>Google</span>
+            </button>
+            <button type="button" aria-label="Войти через Яндекс" data-libreta-mode="login" data-provider="yandex">
+              <span class="auth-social-mark yandex" aria-hidden="true">Я</span><span data-label>Яндекс</span>
+            </button>
+          </div>
+          <p>Google и Яндекс открываются через Libreta.</p>
+        </div>
+        <div class="auth-divider" id="auth-divider" hidden>или по логину</div>
+        <form id="auth-form" class="auth-form">
+          <div class="auth-field">
+            <label for="username">Логин</label>
+            <input id="username" name="username" autocomplete="username" spellcheck="false" autocapitalize="none" minlength="4" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]{3,31}" required>
+            <small id="username-help" hidden>4–32 латинские буквы, цифры, _ или -.</small>
+          </div>
+          <div class="auth-field" id="name-label" hidden>
+            <label for="display-name">Имя для публикаций</label>
+            <input id="display-name" name="displayName" autocomplete="nickname" maxlength="60">
+          </div>
+          <div class="auth-field" id="recovery-label" hidden>
+            <label for="recovery-input">Резервный код</label>
+            <input id="recovery-input" name="recoveryCode" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="43">
+          </div>
+          <div class="auth-field">
+            <label for="password" id="password-label">Пароль</label>
+            <div class="auth-password">
+              <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+              <button id="toggle-password" type="button" aria-label="Показать пароль" aria-controls="password">Показать</button>
+            </div>
+            <small id="password-help" hidden>От 15 символов. Подойдёт длинная фраза.</small>
+          </div>
+          <p class="auth-hint" id="registration-note" hidden>После регистрации сохрани резервный код для восстановления доступа.</p>
+          <button class="primary auth-submit" id="auth-submit" type="submit">Войти по логину</button>
+        </form>
+        <nav class="auth-links" aria-label="Управление входом">
+          <button id="show-register" type="button">Создать аккаунт</button>
+          <button id="show-recover" type="button">Восстановить доступ</button>
+          <button id="show-login" type="button" hidden>Вернуться ко входу</button>
+        </nav>
+        <p class="auth-hint" id="libreta-link-hint" hidden>Чтобы привязать Libreta к существующему профилю, сначала войди в него по логину.</p>
+      </div>
+      <div class="auth-art" aria-hidden="true"></div>
     </div>
   </section>
   <section id="recovery-result" class="notice" aria-labelledby="recovery-title" hidden><h2 id="recovery-title">Сохрани резервный код</h2><p>Код показывается сейчас. Он заменит пароль при восстановлении доступа. Храни файл приватно.</p><label>Резервный код<input id="recovery-code" readonly autocomplete="off" spellcheck="false"></label><button type="button" id="download-recovery">Скачать резервный код</button><button type="button" id="recovery-done">Код сохранён</button></section>
@@ -48,7 +92,7 @@
     </section>
     <section id="preferences" aria-labelledby="preferences-title"><h2 id="preferences-title">Настройки обучения</h2><p><a class="text-link" href="/?settings=1">Порядок уроков и шкала оценок ↗</a></p><form id="preferences-form"><label>Описание урока<select id="material-mode" name="learningMaterialMode"><option value="compact">Кратко</option><option value="expanded">Развёрнуто</option><option value="hidden">Скрыто</option></select></label><p class="help">В проверке из памяти подсказки всегда скрыты. Остальные параметры можно настроить в тренажёре после входа.</p><button type="submit" class="primary">Сохранить настройки</button></form><p class="help">Полные MIDI-испытания, их результаты и опыт сохраняются в аккаунте. Прежняя история устройства и коротких подготовок остаётся в браузере и не переносится автоматически.</p></section>
     <section id="feedback" aria-labelledby="feedback-title"><h2 id="feedback-title">Предложить исправление</h2><p>Опиши проблему и ожидаемый результат. Предложение попадёт в очередь проверки и не изменит общий курс автоматически.</p><form id="feedback-form"><label>Коротко о предложении<input id="feedback-title-input" name="title" minlength="3" maxlength="160" required autocomplete="off"></label><label>Страница или название урока<input id="feedback-target" name="target" maxlength="300" autocomplete="off" placeholder="Например: Соль мажор правой с паузой…"></label><label>Что исправить и почему<textarea id="feedback-body" name="body" rows="5" minlength="10" maxlength="10000" required></textarea></label><button class="primary" type="submit">Отправить предложение</button></form><div id="feedback-list"></div></section>
-    <section id="security" aria-labelledby="security-title"><h2 id="security-title">Безопасность</h2><p id="libreta-linked" hidden>Аккаунт Libreta привязан.</p><button id="libreta-link" type="button" hidden>Привязать Libreta</button><form id="password-form"><label>Текущий пароль<input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required></label><label>Новый пароль<input id="new-password" name="password" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label><button type="submit">Изменить пароль</button></form></section>
+    <section id="security" aria-labelledby="security-title"><h2 id="security-title">Безопасность</h2><p id="libreta-linked" hidden>Аккаунт Libreta привязан.</p><button id="libreta-link" data-libreta-mode="link" type="button" hidden><span data-label>Привязать Libreta</span></button><form id="password-form"><label>Текущий пароль<input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required></label><label>Новый пароль<input id="new-password" name="password" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label><button type="submit">Изменить пароль</button></form></section>
   </div>
   <section id="public-music" aria-labelledby="public-title"><h2 id="public-title">Музыка сообщества</h2><p>Версии, которые авторы явно открыли для всех.</p><div id="public-list" class="melody-list"></div><button type="button" id="more-public" hidden>Показать ещё</button></section>
 </main>

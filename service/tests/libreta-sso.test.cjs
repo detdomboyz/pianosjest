@@ -88,8 +88,8 @@ test(`Libreta login and explicit account linking through HTTP (${fixtureUrl ? 'P
             return {response, json};
         }
         assert.equal((await request('/session')).json.sso.enabled, true);
-        return {request, async start(mode = 'login') {
-            const started = await request('/auth/libreta/start', 'POST', {mode});
+        return {request, async start(mode = 'login', provider) {
+            const started = await request('/auth/libreta/start', 'POST', {mode, provider});
             assert.equal(started.response.status, 200);
             assert.match(started.response.headers.get('set-cookie'), /HttpOnly; SameSite=Lax; Max-Age=600/);
             return new URL(started.json.url);
@@ -114,7 +114,11 @@ test(`Libreta login and explicit account linking through HTTP (${fixtureUrl ? 'P
 
     const a = await client(), b = await client();
     assert.equal((await a.request('/auth/libreta/start', 'POST', {mode: 'login'}, {'X-Melodiajest-CSRF': ''})).response.status, 403);
-    const first = callback(await a.start());
+    assert.equal((await a.request('/auth/libreta/start', 'POST', {mode: 'login', provider: 'untrusted'})).response.status, 400);
+    const google = await a.start('login', 'google');
+    assert.equal(google.searchParams.get('provider'), 'google');
+    assert.equal(google.searchParams.has('prompt'), false);
+    const first = callback(google);
     assert.equal(await location(b, first), '/account.html?libreta=expired');
     assert.equal(await location(a, first.replace(encodeURIComponent(issuer), 'https%3A%2F%2Fother.invalid')), '/account.html?libreta=expired');
     assert.equal(exchangeCount, 0);
@@ -124,7 +128,9 @@ test(`Libreta login and explicit account linking through HTTP (${fixtureUrl ? 'P
     assert.equal(aUser.user.displayName, 'Тестовый пианист');
     assert.equal(aUser.passwordEnabled, false);
     assert.equal(aUser.sso.linked, true);
-    assert.equal(await location(b, callback(await b.start())), '/account.html?libreta=signed-in');
+    const yandex = await b.start('login', 'yandex');
+    assert.equal(yandex.searchParams.get('provider'), 'yandex');
+    assert.equal(await location(b, callback(yandex)), '/account.html?libreta=signed-in');
     assert.equal((await b.request('/session')).json.user.id, aUser.user.id);
 
     const local = await client();
@@ -133,7 +139,9 @@ test(`Libreta login and explicit account linking through HTTP (${fixtureUrl ? 'P
     const saved = await local.request('/preferences', 'PUT', {expectedRevision: 0, raw: '{"materialMode":"hidden"}'});
     assert.equal(saved.response.status, 200);
     assert.equal(await location(local, callback(await local.start('link'))), '/account.html?libreta=conflict');
-    assert.equal(await location(local, callback(await local.start('link'), {identity: otherSubject})), '/account.html?libreta=linked');
+    const link = await local.start('link');
+    assert.equal(link.searchParams.get('prompt'), 'consent');
+    assert.equal(await location(local, callback(link, {identity: otherSubject})), '/account.html?libreta=linked');
     const after = (await local.request('/session')).json;
     assert.equal(after.user.id, registered.user.id);
     assert.equal(after.passwordEnabled, true);

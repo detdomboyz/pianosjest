@@ -17,6 +17,7 @@ const subjectId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 type Configuration = {issuer?: string; clientSecret: string; socket?: string};
 type Flow = {state: string; verifier: string; sessionHash: string; expiresAt: number};
 type Identity = {issuer: string; subject: string; displayName: string};
+type SignIn = {mode: 'login' | 'link'; provider?: 'google' | 'yandex'};
 
 function configure(input: Configuration | undefined, origin: URL, development: boolean, sessionSecret: string) {
     if (!input) return null;
@@ -33,12 +34,14 @@ function configure(input: Configuration | undefined, origin: URL, development: b
     const cookie = (value: string, age: number) => `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${development ? '' : '; Secure'}`;
     const sign = (packed: string) => createHmac('sha256', sessionSecret).update('melodiajest-libreta-flow-v1\0' + packed).digest('base64url');
 
-    function start(session: string, now: number) {
+    function start(session: string, now: number, {mode, provider}: SignIn) {
         const flow: Flow = {state: S.token(), verifier: S.token(), sessionHash: S.sha(session), expiresAt: now + lifetime * 1000};
         const packed = Buffer.from(JSON.stringify(flow)).toString('base64url');
         const target = new URL('/sso/authorize', issuer);
         target.search = new URLSearchParams({client_id: clientId, response_type: 'code', redirect_uri: redirectUri(),
             state: flow.state, code_challenge_method: 'S256', code_challenge: createHash('sha256').update(flow.verifier).digest('base64url')}).toString();
+        if (mode === 'link') target.searchParams.set('prompt', 'consent');
+        if (provider) target.searchParams.set('provider', provider);
         return {url: target.href, cookie: cookie(packed + '.' + sign(packed), lifetime)};
     }
 
