@@ -5,6 +5,11 @@ const Adapter = require('../piano-catalog-adapter.js');
 const Music = require('../music-document.js');
 const Personal = require('../catalog-personalization.js');
 const MAX_CATALOG = 5 * 1024 * 1024;
+const RANKING_VISIBILITY = 'publicLeaderboardV1';
+function rankingVisible(raw) {
+  try { return JSON.parse(raw || '{}')?.[RANKING_VISIBILITY] === true; }
+  catch { return false; }
+}
 function boundedJson(raw, max) {
   check(typeof raw === 'string' && Buffer.byteLength(raw) <= max, 413, 'DATA_SIZE', 'Данные превышают допустимый размер.');
   let value; try { value = JSON.parse(raw); } catch { check(false, 400, 'JSON', 'Не удалось прочитать JSON.'); }
@@ -59,4 +64,4 @@ function feedback(value) {
   text(value.title, 160, 3); text(value.body, 10000, 10); text(value.target, 300);
   return value;
 }
-module.exports = {boundedJson, revision, operationId, objectRaw, melodyData, feedback, text, MAX_CATALOG};
+module.exports = {boundedJson, revision, operationId, objectRaw, melodyData, feedback, text, MAX_CATALOG, RANKING_VISIBILITY, rankingVisible};

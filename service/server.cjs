@@ -263,6 +263,14 @@ async function createService(input) {
             return send(res, 200, await captcha.issue(purpose, auth.raw));
         }
         if(req.method==='GET'&&route==='/course')return sendCourse(req,res,await game.publicCourse());
+        if(req.method==='GET'&&route==='/leaderboard')return send(res,200,await game.leaderboard(url.searchParams.get('period')||'week',now()));
+        if(req.method==='GET'&&route==='/publication-ranks')return send(res,200,await game.publicationRanks());
+        if(req.method==='GET'&&route==='/publication-reactions'){
+            const ids=[...new Set((url.searchParams.get('ids')||'').split(',').filter(Boolean))];
+            S.check(ids.length<=20&&ids.every(id=>new RegExp('^'+ID+'$').test(id)),400,'PAGE','Некорректный список публикаций.');
+            const auth=await authenticate(req);
+            return send(res,200,await game.publicationReactions(ids,auth.user?.id));
+        }
         if(req.method==='GET'&&route==='/comments'){
             const auth=await authenticate(req),cursor=url.searchParams.get('cursor')||'';S.check(cursor.length<=512,400,'PAGE','Некорректная страница.');
             return send(res,200,await game.comments(url.searchParams.get('scope')||'global',url.searchParams.get('lessonId')||'',cursor,auth.user?.id));
@@ -330,6 +338,15 @@ async function createService(input) {
         const auth = (await authenticate(req, { required: true, mutation }));
         if(route==='/learning/state'&&req.method==='GET')return send(res,200,await game.state(auth.user.id));
         if(route==='/learning/history'&&req.method==='GET')return send(res,200,await game.history(auth.user.id));
+        if(route==='/learning/profile'){
+            if(req.method==='GET')return send(res,200,await game.profile(auth.user.id));
+            S.check(req.method==='PUT',405,'METHOD','Используй сохранение с версией.');await rate(req,'learning-profile',20,60,auth.user.id);
+            return send(res,200,await game.saveProfile(auth.user.id,await body(req),now()));
+        }
+        if(req.method==='PUT'&&(match=route.match(new RegExp('^/publications/('+ID+')/like$')))){
+            await rate(req,'publication-like',60,3600,auth.user.id);
+            return send(res,200,await game.savePublicationLike(auth.user.id,match[1],await body(req),now()));
+        }
         if(route==='/learning/preferences'){
             if(req.method==='GET')return send(res,200,await game.preferences(auth.user.id));
             S.check(req.method==='PUT',405,'METHOD','Используй сохранение с версией.');await rate(req,'learning-preferences',60,60,auth.user.id);

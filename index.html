@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MelodiaJest — пианино</title>
+  <title>melodiajest — пианино</title>
   <meta name="theme-color" content="#091321" />
   <style>
     :root{
@@ -108,14 +108,18 @@
 <script src="catalog-personalization.js"></script>
 <script src="learning-client.js"></script>
 <script src="stickers.js"></script>
+<script src="site-navigation.js"></script>
 <script src="piano-game-player.js"></script>
 <link rel="stylesheet" href="learning-game.css">
 <link rel="stylesheet" href="catalog-sections.css">
 <link rel="stylesheet" href="piano-learning-ui.css">
 <link rel="stylesheet" href="stickers.css">
+<link rel="stylesheet" href="site-theme.css">
 <script>
 (function(){
   const WEB_RUNTIME=window.PBT_RUNTIME?.mode==='web';
+  const PORTAL_SITE=WEB_RUNTIME&&window.PBT_RUNTIME?.serviceVersion===1;
+  if(PORTAL_SITE)window.MelodiaNavigation?.mount('trainer');
   const sticker=window.MelodiaStickers.markup;
   'use strict';
   let applicationBrowserStorage;try{applicationBrowserStorage=globalThis.localStorage;}catch{applicationBrowserStorage={getItem(){throw Error('STORAGE_UNAVAILABLE');},setItem(){throw Error('STORAGE_UNAVAILABLE');}};}
@@ -2119,7 +2123,7 @@ W - k 6 j s`);
     contentSection:'learning',learningMaterialMode:'compact',sectionSelected:{learning:'',pieces:''},sectionEmpty:false,guidedPath:true, attemptMode:'practice', attemptEvents:[], attemptBpm:0, attemptMidiSource:'', attemptObservationInterrupted:false, attemptAssisted:false, awaitingRelease:false, awaitingEnding:false, endingTimer:null, learningProgress:{}, legacySave:null, assessment:null, preparationSelection:null, preparationAttempt:null, fragmentLog:null, preparationLog:null, preparationPanelOpen:false, preparationExportText:'', preparationExportNotice:'', preparationExportBusy:false, preparationImportText:'', preparationInspection:null, preparationImportPlan:null, preparationImportResult:null, preparationImportBusy:false,
     errors:0,rhythmErrors:0,rhythmCheck:false,rhythmStartAt:0,rhythmBeatMs:0,rhythmLastOffsetMs:0,startAt:0,elapsed:0,timer:null,timeExceeded:false, message:'Нажми первую правильную клавишу, чтобы начать урок. Можно играть MIDI, мышкой или клавиатурой ПК.',messageType:'', matchedChord:new Set(),
     midiStatus:'MIDI не подключен', midiDevices:[], midiAccess:null, selectedInputId:'', selectedInput:null, midiBridgeConnected:false, midiBridgeWindowOpen:false,
-    mode:'score', scoreHeight:'half', keyboardSize:61, showNotes:true, showQwerty:true, showFingers:true, showOctaves:true, showOctaveStart:true,
+    mode:'score', scoreHeight:'half', keyboardSize:61, keyboardView:'full', keyboardOctave:null, portalNotesOpen:false, showNotes:true, showQwerty:true, showFingers:true, showOctaves:true, showOctaveStart:true,
     labelLayout:'mini', boldMode:'both', keyWidth:28, keyWidthMode:'auto', keyWidthInitialized:false, labelFont:9, fingerLookahead:5, soundOn:false, volume:0.18, lessonFilter:'', pcPressedByCode:{}, mouseMidi:null, controlLock:false, sidebarScroll:0, sidebarFollow:true, sidebarFollowPending:true, scoreScroll:0, scoreScrollLeft:0, scoreFollow:true, scoreFollowPending:true, playbackPlaying:false, playbackVisualActive:false, playbackIndex:0, playbackBpm:0, playbackTimer:null, playbackReleaseTimer:null, playbackRest:false, playbackNextAt:0, playbackActive:new Set(), blindMode:false, blindRestore:null, curriculumAudit:null, fingeringAudit:null, editor:null, contentStatus:'Загрузка каталога…'
   };
   const app=document.getElementById('app'); let audioCtx=null; const activeSounds=new Map(); let midiBridgeEvents=null;
@@ -2129,6 +2133,7 @@ W - k 6 j s`);
       const raw=JSON.parse(localStorage.getItem(UI_STORAGE_KEY)||'null');
       if(!raw||typeof raw!=='object') return;
       if([61,76,88].includes(Number(raw.keyboardSize))) state.keyboardSize=Number(raw.keyboardSize);
+      state.keyboardView=raw.keyboardView==='focus'?'focus':'full';
       if(Number.isFinite(Number(raw.keyWidth))) state.keyWidth=Math.max(18,Math.min(70,Math.round(Number(raw.keyWidth))));
       if(raw.keyWidthMode==='manual'||raw.keyWidthMode==='auto') state.keyWidthMode=raw.keyWidthMode;
       if(Number.isFinite(Number(raw.labelFont))) state.labelFont=Math.max(5,Math.min(16,Math.round(Number(raw.labelFont))));
@@ -2145,7 +2150,7 @@ W - k 6 j s`);
       let previous=null;try{previous=JSON.parse(localStorage.getItem(UI_STORAGE_KEY)||'null');}catch{};
       localStorage.setItem(UI_STORAGE_KEY,JSON.stringify({
         ...(previous&&typeof previous==='object'&&!Array.isArray(previous)?previous:{}),learningMaterialMode:state.learningMaterialMode,
-        keyboardSize:state.keyboardSize,keyWidth:state.keyWidth,keyWidthMode:state.keyWidthMode,labelFont:state.labelFont,labelLayout:state.labelLayout,boldMode:state.boldMode,fingerLookahead:state.fingerLookahead,
+        keyboardSize:state.keyboardSize,keyboardView:state.keyboardView,keyWidth:state.keyWidth,keyWidthMode:state.keyWidthMode,labelFont:state.labelFont,labelLayout:state.labelLayout,boldMode:state.boldMode,fingerLookahead:state.fingerLookahead,
         showNotes:state.showNotes,showQwerty:state.showQwerty,showFingers:state.showFingers,showOctaves:state.showOctaves,showOctaveStart:state.showOctaveStart,rhythmCheck:state.rhythmCheck,blindMode:state.blindMode
       }));
     }catch(error){ console.warn('Не удалось сохранить настройки интерфейса',error); }
@@ -2772,11 +2777,32 @@ W - k 6 j s`);
   function selectMidiInput(id, doRender=true){ const input=state.midiAccess ? state.midiAccess.inputs.get(id) : null;if(id!==state.selectedInputId||input!==state.selectedInput||!input||input.state==='disconnected')interruptEndingObservation('midi');if(state.selectedInput) state.selectedInput.onmidimessage=null; state.selectedInputId=id; state.selectedInput=input; if(input){ input.onmidimessage=(ev)=>{ const [status,d1,d2]=ev.data; const cmd=status&0xf0; if(cmd===0x90 && d2>0) handleNoteOn(d1,'midi'); else if(cmd===0x80 || (cmd===0x90 && d2===0)) handleNoteOff(d1); }; state.midiStatus='Подключено: '+(input.name||'MIDI input'); } if(doRender) render(); }
 
   function keyboardRange(){ if(state.keyboardSize===88) return [21,108]; if(state.keyboardSize===76) return [28,103]; return [36,96]; }
-  function keyboardWhiteCount(){ const [start,end]=keyboardRange(); let count=0; for(let m=start;m<=end;m++) if(WHITE_PCS.has(m%12)) count++; return count; }
+  function keyboardCenter(){
+    const [start,end]=keyboardRange();
+    const first=state.lesson.steps[0]?stepMidiList(state.lesson.steps[0])[0]:null;
+    const octave=state.keyboardOctave??Math.floor((first??60)/12)*12;
+    return Math.max(Math.ceil(start/12)*12,Math.min(Math.floor(end/12)*12,octave));
+  }
+  function visibleKeyboardRange(){
+    const [start,end]=keyboardRange();
+    if(!PORTAL_SITE||state.keyboardView!=='focus')return [start,end];
+    const left=Math.max(start,Math.min(end-24,keyboardCenter()-12));
+    return [left,left+24];
+  }
+  function keyboardToolsHtml(){
+    if(!PORTAL_SITE||state.attemptMode==='memory')return '';
+    const focus=state.keyboardView==='focus',[start,end]=keyboardRange(),selected=keyboardCenter(),octaves=[];
+    for(let note=Math.ceil(start/12)*12;note<=end;note+=12)octaves.push('<option value="'+note+'" '+(note===selected?'selected':'')+'>'+noteName(note)+'</option>');
+    return '<div class="keyboard-tools" role="group" aria-label="Вид пианино"><button type="button" class="btn" id="keyboard-focus-view" aria-pressed="'+focus+'">Крупно</button><button type="button" class="btn" id="keyboard-full-view" aria-pressed="'+!focus+'">Весь диапазон</button>'+
+      '<label>Диапазон <select id="keyboard-quick-size">'+[61,76,88].map(n=>'<option value="'+n+'" '+(n===state.keyboardSize?'selected':'')+'>'+n+' клавиш</option>').join('')+'</select></label>'+
+      (focus?'<label>Центр <select id="keyboard-focus-octave">'+octaves.join('')+'</select></label>':'')+'</div>';
+  }
+  function keyboardWhiteCount(){ const [start,end]=visibleKeyboardRange(); let count=0; for(let m=start;m<=end;m++) if(WHITE_PCS.has(m%12)) count++; return count; }
   function fittedKeyWidth(containerWidth){
     const usable=Math.max(0,Math.floor(Number(containerWidth)||0));
     if(!usable) return state.keyWidth;
-    return Math.max(18,Math.min(70,Math.floor(usable/Math.max(1,keyboardWhiteCount()))));
+    const minimum=PORTAL_SITE&&state.keyboardView==='full'&&window.innerWidth>=761?14:18;
+    return Math.max(minimum,Math.min(70,Math.floor(usable/Math.max(1,keyboardWhiteCount()))));
   }
   function autoFitKeyboardWidth(force=false){
     const root=document.getElementById('keyboard-root');
@@ -2800,7 +2826,7 @@ W - k 6 j s`);
     requestAnimationFrame(()=>requestAnimationFrame(()=>autoFitKeyboardWidth(false)));
   }
   function whiteIndexInRange(midi,start){ let n=0; for(let m=start;m<=midi;m++){ if(WHITE_PCS.has(m%12)) n++; } return n-1; }
-  function keyboardHtml(){ const [start,end]=keyboardRange(); const whiteCount=keyboardWhiteCount(); const width=whiteCount*state.keyWidth; const expected=new Set(expectedMidis()); let html=`<div class="piano" style="width:${width}px">`; for(let m=start;m<=end;m++){ const pc=m%12, isWhite=WHITE_PCS.has(pc), oct=octaveOf(m), keys=MIDI_TO_KEYS[m]||[]; if(isWhite){ const wi=whiteIndexInRange(m,start); const left=wi*state.keyWidth; html+=keyHtml(m, true, left, state.keyWidth, oct, keys, expected.has(m)); }} for(let m=start;m<=end;m++){ const pc=m%12, isWhite=WHITE_PCS.has(pc), oct=octaveOf(m), keys=MIDI_TO_KEYS[m]||[]; if(!isWhite){ const prev=m-1; const wi=whiteIndexInRange(prev,start); const bw=Math.max(14, Math.round(state.keyWidth*.62)); const left=(wi+1)*state.keyWidth - bw/2; html+=keyHtml(m, false, left, bw, oct, keys, expected.has(m)); }} html+='</div>'; return html; }
+  function keyboardHtml(){ const [start,end]=visibleKeyboardRange(); const whiteCount=keyboardWhiteCount(); const width=whiteCount*state.keyWidth; const expected=new Set(expectedMidis()); let html=`<div class="piano" style="width:${width}px">`; for(let m=start;m<=end;m++){ const pc=m%12, isWhite=WHITE_PCS.has(pc), oct=octaveOf(m), keys=MIDI_TO_KEYS[m]||[]; if(isWhite){ const wi=whiteIndexInRange(m,start); const left=wi*state.keyWidth; html+=keyHtml(m, true, left, state.keyWidth, oct, keys, expected.has(m)); }} for(let m=start;m<=end;m++){ const pc=m%12, isWhite=WHITE_PCS.has(pc), oct=octaveOf(m), keys=MIDI_TO_KEYS[m]||[]; if(!isWhite){ const prev=m-1; const wi=whiteIndexInRange(prev,start); const bw=Math.max(PORTAL_SITE?8:14, Math.round(state.keyWidth*.62)); const left=(wi+1)*state.keyWidth - bw/2; html+=keyHtml(m, false, left, bw, oct, keys, expected.has(m)); }} html+='</div>'; return html; }
   function keyHtml(m,isWhite,left,w,oct,keys,expected){
     const pcAction=GLOBAL_PC_KEYBOARD_ACTIONS.get(m), active=state.active.has(m), demo=state.playbackActive&&state.playbackActive.has(m), name=noteName(m), octClass=state.showOctaves ? ('oct'+(((oct%9)+9)%9)) : '', layout=state.labelLayout, q=keys.length?keys.map(k=>keyLabel(k)).join(' '):(pcAction?pcAction.label:''), titleQ=keys.length?keys.map(k=>keyLabel(k)).join(' '):(pcAction?pcAction.title:'');
     const boldNote=state.boldMode==='notes'||state.boldMode==='both', boldQ=state.boldMode==='qwerty'||state.boldMode==='both', showMarker=state.showOctaveStart && m%12===0;
@@ -3031,7 +3057,7 @@ W - k 6 j s`);
   function scoreHtml(){ const rhythm=lessonRhythm(); if(rhythm) return rhythmScoreHtml(rhythm); const progress=scoreProgressIndex(),parts=state.lesson.display.map(item=>{ if(item.kind==='space') return '<span class="space"> </span>'; if(item.kind==='unknown') return `<span class="unknown">${escapeHtml(item.raw)}</span>`; const cls=item.stepIndex<progress?'passed':item.stepIndex===progress?'current':'future'; const kind=item.type==='chord'?' chord':item.type==='quick'?' quick':''; return `<span class="${cls}${kind}" data-score-step="${item.stepIndex}">${escapeHtml(item.raw)}</span>`; }).join(''); return `<div id="score-canvas" class="scorebox ${state.scoreHeight}${state.playbackVisualActive?' demo-running':''}"><div class="score-title"><span>${state.playbackVisualActive?'Демонстрация: текущая нота движется в выбранном темпе':'Нотный холст: у этого старого урока нет точных данных ритма'}</span><span>${Math.min(progress+1,visibleStepCount())} / ${visibleStepCount()}</span></div><div class="notation-line">${parts}</div><div class="small-note-line">Правила: <b>A B C</b> — условные паузы, <b>abcdefg</b> — подряд, <b>[abcd]</b> — одновременно, <b>{abcd}</b> — быстро по очереди. Точный ритм появляется после импорта MIDI/аудио.</div></div>`; }
   function notesModeHtml(){ const progress=scoreProgressIndex(),max=state.scoreHeight==='compact'?12:state.scoreHeight==='half'?28:999; const start=Math.max(0,progress-6); const arr=state.lesson.steps.slice(start,Math.min(start+max,visibleStepCount())); return `<div class="scorebox ${state.scoreHeight}${state.playbackVisualActive?' demo-running':''}"><div class="score-title"><span>${state.playbackVisualActive?'Демонстрация карточек':'Карточки нот'}</span><span>${Math.min(progress+1,visibleStepCount())} / ${visibleStepCount()}</span></div><div class="note-card-row">${arr.map((s,i)=>{ const real=start+i; return `<div class="note-card ${real===progress?'current':''}"><div class="note-name">${escapeHtml(stepLabel(s))}</div><div class="note-sub">${stepMidiList(s).map(noteName).join(' + ')}</div></div>`; }).join('')}</div></div>`; }
   function fallingHtml(){ const progress=scoreProgressIndex(),st=state.lesson.steps[progress], nx=progress+1<visibleStepCount()?state.lesson.steps[progress+1]:null; return `<div class="falling-area ${state.playbackVisualActive?'demo-running':''}"><div class="lane-line"></div>${st?`<div class="fall-note current ${st.type==='chord'?'chord':''}">${escapeHtml(stepLabel(st))}<br><small>${stepMidiList(st).map(noteName).join('+')}</small></div>`:''}${nx?`<div class="fall-note next ${nx.type==='chord'?'chord':''}">${escapeHtml(stepLabel(nx))}</div>`:''}</div>`; }
-  function octaveChipsHtml(){ if(state.attemptMode==='memory')return ''; const [start,end]=keyboardRange(); const cs=[]; for(let m=start;m<=end;m++){ if(m%12===0) cs.push(noteName(m)); } return `<div class="octave-strip">${cs.map((c,i)=>`<span class="octave-chip">${c} начало октавы</span>`).join('')}</div>`; }
+  function octaveChipsHtml(){ if(state.attemptMode==='memory')return ''; const [start,end]=visibleKeyboardRange(); const cs=[]; for(let m=start;m<=end;m++){ if(m%12===0) cs.push(noteName(m)); } return `<div class="octave-strip">${cs.map((c,i)=>`<span class="octave-chip">${c} начало октавы</span>`).join('')}</div>`; }
   function curriculumEntryFor(lesson){return window.MusicCurriculum.entry(window.MUSIC_CURRICULUM_PLAN,'piano',lesson.id);}
   function filteredCatalog(){
     const q=state.lessonFilter.trim().toLowerCase(),visible=sectionLessons();
@@ -3134,6 +3160,22 @@ W - k 6 j s`);
     }
   }
 
+  function placePortalPractice(){
+    if(!PORTAL_SITE)return;
+    const layout=app.querySelector?.('.layout'),main=layout?.querySelector('main.main'),keyboard=main?.querySelector('.keyboard-panel');
+    if(!keyboard)return;
+    layout.append(keyboard);
+    const stats=main.querySelector('.stats');
+    if(stats){stats.classList.add('portal-practice-stats');layout.append(stats);}
+    const supporting=[...main.children].filter(element=>element.matches('#learning-material-slot,.practice-fragment,.piece-practice,.preparation-log'));
+    if(supporting.length){
+      const details=document.createElement('details'),summary=document.createElement('summary');
+      details.className='portal-practice-notes';details.open=state.portalNotesOpen;
+      summary.textContent='Разбор и подготовка';
+      details.ontoggle=()=>{state.portalNotesOpen=details.open;};
+      details.append(summary,...supporting);layout.append(details);
+    }
+  }
   function render(){
     if(serviceAccountInvalidated){app.innerHTML='<div class="error-screen"><b>Аккаунт или сессия изменились.</b><p>Личные данные этой вкладки не передаются другому пользователю. Войди заново в прежний аккаунт для продолжения.</p><a href="account.html">Открыть вход</a></div>';return;}
     const visible=sectionLessons();state.sectionEmpty=!visible.length&&state.lesson!==serviceCourseOriginal;if(!state.sectionEmpty&&!visible.some(l=>l.id===state.lesson.id)&&state.lesson!==serviceCourseOriginal)restoreCatalogSelection();
@@ -3145,7 +3187,7 @@ W - k 6 j s`);
     const contentClass=state.contentStatus.includes('только')?'warn':state.contentStatus.includes('Сохранение')?'warn':'good';
     const rhythmAvailable=!openResponsePractice()&&Boolean(lessonRhythm());
     app.innerHTML=serviceAccountHtml()+`
-      <div class="topbar"><div class="brand"><h1 translate="no">MelodiaJest</h1><p>От первого движения к музыке. Пианино, слух и свободная игра.</p></div><div class="status-row"><span class="pill ${state.midiBridgeConnected||state.midiDevices.length?'good':'warn'}">${escapeHtml(state.midiStatus)}</span><span id="soft-fail-pill" class="pill ${isSoftFailed()?'bad':'good'}">${attemptStatusText()}</span>${state.contentSection==='learning'&&state.curriculumAudit?`<span id="curriculum-audit-status" class="pill ${state.curriculumAudit.ok?'good':'bad'}" data-lessons="${state.curriculumAudit.lessonsChecked}" data-notes="${state.curriculumAudit.notesChecked}" data-fingering-notes="${state.curriculumAudit.fingeringNotesChecked}" data-issues="${state.curriculumAudit.issues.length}" title="${escapeHtml(state.curriculumAudit.issues.slice(0,5).join('; '))}">Курс 1–10: ${state.curriculumAudit.ok?'структура корректна':'есть ошибки'}${state.curriculumAudit.fingeringNotesChecked?' · назначений '+state.curriculumAudit.fingeringNotesChecked:''}</span>`:''}<span class="pill">${state.contentSection==='pieces'?'Произведений: '+window.MusicCatalog.works('piano',lessons,themes).length:'Учебных тем: '+new Set(visible.map(l=>l.themeId)).size}</span><span class="pill">${state.contentSection==='pieces'?'Фрагментов':'Упражнений'}: ${visible.length}</span><span id="catalog-save-status" tabindex="-1" class="pill ${contentClass} save-state" title="${serviceClient?'Личный каталог сохраняется в аккаунте после подтверждения сервера. Полные испытания сохраняются в аккаунте; прежняя история устройства остаётся отдельно.':WEB_RUNTIME?'Личные изменения хранятся в этом браузере; экспорт перенесёт их на другое устройство':'Изменения редактора сохраняются рядом с проектом'}">${escapeHtml(state.contentStatus)}</span></div></div>
+      <div class="topbar"><div class="brand"><h1 translate="no">melodiajest</h1><p>От первого движения к музыке. Пианино, слух и свободная игра.</p></div><div class="status-row"><span class="pill ${state.midiBridgeConnected||state.midiDevices.length?'good':'warn'}">${escapeHtml(state.midiStatus)}</span><span id="soft-fail-pill" class="pill ${isSoftFailed()?'bad':'good'}">${attemptStatusText()}</span>${state.contentSection==='learning'&&state.curriculumAudit?`<span id="curriculum-audit-status" class="pill ${state.curriculumAudit.ok?'good':'bad'}" data-lessons="${state.curriculumAudit.lessonsChecked}" data-notes="${state.curriculumAudit.notesChecked}" data-fingering-notes="${state.curriculumAudit.fingeringNotesChecked}" data-issues="${state.curriculumAudit.issues.length}" title="${escapeHtml(state.curriculumAudit.issues.slice(0,5).join('; '))}">Курс 1–10: ${state.curriculumAudit.ok?'структура корректна':'есть ошибки'}${state.curriculumAudit.fingeringNotesChecked?' · назначений '+state.curriculumAudit.fingeringNotesChecked:''}</span>`:''}<span class="pill">${state.contentSection==='pieces'?'Произведений: '+window.MusicCatalog.works('piano',lessons,themes).length:'Учебных тем: '+new Set(visible.map(l=>l.themeId)).size}</span><span class="pill">${state.contentSection==='pieces'?'Фрагментов':'Упражнений'}: ${visible.length}</span><span id="catalog-save-status" tabindex="-1" class="pill ${contentClass} save-state" title="${serviceClient?'Личный каталог сохраняется в аккаунте после подтверждения сервера. Полные испытания сохраняются в аккаунте; прежняя история устройства остаётся отдельно.':WEB_RUNTIME?'Личные изменения хранятся в этом браузере; экспорт перенесёт их на другое устройство':'Изменения редактора сохраняются рядом с проектом'}">${escapeHtml(state.contentStatus)}</span></div></div>
       <section id="catalog-save-notice" class="catalog-save-notice" aria-label="Сохранение каталога" ${catalogSaveSnapshot().needsUnloadGuard?'':'hidden'}>${catalogSaveNoticeHtml()}</section>
       ${catalogNavigationHtml()}<div class="layout">${sidebarHtml()}<main class="main panel">
         <section class="hero"><div><h2 class="lesson-name" tabindex="-1">${escapeHtml(lessonTitle())}</h2><p class="description">${state.attemptMode==='memory'?'Воспроизведи подготовленную фразу без нот и подсказок.':state.contentSection==='pieces'?escapeHtml(state.lesson.description):''}</p></div><div class="actions"><button class="with-sticker btn primary" id="reset-btn" title="Горячая клавиша F2">${sticker('repeat')}Начать заново <kbd>F2</kbd></button><button class="with-sticker btn secondary" id="next-btn" title="Горячая клавиша F3">${sticker('next')}${state.contentSection==='pieces'?'Следующий фрагмент':'Следующий урок'} <kbd>F3</kbd></button>${WEB_RUNTIME?'':`<button class="btn secondary" id="midi-keyboard-launch" type="button" title="Windows-режим печати: Ctrl+Z, Alt+Tab, прокручиваемые настройки, сброс параметров и подвижная экранная подсказка">Пианино → клавиатура ПК</button>`}<button class="with-sticker btn secondary" id="edit-current" type="button">${sticker('edit')}${state.contentSection==='pieces'?'Редактировать фрагмент':'Редактировать урок'}</button><button class="with-sticker btn secondary" id="sound-btn" title="Горячая клавиша F4">${sticker(state.soundOn?'volume':'muted')}${state.soundOn?'Выключить звук':'Включить звук'} <kbd>F4</kbd></button></div></section>
@@ -3154,15 +3196,34 @@ W - k 6 j s`);
         <section class="workbench"><div class="training-top">
           <div class="stage"><div class="stage-head"><div class="mode-tabs"><button data-mode="score" class="${state.mode==='score'?'active':''}">Весь холст</button><button data-mode="falling" class="${state.mode==='falling'?'active':''}">Falling notes</button><button data-mode="cards" class="${state.mode==='cards'?'active':''}">Карточки</button></div><div class="stage-controls">${state.mode==='score'?`<label class="canvas-follow" title="Автоматически прокручивать нотный холст к текущей ноте"><input id="follow-score" type="checkbox" ${state.scoreFollow?'checked':''}> Автослежение нот</label>`:''}<label class="canvas-follow rhythm-toggle ${rhythmAvailable?'':'disabled'}" title="${openResponsePractice()?'Свободный ответ проверяется самостоятельно':rhythmAvailable?'Отдельно считать слишком ранние и слишком поздние нажатия':'В этом старом уроке нет точных временных данных'}"><input id="rhythm-check" type="checkbox" ${state.rhythmCheck?'checked':''} ${rhythmAvailable?'':'disabled'}> Проверять ритм</label><select id="score-height" class="select small"><option value="compact" ${state.scoreHeight==='compact'?'selected':''}>Компактно</option><option value="half" ${state.scoreHeight==='half'?'selected':''}>Половина</option><option value="full" ${state.scoreHeight==='full'?'selected':''}>Большой холст</option></select></div></div>${playerHtml()}<div id="score-view">${scoreViewHtml()}</div></div>
           <aside class="side-card"><h3 class="with-sticker">${sticker('star')}${openResponsePractice()?'Свой ответ':'Текущая цель'}</h3><div id="current-note-content">${currentNoteHtml()}</div><div id="feedback" class="feedback ${state.messageType||''}" role="status" aria-live="polite">${escapeHtml(state.message)}</div><p class="hint">${openResponsePractice()?'Сверь пульс, свой конец и удобство самостоятельно. Приложение не оценивает творческое решение.':'Практика допускает ошибки. Для чистой попытки нужны все ноты без ошибок; при неудаче можно спокойно доиграть фразу.'}</p></aside>
-        </div><div class="keyboard-panel"><div class="keyboard-head"><h2 class="with-sticker">${sticker('keyboard')}Виртуальное пианино</h2><div class="mini">Режим клавиатуры ПК: <span class="hotkey">Tab</span> G1, <span class="hotkey">Alt L</span> G#1, <span class="hotkey">Space</span> A1, <span class="hotkey">Ctrl</span> A#1, <span class="hotkey">⌫</span> B1/C#7, <span class="hotkey">Alt R</span> D7, <span class="hotkey">Enter</span> D#7, <span class="hotkey">88⌨</span> E7 · сочетания: Ctrl+Z и Alt+Tab · MIDI-команды тренажёра: <span class="hotkey">C2+C#2+D2</span> сброс, <span class="hotkey">A#6+B6+C7</span> следующий</div></div><div id="keyboard-root" class="piano-scroll">${state.attemptMode==='memory'?'<p>Клавиатура и подсказки скрыты на время попытки из памяти.</p>':keyboardHtml()}</div>${state.showOctaveStart?octaveChipsHtml():''}</div></section>
+        </div><div class="keyboard-panel"><div class="keyboard-head"><h2 class="with-sticker">${sticker('keyboard')}Виртуальное пианино</h2><div class="mini">Режим клавиатуры ПК: <span class="hotkey">Tab</span> G1, <span class="hotkey">Alt L</span> G#1, <span class="hotkey">Space</span> A1, <span class="hotkey">Ctrl</span> A#1, <span class="hotkey">⌫</span> B1/C#7, <span class="hotkey">Alt R</span> D7, <span class="hotkey">Enter</span> D#7, <span class="hotkey">88⌨</span> E7 · сочетания: Ctrl+Z и Alt+Tab · MIDI-команды тренажёра: <span class="hotkey">C2+C#2+D2</span> сброс, <span class="hotkey">A#6+B6+C7</span> следующий</div></div>${keyboardToolsHtml()}<div id="keyboard-root" class="piano-scroll">${state.attemptMode==='memory'?'<p>Клавиатура и подсказки скрыты на время попытки из памяти.</p>':keyboardHtml()}</div>${state.showOctaveStart?octaveChipsHtml():''}</div></section>
         <section class="box"><p><b>MIDI и звук.</b> Можно играть через синтезатор по MIDI, мышкой по виртуальному пианино или обычной клавиатурой ПК. ${WEB_RUNTIME?'В веб-версии MIDI подключается прямо к браузеру по твоему нажатию. Дополнение для системной печати будет распространяться отдельно.':'Когда открыта программа «Пианино → клавиатура ПК», она одна владеет MIDI-портом и одновременно передаёт ноты сюда через локальный мост — повторно подключать устройство в браузере не нужно.'} Для управления без ПК-клавиатуры удержи C2+C#2+D2 — начать заново, A#6+B6+C7 — следующий урок.</p><div class="controls"><button id="midi-btn" class="with-sticker btn secondary" ${state.midiBridgeWindowOpen?'disabled':''}>${sticker('midi')}${state.midiBridgeConnected?'MIDI через Windows-мост':state.midiBridgeWindowOpen?'Ожидание Windows MIDI':'Подключить MIDI'}</button>${state.midiDevices.length?`<select id="midi-select" class="select">${state.midiDevices.map(d=>`<option value="${escapeHtml(d.id)}" ${d.id===state.selectedInputId?'selected':''}>${escapeHtml(d.name)}</option>`).join('')}</select>`:''}</div></section>
         <section class="box keyboard-settings"><p><b>Вид пианино.</b> При первом запуске ширина белых клавиш рассчитывается по реальной ширине блока: выбирается самое большое целое значение, при котором выбранное пианино помещается без горизонтальной прокрутки. После ручного движения ползунка включается твоя фиксированная ширина.</p><div class="controls"><select id="keyboard-size" class="select"><option value="61" ${state.keyboardSize===61?'selected':''}>61 клавиша C2-C7</option><option value="76" ${state.keyboardSize===76?'selected':''}>76 клавиш E1-G7</option><option value="88" ${state.keyboardSize===88?'selected':''}>88 клавиш A0-C8</option></select><label class="range-label">Ширина <input id="key-width" type="range" min="18" max="70" value="${state.keyWidth}"> <output id="key-width-value" for="key-width">${state.keyWidth}px</output></label><button id="keyboard-auto-fit" class="with-sticker keyboard-fit-btn" type="button">${sticker('keyboard')}По ширине блока</button><span id="keyboard-fit-status" class="keyboard-fit-note ${state.keyWidthMode==='auto'?'auto':''}">${state.keyWidthMode==='auto'?'Авто':'Вручную'}: ${state.keyWidth}px</span><label class="range-label">Шрифт <input id="label-font" type="range" min="5" max="16" value="${state.labelFont}"> ${state.labelFont}px</label><select id="label-layout" class="select"><option value="mini" ${state.labelLayout==='mini'?'selected':''}>Мини-бейджи</option><option value="vertical" ${state.labelLayout==='vertical'?'selected':''}>Вертикально</option><option value="normal" ${state.labelLayout==='normal'?'selected':''}>Обычно</option></select><select id="bold-mode" class="select"><option value="both" ${state.boldMode==='both'?'selected':''}>Жирные ноты и QWERTY</option><option value="notes" ${state.boldMode==='notes'?'selected':''}>Жирные только ноты</option><option value="qwerty" ${state.boldMode==='qwerty'?'selected':''}>Жирные только QWERTY</option><option value="none" ${state.boldMode==='none'?'selected':''}>Без жирного</option></select></div></section>
         <section class="box keyboard-settings"><p><b>Что показывать на клавишах.</b> Текущая аппликатура помечается как <b>▶П3</b>, а движение вперёд — как <b>+1П2</b>, <b>+2Л4</b> и далее. Цифра после плюса — через сколько действий понадобится эта клавиша. Если одна клавиша повторяется несколько раз, на ней показывается ближайшее назначение, а остальные видны во всплывающей подсказке.</p><div class="toggles"><label class="toggle"><input id="show-notes" type="checkbox" ${state.showNotes?'checked':''}> Ноты</label><label class="toggle"><input id="show-qwerty" type="checkbox" ${state.showQwerty?'checked':''}> QWERTY</label><label class="toggle"><input id="show-octaves" type="checkbox" ${state.showOctaves?'checked':''}> Цвет октав</label><label class="toggle"><input id="show-octave-start" type="checkbox" ${state.showOctaveStart?'checked':''}> Метки C1/C2/C3</label><label class="toggle"><input id="show-fingers" type="checkbox" ${state.showFingers?'checked':''}> Пальцы</label><label class="toggle">Подсказок вперёд <select id="finger-lookahead" class="select small" ${state.showFingers?'':'disabled'}><option value="1" ${state.fingerLookahead===1?'selected':''}>только текущая</option><option value="3" ${state.fingerLookahead===3?'selected':''}>3 действия</option><option value="5" ${state.fingerLookahead===5?'selected':''}>5 действий</option><option value="8" ${state.fingerLookahead===8?'selected':''}>8 действий</option></select></label><button class="blind-mode-btn ${state.blindMode?'active':''}" type="button" data-blind-mode aria-pressed="${state.blindMode}">${state.blindMode?'✓ Без взгляда':'Без взгляда на руки'}</button><button class="with-sticker fingering-help-btn" id="calculate-current-fingering" type="button">${sticker('settings')}Рассчитать аппликатуру</button><button class="with-sticker fingering-help-btn" id="fingering-help" type="button">${sticker('book')}? Как выбираются пальцы</button></div></section>
       </main></div>${editorModalHtml()}`;
+    placePortalPractice();
     bindAfterRender();
   }
   function bindAfterRender(){
     gamePlayer?.mount();
+    for(const [id,mode]of [['keyboard-focus-view','focus'],['keyboard-full-view','full']]){
+      const button=document.getElementById(id);
+      if(button)button.onclick=()=>{
+        if(state.keyboardView===mode)return;
+        state.keyboardView=mode;state.keyWidthInitialized=false;saveUiPreferences();render();
+        document.getElementById(id)?.focus({preventScroll:true});
+      };
+    }
+    const quickSize=document.getElementById('keyboard-quick-size');
+    if(quickSize)quickSize.onchange=e=>{
+      state.keyboardSize=Number(e.target.value);state.keyWidthInitialized=false;saveUiPreferences();render();
+      document.getElementById('keyboard-quick-size')?.focus({preventScroll:true});
+    };
+    const focusOctave=document.getElementById('keyboard-focus-octave');
+    if(focusOctave)focusOctave.onchange=e=>{
+      state.keyboardOctave=Number(e.target.value);state.keyWidthInitialized=false;saveUiPreferences();render();
+      document.getElementById('keyboard-focus-octave')?.focus({preventScroll:true});
+    };
     const personalExport=document.getElementById('service-personal-export');if(personalExport)personalExport.onclick=()=>{if(!serviceCatalogRaw)return;const url=URL.createObjectURL(new Blob([serviceCatalogRaw],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='melodiajest-personal-catalog-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
     if(serviceClient&&!serviceCanCustomize()){
       for(const control of document.querySelectorAll('#add-theme,#add-lesson,#edit-current,#open-midi-converter,#import-catalog,.keyboard-settings input,.keyboard-settings select,.keyboard-settings button')){control.disabled=true;control.title='Войди, чтобы настроить тренажёр под себя';control.setAttribute('aria-describedby','service-account-status');if(control.draggable)control.draggable=false;}

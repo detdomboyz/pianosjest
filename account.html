@@ -3,35 +3,41 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer"><meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#091321">
+  <meta name="theme-color" content="#0b0b0b">
   <title>Войти в melodiajest</title>
   <link rel="stylesheet" href="account.css">
   <link rel="stylesheet" href="learning-game.css">
   <link rel="stylesheet" href="stickers.css">
+  <link rel="stylesheet" href="site-theme.css">
   <script src="service-client.js" defer></script><script src="catalog-transfer.js" defer></script>
   <script src="stickers.js" defer></script>
+  <script src="site-navigation.js" defer></script>
   <script src="account.js" defer></script>
 </head>
-<body class="account-page">
+<body class="account-page" data-coral>
 <a class="skip" href="#main">К содержимому</a>
 <header class="account-header"><a class="brand" href="/" translate="no">melodiajest</a><nav aria-label="Основное"><a href="/" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#course"></use></svg>К урокам</a><a id="pieces-nav" href="trainer.html?section=pieces" hidden class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#library"></use></svg>Произведения</a><a href="#public-music" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#community"></use></svg>Музыка сообщества</a><button type="button" id="logout" hidden class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#logout"></use></svg>Выйти</button></nav></header>
 <main id="main">
   <p id="auth-wait" class="auth-wait" role="status">Проверяем вход…</p>
-  <div class="intro" id="account-intro" hidden><div><h1 class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#music"></use></svg>Моя музыка</h1><p>Собирай свои мелодии, играй и делись готовыми версиями.</p></div><p id="identity" class="identity"></p></div>
+  <div class="intro" id="account-intro" hidden><div><h1 class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#user"></use></svg>Мой аккаунт</h1><p id="identity" class="identity"></p></div><button type="button" id="workspace-logout" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#logout"></use></svg>Выйти</button></div>
   <p id="status" class="status" role="status" aria-live="polite" tabindex="-1"></p>
   <button type="button" id="pending-export" hidden class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#download"></use></svg>Скачать неподтверждённые изменения</button>
   <section id="auth" class="auth" aria-labelledby="auth-title" hidden>
     <div class="auth-panel">
       <div class="auth-content">
+        <div class="auth-mode-switch" role="group" aria-label="Вход или регистрация">
+          <button id="show-login" type="button" aria-pressed="true">Вход</button>
+          <button id="show-register" type="button" aria-pressed="false">Регистрация</button>
+        </div>
         <h1 id="auth-title" tabindex="-1">Войти в melodiajest</h1>
         <p class="auth-lead" id="auth-lead">Продолжи уроки и открой свои мелодии.</p>
         <p id="auth-status" class="status auth-status" role="status" aria-live="polite" tabindex="-1"></p>
         <div class="auth-providers" id="libreta-login" hidden>
           <button class="primary auth-libreta" id="libreta-sign-in" type="button" data-libreta-mode="login">
             <span class="auth-provider-mark" aria-hidden="true">l</span>
-            <span data-label>Войти через Libreta</span><svg class="sticker auth-provider-arrow" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#next"></use></svg>
+            <span data-label>Войти через libreta</span><svg class="sticker auth-provider-arrow" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#next"></use></svg>
           </button>
-          <div class="auth-social" role="group" aria-label="Другие способы входа через Libreta">
+          <div class="auth-social" role="group" aria-label="Другие способы входа через libreta">
             <button type="button" aria-label="Войти через Google" data-libreta-mode="login" data-provider="google">
               <span class="auth-social-mark google" aria-hidden="true">G</span><span data-label>Google</span>
             </button>
@@ -39,7 +45,7 @@
               <span class="auth-social-mark yandex" aria-hidden="true">Я</span><span data-label>Яндекс</span>
             </button>
           </div>
-          <p>Google и Яндекс открываются через Libreta.</p>
+          <p>Google и Яндекс открываются через libreta.</p>
         </div>
         <div class="auth-divider" id="auth-divider" hidden>или по логину</div>
         <form id="auth-form" class="auth-form">
@@ -72,18 +78,42 @@
           <button class="with-sticker primary auth-submit" id="auth-submit" type="submit"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#login"></use></svg><span id="auth-submit-label">Войти по логину</span></button>
         </form>
         <nav class="auth-links" aria-label="Управление входом">
-          <button id="show-register" type="button" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#join"></use></svg>Создать аккаунт</button>
           <button id="show-recover" type="button" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#key"></use></svg>Восстановить доступ</button>
-          <button id="show-login" type="button" hidden class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#back"></use></svg>Вернуться ко входу</button>
         </nav>
-        <p class="auth-hint" id="libreta-link-hint" hidden>Чтобы привязать Libreta к существующему профилю, сначала войди в него по логину.</p>
+        <p class="auth-hint" id="libreta-link-hint" hidden>Чтобы привязать libreta к существующему профилю, сначала войди в него по логину.</p>
       </div>
-      <div class="auth-art" aria-hidden="true"></div>
+      <aside class="auth-entry" aria-labelledby="auth-entry-title">
+        <h2 id="auth-entry-title">Что сохраняется в аккаунте</h2>
+        <ol>
+          <li><svg class="sticker" width="24" height="24" aria-hidden="true"><use href="stickers.svg#course"></use></svg><div><b>Курс и результаты</b><small>Открой следующий урок на другом устройстве.</small></div></li>
+          <li><svg class="sticker" width="24" height="24" aria-hidden="true"><use href="stickers.svg#settings"></use></svg><div><b>Настройки игры</b><small>Диапазон, подписи клавиш и вид разбора.</small></div></li>
+          <li><svg class="sticker" width="24" height="24" aria-hidden="true"><use href="stickers.svg#music"></use></svg><div><b>Личные мелодии</b><small>Храни свои записи и открывай выбранные версии для всех.</small></div></li>
+        </ol>
+        <a class="text-link with-sticker" href="/"><svg class="sticker" width="24" height="24" aria-hidden="true"><use href="stickers.svg#play"></use></svg>Попробовать пианино без входа</a>
+      </aside>
     </div>
   </section>
   <section id="recovery-result" class="notice" aria-labelledby="recovery-title" hidden><h2 id="recovery-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#key"></use></svg>Сохрани резервный код</h2><p>Код показывается сейчас. Он заменит пароль при восстановлении доступа. Храни файл приватно.</p><label>Резервный код<input id="recovery-code" readonly autocomplete="off" spellcheck="false"></label><button type="button" id="download-recovery" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#download"></use></svg>Скачать резервный код</button><button type="button" id="recovery-done" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#check"></use></svg>Код сохранён</button></section>
   <div id="private-workspace" hidden>
-    <nav class="workspace-nav" aria-label="Личный кабинет"><a href="#library" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#music"></use></svg>Мелодии</a><a href="#preferences" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#settings"></use></svg>Настройки</a><a href="#feedback" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#chat"></use></svg>Предложить исправление</a><a href="#security" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#shield"></use></svg>Безопасность</a></nav>
+    <nav class="workspace-nav" aria-label="Личный кабинет" data-workspace-tabs>
+      <a href="#profile">Профиль</a><a href="#library">Мои мелодии</a><a href="#preferences">Настройки игры</a><a href="#security">Вход и безопасность</a><a href="#feedback">Обратная связь</a>
+    </nav>
+    <section id="profile" aria-labelledby="profile-title" data-workspace-panel>
+      <h2 id="profile-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" aria-hidden="true"><use href="stickers.svg#user"></use></svg>Профиль</h2>
+      <div class="profile-numbers" id="profile-numbers" hidden>
+        <div><strong id="profile-xp"></strong><span>Музыкальный опыт</span></div>
+        <div><strong id="profile-steps"></strong><span>Уроки с зачётом</span></div>
+        <div><strong id="profile-memory"></strong><span>Сыграно из памяти</span></div>
+      </div>
+      <p class="help"><a href="/#progress">Прогресс курса и история попыток</a></p>
+      <p id="profile-status" class="help" role="status"></p>
+      <form id="profile-form" hidden>
+        <label>Имя для публикаций<input id="profile-name" name="displayName" autocomplete="nickname" minlength="2" maxlength="60" required></label>
+        <label class="check"><input id="profile-ranking" name="leaderboardVisible" type="checkbox" aria-describedby="ranking-help">Участвовать в рейтинге учеников</label>
+        <p id="ranking-help" class="help">В рейтинге видны имя для публикаций и подтверждённый музыкальный опыт.</p>
+        <button type="submit" class="with-sticker primary"><svg class="sticker" width="24" height="24" aria-hidden="true"><use href="stickers.svg#save"></use></svg>Сохранить профиль</button>
+      </form>
+    </section>
     <section id="library" aria-labelledby="library-title"><div class="section-head"><h2 id="library-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#library"></use></svg>Личные мелодии</h2><button type="button" id="new-melody" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#add"></use></svg>Добавить мелодию</button></div><p>Черновики видишь только ты. Публикация хранит отдельную версию — её обновляешь явно.</p><div id="melody-list" class="melody-list"></div></section>
     <section id="composer" class="composer" aria-labelledby="composer-title" hidden><h2 id="composer-title">Новая мелодия</h2>
       <form id="melody-form"><div class="fields"><label>Название<input id="melody-title" name="title" maxlength="200" required autocomplete="off"></label><label>Происхождение<select id="melody-origin" name="origin"><option value="original">Моя авторская музыка</option><option value="adaptation">Учебная адаптация</option><option value="public-domain">Общественное достояние</option></select></label></div>
@@ -96,11 +126,25 @@
         <div class="actions"><button class="with-sticker primary" type="submit" id="save-melody"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#save"></use></svg>Сохранить личную мелодию</button><button type="button" id="export-draft" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#download"></use></svg>Скачать черновик JSON</button><button type="button" id="cancel-melody">Закрыть редактор</button></div>
       </form>
     </section>
-    <section id="preferences" aria-labelledby="preferences-title"><h2 id="preferences-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#settings"></use></svg>Настройки обучения</h2><p><a class="text-link" href="/?settings=1"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#settings"></use></svg> Порядок уроков и шкала оценок</a></p><form id="preferences-form"><label>Описание урока<select id="material-mode" name="learningMaterialMode"><option value="compact">Кратко</option><option value="expanded">Развёрнуто</option><option value="hidden">Скрыто</option></select></label><p class="help">В проверке из памяти подсказки всегда скрыты. Остальные параметры можно настроить в тренажёре после входа.</p><button type="submit" class="with-sticker primary"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#save"></use></svg>Сохранить настройки</button></form><p class="help">Полные MIDI-испытания, их результаты и опыт сохраняются в аккаунте. Прежняя история устройства и коротких подготовок остаётся в браузере и не переносится автоматически.</p></section>
+    <section id="preferences" aria-labelledby="preferences-title" data-workspace-panel>
+      <h2 id="preferences-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" aria-hidden="true"><use href="stickers.svg#settings"></use></svg>Настройки игры</h2>
+      <form id="preferences-form">
+        <div class="profile-practice-grid">
+          <label>Вид пианино<select id="keyboard-view-pref"><option value="full">Весь диапазон</option><option value="focus">Крупно</option></select></label>
+          <label>Клавиши<select id="keyboard-size-pref"><option value="61">61 · C2–C7</option><option value="76">76 · E1–G7</option><option value="88">88 · A0–C8</option></select></label>
+          <label>Подписи<select id="keyboard-labels-pref"><option value="both">Ноты и клавиши ПК</option><option value="notes">Ноты</option><option value="qwerty">Клавиши ПК</option><option value="none">Скрыть подписи</option></select></label>
+          <label>Описание урока<select id="material-mode" name="learningMaterialMode"><option value="compact">Кратко</option><option value="expanded">Развёрнуто</option><option value="hidden">Скрыто</option></select></label>
+        </div>
+        <label class="check"><input type="checkbox" id="keyboard-fingers-pref">Показывать аппликатуру</label>
+        <p class="help">В проверке из памяти подсказки скрываются автоматически.</p>
+        <button type="submit" class="with-sticker primary"><svg class="sticker" width="24" height="24" aria-hidden="true"><use href="stickers.svg#save"></use></svg>Сохранить настройки</button>
+      </form>
+      <p><a href="/?settings=1">Порядок уроков и шкала оценок</a></p>
+    </section>
     <section id="feedback" aria-labelledby="feedback-title"><h2 id="feedback-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#chat"></use></svg>Предложить исправление</h2><p>Опиши проблему и ожидаемый результат. Предложение попадёт в очередь проверки и не изменит общий курс автоматически.</p><form id="feedback-form"><label>Коротко о предложении<input id="feedback-title-input" name="title" minlength="3" maxlength="160" required autocomplete="off"></label><label>Страница или название урока<input id="feedback-target" name="target" maxlength="300" autocomplete="off" placeholder="Например: Соль мажор правой с паузой…"></label><label>Что исправить и почему<textarea id="feedback-body" name="body" rows="5" minlength="10" maxlength="10000" required></textarea></label><button class="with-sticker primary" type="submit"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#send"></use></svg>Отправить предложение</button></form><div id="feedback-list"></div></section>
-    <section id="security" aria-labelledby="security-title"><h2 id="security-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#shield"></use></svg>Безопасность</h2><p id="libreta-linked" hidden>Аккаунт Libreta привязан.</p><button id="libreta-link" data-libreta-mode="link" type="button" class="with-sticker" hidden><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#link"></use></svg><span data-label>Привязать Libreta</span></button><form id="password-form"><label>Текущий пароль<input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required></label><label>Новый пароль<input id="new-password" name="password" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label><button type="submit" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#key"></use></svg>Изменить пароль</button></form></section>
+    <section id="security" aria-labelledby="security-title"><h2 id="security-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#shield"></use></svg>Безопасность</h2><p id="libreta-linked" hidden>Аккаунт libreta привязан.</p><button id="libreta-link" data-libreta-mode="link" type="button" class="with-sticker" hidden><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#link"></use></svg><span data-label>Привязать libreta</span></button><form id="password-form"><label>Текущий пароль<input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required></label><label>Новый пароль<input id="new-password" name="password" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label><button type="submit" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#key"></use></svg>Изменить пароль</button></form></section>
   </div>
-  <section id="public-music" aria-labelledby="public-title"><h2 id="public-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#community"></use></svg>Музыка сообщества</h2><p>Версии, которые авторы явно открыли для всех.</p><div id="public-list" class="melody-list"></div><button type="button" id="more-public" hidden class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#more"></use></svg>Показать ещё</button></section>
+  <section id="public-music" hidden aria-labelledby="public-title"><h2 id="public-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#community"></use></svg>Музыка сообщества</h2><p>Версии, которые авторы явно открыли для всех.</p><div id="public-list" class="melody-list"></div><button type="button" id="more-public" hidden class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#more"></use></svg>Показать ещё</button></section>
 </main>
 <dialog id="publish-dialog" aria-labelledby="publish-title"><form id="publish-form"><h2 id="publish-title">Опубликовать мелодию для всех</h2><p>Общедоступными станут ноты, описание, музыкальные метаданные, источник и твоё имя для публикаций. Личные настройки и логин не публикуются.</p><details><summary>Проверить полный снимок публикации</summary><pre id="publication-preview"></pre></details><label>На каком основании можно публиковать эту музыку?<textarea id="publication-rights" rows="3" minlength="10" maxlength="2000" required></textarea></label><label class="check"><input id="publication-confirm" type="checkbox" required>У меня есть право публиковать эту музыку и описание.</label><p id="publish-status" role="status" aria-live="polite"></p><div class="actions"><button class="with-sticker primary" type="submit"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#send"></use></svg>Опубликовать для всех</button><button type="button" id="cancel-publish">Отмена</button></div></form></dialog>
 </body></html>

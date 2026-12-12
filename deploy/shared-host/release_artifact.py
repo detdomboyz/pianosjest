@@ -29,10 +29,11 @@ LEGACY_ASSETS = frozenset({
 ACCOUNT_ASSETS = LEGACY_ASSETS | {'service-client.js', 'catalog-personalization.js', 'account.html', 'account.js', 'account.css'}
 # Complete game profile of published99/100, before the open-response module.
 LEGACY_GAME_ASSETS = ACCOUNT_ASSETS | frozenset({'learning-game.js', 'portal-experience.js', 'learning-client.js', 'learning-game.css', 'piano-game-player.js', 'trainer.html', 'lesson-rating.js'})
-BEFORE_STICKERS_ASSETS = ASSETS - {'stickers.svg', 'stickers.css', 'stickers.js', 'sticker-notices.txt'}
+BEFORE_CORAL_ASSETS = ASSETS - {'site-theme.css', 'site-navigation.js', 'guest-practice.js'}
+BEFORE_STICKERS_ASSETS = BEFORE_CORAL_ASSETS - {'stickers.svg', 'stickers.css', 'stickers.js', 'sticker-notices.txt'}
 BEFORE_CAPTCHA_ASSETS = BEFORE_STICKERS_ASSETS - {'altcha-3.2.2.min.js', 'altcha-ru-3.2.2.js', 'altcha-NOTICES.txt'}
 PREVIOUS_GAME_ASSETS = BEFORE_CAPTCHA_ASSETS - {'login-piano.webp'}
-GAME_ASSET_PROFILES = (LEGACY_GAME_ASSETS, PREVIOUS_GAME_ASSETS, BEFORE_CAPTCHA_ASSETS, BEFORE_STICKERS_ASSETS, ASSETS)
+GAME_ASSET_PROFILES = (LEGACY_GAME_ASSETS, PREVIOUS_GAME_ASSETS, BEFORE_CAPTCHA_ASSETS, BEFORE_STICKERS_ASSETS, BEFORE_CORAL_ASSETS, ASSETS)
 ASSET_PROFILES = (LEGACY_ASSETS, ACCOUNT_ASSETS, *GAME_ASSET_PROFILES)
 CONFIG = frozenset({'compose.yaml', 'nginx.conf', 'Caddyfile.fragment'})
 MAX_FILE = 16 * 1024 * 1024

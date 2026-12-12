@@ -15,6 +15,31 @@ function performance(row,{source='midi',jitter=0}={}){
 }
 async function take(game,owner,row,{now=1000,mode='challenge',...options}={}){const input=startInput(row,mode),started=await game.start(owner,input,now),data={nonce:input.nonce,...performance(row,options)},result=await game.submit(owner,started.id,data,now+Math.ceil(data.observedUntil));return {input,started,data,result};}
 
+test('only opted-in students appear in the ranking, and a repeat does not inflate XP', async t => {
+  const {store,game,a,b}=await setup(t);
+  const lesson=game.registry.lesson('course01-01'),day=86400000,now=10*day;
+  assert.equal((await take(game,a,lesson,{now:day,mode:'memory'})).result.xp.earned,100);
+  assert.equal((await take(game,a,lesson,{now:day+60000})).result.xp.earned,0);
+  assert.equal((await take(game,b,lesson,{now:9*day})).result.xp.earned,100);
+  assert.deepEqual((await game.leaderboard('all',now)).items,[]);
+  assert.equal((await game.state(a)).memoryCompleted,1);
+
+  const first=await store.putObject(a,'preferences',0,'{"keyboardSize":88}',now-2);
+  const consent={displayName:'Ровный пульс',leaderboardVisible:true,expectedRevision:first.revision,operationId:randomUUID()};
+  const updated=await game.saveProfile(a,consent,now-1);
+  assert.deepEqual(await game.saveProfile(a,consent,now),updated);
+  assert.equal(JSON.parse((await store.getObject(a,'preferences')).raw).keyboardSize,88);
+  assert.equal((await store.getUser(a)).displayName,'Ровный пульс');
+  await assert.rejects(()=>store.putObject(a,'preferences',updated.revision,'{"keyboardSize":61}',now),{code:'PROFILE_VISIBILITY'});
+
+  const recent=await game.saveProfile(b,{displayName:'Утренняя гамма',leaderboardVisible:true,expectedRevision:0,operationId:randomUUID()},now-1);
+  assert.deepEqual((await game.leaderboard('week',now)).items,[{rank:1,displayName:'Утренняя гамма',xp:100}]);
+  assert.deepEqual((await game.leaderboard('all',now)).items.map(item=>item.rank),[1,1]);
+  await game.saveProfile(b,{displayName:'Утренняя гамма',leaderboardVisible:false,expectedRevision:recent.revision,operationId:randomUUID()},now);
+  assert.deepEqual((await game.leaderboard('week',now)).items,[]);
+  assert.deepEqual((await game.leaderboard('all',now)).items,[{rank:1,displayName:'Ровный пульс',xp:100}]);
+});
+
 test('connected F-major goal rejects the paused trace and awards only its own bounded improvement',async t=>{
  const {game,a}=await setup(t),stopped=game.registry.lesson('detail-p-f-major-fourth-thumb-prep-right-01'),connected=game.registry.lesson('detail-p-f-major-fourth-thumb-connected-right-01');
  await game.savePreferences(a,{courseMode:'free',ratingSystem:'ten',expectedRevision:0,operationId:randomUUID()},1000);assert.notEqual(stopped.goalKey,connected.goalKey);

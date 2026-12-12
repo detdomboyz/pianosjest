@@ -4,6 +4,8 @@ const S=require('./security.cjs'),V=require('./validation.cjs'),{hash}=require('
 const Ratings=require('../lesson-rating.js'),Experience=require('../portal-experience.js');
 const {loadCourse}=require('./course.cjs'),{eventsInput,grade}=require('./game-grade.cjs');
 const {check}=S;
+const publicationEdition='publication-v1';
+const publicationKey=id=>'publication:'+id;
 function createGame(store,registry=loadCourse()){
   const q=store.statement,atomic=store.atomic,{course,byId,lesson,publicLesson}=registry;
   async function preferences(owner){const row=await q('SELECT * FROM learning_preferences WHERE user_id=?').get(owner);return row?{courseMode:row.course_mode,ratingSystem:row.rating_system,revision:row.revision}:{courseMode:'sequential',ratingSystem:'ten',revision:0};}
@@ -39,8 +41,87 @@ function createGame(store,registry=loadCourse()){
     const total=await q('SELECT COALESCE(SUM(delta),0) AS xp FROM experience_events WHERE owner_id=?').get(owner),prefs=await preferences(owner),cache=await q('SELECT * FROM portal_level_cache WHERE owner_id=?').get(owner);
     const xp=Number(total.xp);check(Number.isSafeInteger(xp)&&xp>=0,500,'EXPERIENCE_DATA','Не удалось подтвердить сумму опыта.');
     return {courseSha256:course.contentSha256,preferences:prefs,nextLessonId:next,completed:course.route.filter(id=>passed.has(id)).length,total:course.route.length,
+      verifiedCompleted:passed.size,memoryCompleted:rows.filter(row=>row.memory_passed_at&&byId.get(row.lesson_id)?.musicVersion===row.music_version).length,
       progress:rows.map(row=>({lessonId:row.lesson_id,musicVersion:row.music_version,firstPassedAt:row.first_passed_at,bestQuality:row.best_quality,cleanAttempts:row.clean_attempts,memoryPassedAt:row.memory_passed_at,updatedAt:row.updated_at})),
       experience:{musicXp:xp,musicLevel:Experience.level(xp),portal:cache?{status:'cached',totalXp:cache.total_xp,level:cache.level,checkedAt:cache.checked_at}:{status:'awaiting-sso-link',totalXp:null,level:null}}};
+  }
+  async function profile(owner){
+    const user=await store.getUser(owner),prefs=await store.getObject(owner,'preferences');
+    check(user,404,'PROFILE_NOT_FOUND','Профиль не найден.');
+    return {displayName:user.displayName,leaderboardVisible:V.rankingVisible(prefs.raw),revision:prefs.revision};
+  }
+  async function saveProfile(owner,input,now){
+    S.exactFields(input,['displayName','leaderboardVisible','expectedRevision','operationId']);
+    const displayName=S.displayName(input.displayName);
+    check(typeof input.leaderboardVisible==='boolean',400,'PROFILE_VISIBILITY','Укажи участие в рейтинге.');
+    V.revision(input.expectedRevision);
+    return operation(owner,'learning-profile',input,now,async()=>{
+      const previous=await store.getObject(owner,'preferences');
+      const prefs=JSON.parse(previous.raw||'{}');
+      if(input.leaderboardVisible)prefs[V.RANKING_VISIBILITY]=true;
+      else delete prefs[V.RANKING_VISIBILITY];
+      const saved=await store.putObject(owner,'preferences',input.expectedRevision,V.objectRaw('preferences',JSON.stringify(prefs)),now,{profileConsent:true});
+      await q('UPDATE users SET display_name=? WHERE id=?').run(displayName,owner);
+      return {displayName,leaderboardVisible:input.leaderboardVisible,revision:saved.revision};
+    });
+  }
+  async function leaderboard(period,now){
+    check(period==='week'||period==='all',400,'LEADERBOARD_PERIOD','Неизвестный период рейтинга.');
+    const from=period==='week'?Math.max(0,now-7*86400000):0;
+    const rows=await q(
+      'SELECT u.id,u.display_name,o.raw,SUM(e.delta) AS xp FROM objects o '+
+      'JOIN users u ON u.id=o.user_id JOIN experience_events e ON e.owner_id=u.id AND e.created_at>=? '+
+      "WHERE o.kind='preferences' AND o.raw LIKE ? GROUP BY u.id,u.display_name,o.raw ORDER BY xp DESC,u.id"
+    ).all(from,'%"'+V.RANKING_VISIBILITY+'"%');
+    const items=[];
+    for(const row of rows){
+      // The text filter limits the candidate scan. Only the exact boolean
+      // preference authorizes inclusion in the public response.
+      if(!V.rankingVisible(row.raw))continue;
+      const xp=Number(row.xp);
+      check(Number.isSafeInteger(xp)&&xp>0,500,'EXPERIENCE_DATA','Не удалось подтвердить опыт в рейтинге.');
+      const previous=items.at(-1),rank=previous?.xp===xp?previous.rank:items.length+1;
+      items.push({rank,displayName:row.display_name,xp});
+      if(items.length===12)break;
+    }
+    return {period,items};
+  }
+  async function publicationReactions(ids,owner){
+    if(!ids.length)return {items:[]};
+    const rows=await q(
+      'SELECT p.id,SUM(CASE WHEN r.active=1 THEN 1 ELSE 0 END) AS likes,'+
+      'MAX(CASE WHEN r.owner_id=? THEN r.revision ELSE 0 END) AS revision,'+
+      'MAX(CASE WHEN r.owner_id=? AND r.active=1 THEN 1 ELSE 0 END) AS liked '+
+      "FROM publications p LEFT JOIN lesson_ratings r ON r.lesson_id=('publication:' || p.id) AND r.edition_version=? "+
+      'WHERE p.visible=1 AND p.id IN ('+ids.map(()=>'?').join(',')+') GROUP BY p.id'
+    ).all(owner||'',owner||'',publicationEdition,...ids);
+    return {items:rows.map(row=>({id:row.id,likes:Number(row.likes),revision:Number(row.revision),liked:Boolean(row.liked)}))};
+  }
+  async function savePublicationLike(owner,id,input,now){
+    S.exactFields(input,['liked','expectedRevision','operationId']);
+    check(typeof input.liked==='boolean',400,'PUBLICATION_LIKE','Не указан выбор отметки.');
+    V.revision(input.expectedRevision);
+    const key=publicationKey(id);
+    return operation(owner,'publication-like:'+id,input,now,async()=>{
+      const {items:[previous]}=await publicationReactions([id],owner);
+      check(previous,404,'NOT_FOUND','Публичная мелодия не найдена.');
+      check(previous.revision===input.expectedRevision,409,'REVISION_CONFLICT','Отметка уже изменилась. Обнови страницу.');
+      if(previous.liked===input.liked)return previous;
+      const revision=previous.revision+1,record=input.liked?Ratings.record('two','like'):null,raw=JSON.stringify(record?.value??null);
+      await q('INSERT INTO lesson_ratings VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(owner_id,lesson_id,edition_version) DO UPDATE SET raw_value=excluded.raw_value,canonical_units=excluded.canonical_units,revision=excluded.revision,updated_at=excluded.updated_at,active=excluded.active')
+        .run(owner,key,publicationEdition,'two',raw,record?.canonicalUnits??0,revision,now,now,record?1:0);
+      await q('INSERT INTO lesson_rating_revisions VALUES(?,?,?,?,?,?,?,?)').run(randomUUID(),owner,key,publicationEdition,record?raw:null,record?.canonicalUnits??null,revision,now);
+      const {items:[saved]}=await publicationReactions([id],owner);
+      check(saved,404,'NOT_FOUND','Публичная мелодия больше недоступна.');
+      return saved;
+    });
+  }
+  async function publicationRanks(){
+    const rows=await q(
+      "SELECT p.id,p.raw,COUNT(r.owner_id) AS likes FROM publications p JOIN lesson_ratings r ON r.lesson_id=('publication:' || p.id) "+
+      'AND r.edition_version=? AND r.active=1 WHERE p.visible=1 GROUP BY p.id,p.raw ORDER BY likes DESC,p.id LIMIT 12'
+    ).all(publicationEdition);
+    return {items:rows.map(row=>({id:row.id,title:JSON.parse(row.raw).entry.title,likes:Number(row.likes)}))};
   }
   async function ratingsSummary(){const rows=await q('SELECT lesson_id,edition_version,SUM(canonical_units) AS total,count(*) AS n FROM lesson_ratings WHERE active=1 GROUP BY lesson_id,edition_version').all();return new Map(rows.filter(row=>byId.get(row.lesson_id)?.editionVersion===row.edition_version).map(row=>[row.lesson_id,Ratings.average(Number(row.total),row.n)]));}
   async function publicCourse(){const ratings=await ratingsSummary();return {version:1,policyVersion:1,sha256:course.contentSha256,counts:course.counts,route:course.route,lessons:course.lessons.map(row=>({...publicLesson(row),rating:ratings.get(row.id)||null}))};}
@@ -141,6 +222,6 @@ function createGame(store,registry=loadCourse()){
     });
   }
   async function history(owner){const rows=await q('SELECT id,lesson_id,music_version,edition_version,status,started_at,submitted_at,result_raw FROM learning_attempts WHERE owner_id=? ORDER BY started_at DESC,id LIMIT 50').all(owner);return {items:rows.map(row=>({id:row.id,lessonId:row.lesson_id,musicVersion:row.music_version,editionVersion:row.edition_version,status:row.status,startedAt:row.started_at,submittedAt:row.submitted_at,result:row.result_raw?JSON.parse(row.result_raw):null}))};}
-  return {course,registry,preferences,savePreferences,publicCourse,state,start,submit,cancel,attempt,rating,saveRating,comments,createComment,updateComment,history};
+  return {course,registry,preferences,savePreferences,publicCourse,state,profile,saveProfile,leaderboard,publicationReactions,savePublicationLike,publicationRanks,start,submit,cancel,attempt,rating,saveRating,comments,createComment,updateComment,history};
 }
 module.exports={createGame};

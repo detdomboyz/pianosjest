@@ -110,15 +110,23 @@ test('publishing requires the owner, explicit rights, exact revisions; private e
   const published = await one.request('/library/' + id + '/publish', {method: 'POST', data: publish}); assert.equal(published.status, 200);
   const pubId = published.data.publication.id;
   const before = await guest.request('/publications/' + pubId); assert.deepEqual(before.data.data, data); assert.equal(before.data.ownerId, undefined); assert.equal(before.data.username, undefined);
+  const like={liked:true,expectedRevision:0,operationId:randomUUID()},reaction='/publications/'+pubId+'/like';
+  assert.equal((await guest.request(reaction,{method:'PUT',data:like})).status,401);
+  const liked=await two.request(reaction,{method:'PUT',data:like});
+  assert.deepEqual(liked.data,{id:pubId,likes:1,revision:1,liked:true});
+  assert.deepEqual((await two.request(reaction,{method:'PUT',data:like})).data,liked.data);
+  assert.deepEqual((await guest.request('/publication-reactions?ids='+pubId)).data.items,[{id:pubId,likes:1,revision:0,liked:false}]);
   const changed = {...data, entry: {...data.entry, title: 'Новая личная редакция', pattern: 'u y t'}};
   assert.equal((await one.request('/library/' + id, {method: 'PUT', data: {expectedRevision: 1, data: changed}})).status, 200);
   assert.deepEqual((await guest.request('/publications/' + pubId)).data.data, data);
   assert.equal((await one.request('/library/' + id + '/publish', {method: 'POST', data: publish})).status, 409);
   assert.equal((await one.request('/library/' + id + '/publish', {method: 'POST', data: {...publish, expectedRevision: 2, expectedPublicationRevision: 1}})).status, 200);
   assert.deepEqual((await guest.request('/publications/' + pubId)).data.data, changed);
+  assert.deepEqual((await guest.request('/publication-ranks')).data.items,[{id:pubId,title:changed.entry.title,likes:1}]);
   assert.equal((await two.request('/library/' + id + '/unpublish', {method: 'POST', data: {expectedPublicationRevision: 2}})).status, 404);
   assert.equal((await one.request('/library/' + id + '/unpublish', {method: 'POST', data: {expectedPublicationRevision: 2}})).status, 200);
   assert.equal((await guest.request('/publications/' + pubId)).status, 404); assert.deepEqual((await guest.request('/publications')).data.items, []);
+  assert.deepEqual((await guest.request('/publication-ranks')).data.items,[]);
 });
 test('feedback is private, tied to its author and cannot overwrite a lesson or gain a reviewer role', async t => {
   const {client} = await setup(t); const one = await client(), two = await client(); await register(one); await register(two, 'pianist_two');

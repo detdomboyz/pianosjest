@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),{randomUUID}=require('node:crypto');
 const {check,sha}=require('./security.cjs');
 const {SqliteDatabase,PostgresDatabase,statement:makeStatement}=require('./database.cjs');
+const {rankingVisible}=require('./validation.cjs');
 async function openRepository({filename,database}={}){
 const adapter=database||new SqliteDatabase(filename);
 const statement=sql=>makeStatement(adapter,sql);
@@ -136,10 +137,13 @@ async function getObject(owner, kind) {
     const row = (await statement('SELECT * FROM objects WHERE user_id=? AND kind=?').get(owner, kind));
     return row ? { revision: row.revision, raw: row.raw, sha256: row.digest, updatedAt: row.updated_at } : { revision: 0, raw: null, sha256: null, updatedAt: null };
 }
-async function putObject(owner, kind, expected, raw, now) {
+async function putObject(owner, kind, expected, raw, now, {profileConsent=false}={}) {
     return (await atomic(async () => {
         const previous = (await getObject(owner, kind));
         check(previous.revision === expected, 409, 'REVISION_CONFLICT', 'Данные изменились в другой вкладке или на другом устройстве. Сохрани свою копию перед повторной загрузкой.');
+        if (kind === 'preferences' && !profileConsent) {
+            check(rankingVisible(raw) === rankingVisible(previous.raw), 409, 'PROFILE_VISIBILITY', 'Участие в рейтинге меняется в профиле. Обнови настройки перед сохранением.');
+        }
         const revision = expected + 1;
         (await quota(owner, Buffer.byteLength(raw)));
         (await statement('INSERT INTO objects VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,kind) DO UPDATE SET revision=excluded.revision,raw=excluded.raw,digest=excluded.digest,updated_at=excluded.updated_at').run(owner, kind, revision, raw, sha(raw), now));
