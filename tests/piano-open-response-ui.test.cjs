@@ -7,13 +7,21 @@ function playerFixture(openResponse,challengeReady=false){
  const doc={body:new Element(),getElementById:id=>ids.get(id)||null,querySelector:s=>s==='main.main'?main:null,createElement:()=>new Element()};
  const ctx=vm.createContext({document:doc,location:{search:''},URLSearchParams,MelodiaLearning:{create:()=>({status:()=>({pending:null,ready:false,busy:false}),releaseOwnership(){}})}});
  vm.runInContext(fs.readFileSync('piano-game-player.js','utf8'),ctx,{filename:'piano-game-player.js'});
- const ui=ctx.PianoGamePlayer.create({client:{status:()=>({user:null}),api:async()=>({lessons:[{id:trainer.lessonId,gradeFingerprint:trainer.fingerprint,challengeReady}]})},readTrainer:()=>trainer,prepareTrainer(){throw Error('Manual UI must not open an attempt');},render(){}});return{ui,panel};
+ const ui=ctx.PianoGamePlayer.create({client:{status:()=>({user:null}),api:async()=>({lessons:[{id:trainer.lessonId,gradeFingerprint:trainer.fingerprint,challengeReady,bpm:54}]})},readTrainer:()=>trainer,prepareTrainer(){throw Error('Manual UI must not open an attempt');},render(){}});return{ui,panel};
 }
 test('a declared free response explains self-check without promising future automatic grading or XP',async()=>{
- for(const ready of [false,true]){const f=playerFixture(true,ready);await f.ui.load();assert.match(f.panel.innerHTML,/Свой музыкальный ответ/);assert.match(f.panel.innerHTML,/самостоятельно/);assert.doesNotMatch(f.panel.innerHTML,/готовится автоматическая|id="game-start"|Получай опыт/);}
+ for(const ready of [false,true]){const f=playerFixture(true,ready);await f.ui.load();assert.match(f.panel.innerHTML,/Свой музыкальный ответ/);assert.match(f.panel.innerHTML,/самостоятельно/);assert.doesNotMatch(f.panel.innerHTML,/готовится автоматическая|id="game-start"|\bXP\b/);}
 });
-test('ordinary practice and graded materials keep their existing server-panel messages',async()=>{
- const manual=playerFixture(false);await manual.ui.load();assert.match(manual.panel.innerHTML,/Практика нового навыка/);assert.match(manual.panel.innerHTML,/готовится автоматическая/);const graded=playerFixture(false,true);await graded.ui.load();assert.match(graded.panel.innerHTML,/Играй. Получай опыт. Расти./);assert.match(graded.panel.innerHTML,/id="game-start"/);
+test('ordinary practice explains its status while a graded lesson shows the MIDI requirements and entry point',async()=>{
+ const practice=playerFixture(false);
+ await practice.ui.load();
+ assert.match(practice.panel.innerHTML,/готовится автоматическая проверка/);
+ assert.doesNotMatch(practice.panel.innerHTML,/id="game-start"|\bXP\b/);
+ const graded=playerFixture(false,true);
+ await graded.ui.load();
+ assert.match(graded.panel.innerHTML,/Испытание на MIDI/);
+ assert.match(graded.panel.innerHTML,/54 BPM.*точные ноты, ритм и удержания/);
+ assert.match(graded.panel.innerHTML,/id="game-start"[^>]*>Войти для испытания/);
 });
 test('the actual trainer disables rhythm scoring for free responses while ordinary lessons retain it',()=>{
  const root={innerHTML:''},doc={documentElement:{style:{setProperty(){}}},addEventListener(){},getElementById:id=>id==='app'?root:null,querySelector(){return null;},querySelectorAll(){return[];}};

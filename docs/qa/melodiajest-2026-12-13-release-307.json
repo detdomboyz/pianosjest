@@ -1,0 +1,482 @@
+{
+  "release": {
+    "id": "2026-12-13-release-307",
+    "phase": "2026-12-13-release-307",
+    "version": "23.5.307",
+    "status": "deployed-and-verified",
+    "completedAt": "2026-12-12T19:23:21.298062+00:00",
+    "publicVerifiedAt": "2026-12-13T00:20:19.908125+05:00",
+    "report": "docs/reports/melodiajest-operations-2026-12-13-release-307.md",
+    "qa": "docs/qa/melodiajest-2026-12-13-release-307.json",
+    "newLessonsThisOperationsPhase": 0,
+    "newLearningRecordCount": 0,
+    "newIndependentGoalCount": 0,
+    "newSourceApplications": 0,
+    "operationsAreNotLessons": true,
+    "additionalLearningRecordsPublished": 0,
+    "learningRecords": 721,
+    "midiLessons": 451,
+    "catalogRecords": 869,
+    "goalUpperBound": 697,
+    "verifiedDistinctGoalCount": null,
+    "artifactSha256": "fb09aa54c7b9f58afe99965152b8759cf9882f48fc6f5629b2424d26b9753cb7",
+    "webManifestSha256": "f37f2a5001be36795f106219ded3143a5c9a3b8ca492b10bf3fb8ecf5e353671",
+    "sourceSha256": "234410c90eb787d2f4c24a9ac32bb4e2e83a93ccdb86fe00cad9d458ffbb4155",
+    "courseSha256": "0ea20c881509e2f62c8377138f9217ced382b06f696d9861ce58098ee218d4ed",
+    "publicBrowserVerified": true,
+    "accountSnapshot": "fa1fa9e7379501566398ced6a34a3fe0464a529b28693176a1b02774a3f56939",
+    "staticSnapshot": "snapshots/aedd9ee4c4244352ad778f7fafc65c35.json",
+    "previousVersion": "23.5.306",
+    "dataMigrationPerformed": false,
+    "sourceCommit": "dcfc271bc63301c48e2a22b1e76ba303c5730df8",
+    "sourceCommitVerifiedInMain": true,
+    "publishedFromWebsiteDevelopmentChat": true,
+    "captchaEnabled": true,
+    "libretaSsoEnabled": false,
+    "storageStatus": "release-staging-and-superseded-releases-removed"
+  },
+  "artifact": {
+    "archive": "D:\\MelodiaJest-private\\host-maintenance\\archives\\melodiajest-23.5.307-20261213-production.tar.gz",
+    "bytes": 21296133,
+    "excludedEvidenceRoots": [
+      "docs/qa"
+    ],
+    "publicFiles": 52,
+    "sha256": "fb09aa54c7b9f58afe99965152b8759cf9882f48fc6f5629b2424d26b9753cb7",
+    "sourceFiles": 1862,
+    "sourceProfile": "application-course-reports-v1",
+    "sourceSnapshotIncluded": true,
+    "version": "23.5.307",
+    "webManifestSha256": "f37f2a5001be36795f106219ded3143a5c9a3b8ca492b10bf3fb8ecf5e353671",
+    "localRestoreVerified": true,
+    "restoredFiles": 1918,
+    "priorArchive": {
+      "archiveVerified": true,
+      "sourceSnapshotIncluded": true,
+      "version": "23.5.306",
+      "webManifestSha256": "4e47c2d2f3e2ab1a13cbaa343629941c52fc2f274d435fc68d953fae4d9f84b7"
+    },
+    "retainedProductionConfigAndSchema": {
+      "deploy/shared-host/Caddyfile.fragment": "f8b24b89a7a973689d0ee987fedb7f1526bb6ed36ec28b1325aca9f2d61b0f8c",
+      "deploy/shared-host/compose.yaml": "b2ebd72a3f61727a4b32c8fe45bdcd58960589f263fbfae0ead417e0b141bb99",
+      "deploy/shared-host/nginx.conf": "b70fef9f7a925500818505b5f3febbb2915c6e7f41faa5fbc4eb0e6ea0a81593",
+      "service/schema.pg.sql": "1483bb3daf4fd75c628166d9bd46bd65f37141e18e60c47d6f5c35cd1db2f47d"
+    },
+    "sharedContracts": {
+      "catalog-transfer.js": "6c90aef7a26bf38e612d6f702f01f7e1e184cf08b494896e14cd702e2f1747bb",
+      "catalog-personalization.js": "338747c4c692e08caacdedeb879b50fa26762a5e612a2715d627ea0d7d8c4f32",
+      "music-document.js": "66ff1cbe2073195f494933cf776189f9029de531e5114c518fd0c1de58dd4c14",
+      "piano-catalog-adapter.js": "80486c669c733cc75b169acbffce823354ae964c5d5a55079b42c26ddc687266",
+      "practice-assessment.js": "65bebad12a462f8af08eea36b85238fc5407ab6ddceb2c3f6dbfe9b7c388ac47"
+    }
+  },
+  "candidate": {
+    "static": {
+      "candidate": {
+        "files": 9,
+        "network": "none",
+        "mapsProductionVolumes": false
+      },
+      "rollback": {
+        "files": 4,
+        "network": "none",
+        "mapsProductionVolumes": false
+      }
+    },
+    "isolatedPostgresRestore": {
+      "productionDataUsed": false,
+      "productionVolumesMounted": false,
+      "network": "none",
+      "postgresImageImported": true,
+      "imageBlobsVerified": 20,
+      "daemonLayerReusePossible": true,
+      "nodeFromRestoredArchive": true,
+      "pgDependenciesFromRestoredArchive": true,
+      "sourceSha256": "234410c90eb787d2f4c24a9ac32bb4e2e83a93ccdb86fe00cad9d458ffbb4155",
+      "dataDigestMatched": true,
+      "ddlDenied": true,
+      "wrongPasswordDenied": true,
+      "restoredSessionsRevoked": true,
+      "apiHealth": "ok",
+      "twoUsersRegistered": true,
+      "privateWriteReadback": true,
+      "forgedOwnerDenied": true,
+      "syntheticMidiDeviceUsed": false,
+      "coralProfileAndPublicationChecks": {
+        "profilePrivacy": true,
+        "preferencePreserved": true,
+        "publicRankingQuery": true,
+        "publicationRankingQuery": true,
+        "publicationLikeIdempotent": true,
+        "unpublishedWorkHidden": true
+      }
+    },
+    "preUpdateBackup": {
+      "snapshot": "1556b030d666daf40a6a89c38fcc46c0a36a97352a5d16f86c3c6bbdc67a73da",
+      "dataComparedAt": "2026-12-12T19:14:28.360964+00:00",
+      "restoredAt": "2026-12-12T16:49:13.734746+00:00",
+      "newSnapshotCreated": false
+    },
+    "dataSchemaVersion": 2
+  },
+  "public": {
+    "checkedAt": "2026-12-13T00:20:19.908125+05:00",
+    "healthy": true,
+    "neighbors": {
+      "grigorova.libreta.ru": 200,
+      "libreta.ru": 200,
+      "praicer.ru": 200
+    },
+    "caddyUnchanged": true,
+    "publicFilesVerified": 52,
+    "registrationEnabled": true,
+    "captchaChallengeIssuedOverHttps": true,
+    "websiteUpdateId": "461aa10ccee043588ecb59121c481eed",
+    "apiUpdateId": "a966c4218a17430bbf34d5797f9ce56f",
+    "browser": {
+      "publishedRegistrationUrl": "https://melodiajest.ru/account.html?mode=register",
+      "registrationViewportPx": 390,
+      "registrationScrollWidthPx": 376,
+      "checkedLoginCaptchaOnFocus": true,
+      "checkedRecoveryCaptcha": true,
+      "checkedRegistrationCaptcha": true,
+      "nestedMenuBackAndEscape": true,
+      "coralAccent": "#ffad9d",
+      "browserConsoleErrors": 0,
+      "publishedRegistrationTabRetained": true
+    }
+  },
+  "localQa": {
+    "targetedWebPassed": 16,
+    "servicePassed": 56,
+    "serviceSkipped": 7,
+    "archiveContractTestsPassed": 15,
+    "curriculumAuditHardErrors": 0,
+    "signedInProfileAndPreferences": true,
+    "guestTrial": {
+      "notesMatched": 4,
+      "notesInTime": 3,
+      "inputNotes": 4
+    },
+    "fullKeyboard": {
+      "viewportWidthPx": 1280,
+      "keys": 88,
+      "keyboardClientWidthPx": 1233,
+      "keyboardScrollWidthPx": 1233,
+      "fixedAtBottom": true
+    },
+    "focusedKeyboard": {
+      "keys": 25
+    },
+    "fullWebTests": {
+      "fullRun": {
+        "duration_ms": 4115393.6471,
+        "pass": 3514,
+        "skipped": 0,
+        "tests": 3515,
+        "fail": 1,
+        "logSha256": "9192f349888ff5dc4f2ef1ae0485e06146f4ad511d50f11f8686f93fbdd5124c",
+        "failedTests": [
+          "not ok 2689 - ordinary practice and graded materials keep their existing server-panel messages"
+        ]
+      },
+      "failedAssertionScope": "Previous visible headings for ordinary practice and MIDI challenge.",
+      "assertionFile": "tests/piano-open-response-ui.test.cjs",
+      "targetedRecheck": {
+        "duration_ms": 3142.4158,
+        "pass": 3,
+        "skipped": 0,
+        "tests": 3,
+        "fail": 0,
+        "logSha256": "d40a5eddfeab62cc93a2a90a377e1ea3f654bbb363a91bd90a4bfa956da52213",
+        "failedTests": []
+      },
+      "scenariosVerifiedAfterTargetedRecheck": 3515,
+      "remainingFailures": 0
+    },
+    "midiPhysicalDeviceTested": false,
+    "accountApiRun": {
+      "duration_ms": 43028.561,
+      "pass": 56,
+      "skipped": 7,
+      "tests": 63,
+      "fail": 0,
+      "logSha256": "2a043958e8d0ea02c96e665047ee2d24fc4eeb07a9669edd53ddc97f20c3d837",
+      "failedTests": []
+    },
+    "targetedWebRun": {
+      "duration_ms": 28737.0341,
+      "pass": 16,
+      "skipped": 0,
+      "tests": 16,
+      "fail": 0,
+      "logSha256": "c6af20c3bfcbc6c90b0b315d0486776761071bff58579a569ccb5c699d2f8a50",
+      "failedTests": []
+    }
+  },
+  "protection": {
+    "status": "copies-and-restore-verified",
+    "checkedAt": "2026-12-12T19:23:21.298062+00:00",
+    "account": {
+      "snapshot": "fa1fa9e7379501566398ced6a34a3fe0464a529b28693176a1b02774a3f56939",
+      "status": "verified",
+      "restoredAt": "2026-12-12T19:21:15.624334+00:00",
+      "dataComparedAt": "2026-12-12T19:21:15.624340+00:00",
+      "sourceSha256": "234410c90eb787d2f4c24a9ac32bb4e2e83a93ccdb86fe00cad9d458ffbb4155",
+      "restore": {
+        "apiHealth": "ok",
+        "daemonLayerReusePossible": true,
+        "dataDigestMatched": true,
+        "ddlDenied": true,
+        "forgedOwnerDenied": true,
+        "imageBlobsVerified": 20,
+        "network": "none",
+        "nodeFromRestoredArchive": true,
+        "pgDependenciesFromRestoredArchive": true,
+        "postgresImageImported": true,
+        "privateWriteReadback": true,
+        "productionDataUsed": false,
+        "productionVolumesMounted": false,
+        "restoredSessionsRevoked": true,
+        "sourceSha256": "234410c90eb787d2f4c24a9ac32bb4e2e83a93ccdb86fe00cad9d458ffbb4155",
+        "syntheticMidiDeviceUsed": false,
+        "twoUsersRegistered": true,
+        "wrongPasswordDenied": true
+      },
+      "newSnapshotCreated": true,
+      "payloadBytes": 231302285
+    },
+    "static": {
+      "last-backup-success.json": {
+        "success": true,
+        "checkedAt": "2026-12-12T19:21:26.766271+00:00",
+        "snapshot": "snapshots/aedd9ee4c4244352ad778f7fafc65c35.json"
+      },
+      "last-restore-success.json": {
+        "success": true,
+        "checkedAt": "2026-12-12T19:22:45.865259+00:00"
+      },
+      "health.json": {
+        "success": true,
+        "checkedAt": "2026-12-12T19:23:20.940825+00:00"
+      }
+    },
+    "native": [
+      {
+        "unit": "melodiajest-account-backup.service",
+        "requestedAt": "2026-12-12T19:21:16.772618+00:00",
+        "result": {
+          "Result": "success",
+          "ExecMainStartTimestamp": "Sat 2026-12-12 19:20:21 UTC",
+          "ExecMainExitTimestamp": "Sat 2026-12-12 19:21:16 UTC",
+          "ExecMainStatus": "0",
+          "ActiveState": "inactive",
+          "InvocationID": "190dfe5ef11e4707b0274944066523de"
+        },
+        "returnCode": 0
+      },
+      {
+        "unit": "melodiajest-backup.service",
+        "requestedAt": "2026-12-12T19:22:23.950901+00:00",
+        "result": {
+          "Result": "success",
+          "ExecMainStartTimestamp": "Sat 2026-12-12 19:21:16 UTC",
+          "ExecMainExitTimestamp": "Sat 2026-12-12 19:21:27 UTC",
+          "ExecMainStatus": "0",
+          "ActiveState": "inactive",
+          "InvocationID": "f015bdd4ae2e4a86ab9970a82eb4be97"
+        },
+        "returnCode": 0
+      },
+      {
+        "unit": "melodiajest-restore-check.service",
+        "requestedAt": "2026-12-12T19:23:20.720232+00:00",
+        "result": {
+          "Result": "success",
+          "ExecMainStartTimestamp": "Sat 2026-12-12 19:22:23 UTC",
+          "ExecMainExitTimestamp": "Sat 2026-12-12 19:22:46 UTC",
+          "ExecMainStatus": "0",
+          "ActiveState": "inactive",
+          "InvocationID": "fc5ce06bc2354331910d8b76ec8f0ac4"
+        },
+        "returnCode": 0
+      },
+      {
+        "unit": "melodiajest-backup-health.service",
+        "requestedAt": "2026-12-12T19:23:21.294006+00:00",
+        "result": {
+          "Result": "success",
+          "ExecMainStartTimestamp": "Sat 2026-12-12 19:23:20 UTC",
+          "ExecMainExitTimestamp": "Sat 2026-12-12 19:23:20 UTC",
+          "ExecMainStatus": "0",
+          "ActiveState": "inactive",
+          "InvocationID": "8c1dc56581a54816ab12b591d8bfbe2f"
+        },
+        "returnCode": 0
+      }
+    ]
+  },
+  "storage": {
+    "staging": {
+      "status": "staging-removed",
+      "availableBeforeBytes": 12942655488,
+      "availableAfterBytes": 13284847616,
+      "logicalStageBytes": 834683329,
+      "removed": {
+        "release-307-fb09aa54c7b9": 355303207,
+        "release-307-f3b739f235e5": 123998290,
+        "release-307-df21b2371fb2": 355381832
+      },
+      "durableReceipts": "/opt/melodiajest/ops/publication-verified/23.5.307-fb09aa54c7b9",
+      "webReleases": [
+        "23.5.271-ab25086d446f",
+        "23.5.305-69edee5f5e26",
+        "23.5.306-4e47c2d2f3e2",
+        "23.5.307-995b2ffbb0b6",
+        "23.5.307-f37f2a5001be"
+      ],
+      "apiReleases": [
+        "23.5.271-1f071c20c3d1dff5",
+        "23.5.305-cf43d2c9249e7241",
+        "23.5.306-237b32ee43c01abd",
+        "23.5.307-df21b2371fb278d1",
+        "23.5.307-fb09aa54c7b9f58a"
+      ],
+      "remainingOlderStages": [
+        "release-220-b6930d73978b",
+        "release-266-46d5739151e4",
+        "release-268-971ffbb70827"
+      ],
+      "artifactCount": 11,
+      "retainedArchive": "/opt/melodiajest/ops/artifacts/fb09aa54c7b9f58afe99965152b8759cf9882f48fc6f5629b2424d26b9753cb7.tar.gz",
+      "previousArchive": "/opt/melodiajest/ops/artifacts/237b32ee43c01abd7e61a151d7aaeac0ddc1c9d9759e3350b861c831b7c9d341.tar.gz",
+      "currentPointers": {
+        "current": "releases/23.5.307-f37f2a5001be",
+        "previous": "releases/23.5.306-4e47c2d2f3e2",
+        "account-service/current": "releases/23.5.307-fb09aa54c7b9f58a",
+        "account-service/previous": "releases/23.5.306-237b32ee43c01abd"
+      }
+    },
+    "desktopBuild": {
+      "AvailableBeforeBytes": 298529869824,
+      "AvailableAfterBytes": 299040968704,
+      "Removed": [
+        {
+          "Name": "coral-web-307-review",
+          "LogicalBytes": 4905232
+        },
+        {
+          "Name": "coral-web-307-final",
+          "LogicalBytes": 4910955
+        },
+        {
+          "Name": "website-release-23.5.307",
+          "LogicalBytes": 489497931
+        }
+      ]
+    },
+    "retirements": [
+      {
+        "AvailableBeforeBytes": 13213356032,
+        "AvailableAfterBytes": 13313028096,
+        "Path": "D:\\MelodiaJest-private\\host-maintenance\\checkpoints\\website-23.5.307\\retire-superseded",
+        "verifiedReadback": true,
+        "linuxRestoreEntries": 269,
+        "archiveBytes": 23713208,
+        "archiveSha256": "09b4b30aff029b446c75d1be075ebe513a2aa4ad4e42dfa634bdb4b1b940123b",
+        "retiredPaths": [
+          "releases/23.5.307-995b2ffbb0b6",
+          "account-service/releases/23.5.307-df21b2371fb278d1",
+          "ops/tooling/updater-df21b2371fb278d1",
+          "ops/tooling/backup-df21b2371fb278d1",
+          "ops/tooling/account-df21b2371fb278d1",
+          "ops/tooling/s3-df21b2371fb278d1",
+          "ops/artifacts/df21b2371fb278d179ea09d932257fbe5fa51845c1c5d149bb1e79e2b377c587.tar.gz",
+          "releases/23.5.305-69edee5f5e26",
+          "account-service/releases/23.5.305-cf43d2c9249e7241"
+        ]
+      },
+      {
+        "AvailableBeforeBytes": 13313007616,
+        "AvailableAfterBytes": 13319012352,
+        "Path": "D:\\MelodiaJest-private\\host-maintenance\\checkpoints\\website-23.5.307\\retire-23.5.271",
+        "verifiedReadback": true,
+        "linuxRestoreEntries": 76,
+        "archiveBytes": 950385,
+        "archiveSha256": "c2996e5d32a708649b512942d58909146240d10cc3527299c94783571cd8a186",
+        "reusedPrivateCopy": true,
+        "retiredPaths": [
+          "releases/23.5.271-ab25086d446f",
+          "account-service/releases/23.5.271-1f071c20c3d1dff5"
+        ]
+      }
+    ],
+    "serverCurrent": {
+      "pointers": {
+        "current": "releases/23.5.307-f37f2a5001be",
+        "previous": "releases/23.5.306-4e47c2d2f3e2",
+        "account-service/current": "releases/23.5.307-fb09aa54c7b9f58a",
+        "account-service/previous": "releases/23.5.306-237b32ee43c01abd"
+      },
+      "webReleases": [
+        "23.5.306-4e47c2d2f3e2",
+        "23.5.307-f37f2a5001be"
+      ],
+      "apiReleases": [
+        "23.5.306-237b32ee43c01abd",
+        "23.5.307-fb09aa54c7b9f58a"
+      ],
+      "toolkit": {
+        "account": "/opt/melodiajest/ops/tooling/account-fb09aa54c7b9f58a",
+        "backup": "/opt/melodiajest/ops/tooling/backup-fb09aa54c7b9f58a",
+        "s3": "/opt/melodiajest/ops/tooling/s3-fb09aa54c7b9f58a",
+        "updater": "/opt/melodiajest/ops/tooling/updater-fb09aa54c7b9f58a"
+      },
+      "actualStartupInputs": {
+        "melodiajest-account.service": [
+          "/opt/melodiajest/account-service/current/service/server.cjs",
+          "/opt/melodiajest/account-service/current/service/socket-clean.cjs",
+          "/opt/melodiajest/runtime/node-v24.22.2-48cc0e21e048/node"
+        ],
+        "melodiajest-postgres.service": [
+          "/opt/melodiajest/ops/tooling/account-64ff96b88f808d9e/service/postgres.py"
+        ],
+        "melodiajest-account-backup.service": [
+          "/opt/melodiajest/ops/tooling/account-fb09aa54c7b9f58a/service/account_backup.py"
+        ]
+      },
+      "remainingStages": [
+        "release-220-b6930d73978b",
+        "release-266-46d5739151e4",
+        "release-268-971ffbb70827"
+      ],
+      "artifactCount": 10,
+      "availableBytes": 13318684672,
+      "storageHealthSuccess": true,
+      "postgresStartupImportVerified": true,
+      "postgresRuntimeImagePinned": true
+    },
+    "desktopTestCleanup": {
+      "AvailableBeforeBytes": 299039404032,
+      "AvailableAfterBytes": 299071143936,
+      "LogicalRemovedBytes": 31711358,
+      "Removed": true
+    }
+  },
+  "releaseAttempts": [
+    {
+      "archiveSha256": "f3b739f235e50e9e0ce3bdb4a2ef32f3fad67aef77a08579a62659f770cc7f82",
+      "phase": "preflight-stopped",
+      "reason": "Production configuration and PostgreSQL schema had a different line-ending layout in the pinned Git export."
+    },
+    {
+      "archiveSha256": "df21b2371fb278d179ea09d932257fbe5fa51845c1c5d149bb1e79e2b377c587",
+      "phase": "rolled-back",
+      "reason": "Before the backend switch, the candidate web files and the live account API had differing shared musical contract bytes."
+    }
+  ],
+  "sso": {
+    "enabled": false,
+    "pending": "Activate the separate melodiajest client in a compatible libreta release and verify cross-site login."
+  }
+}
