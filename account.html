@@ -63,6 +63,10 @@
             <small id="password-help" hidden>От 15 символов. Подойдёт длинная фраза.</small>
           </div>
           <p class="auth-hint" id="registration-note" hidden>После регистрации сохрани резервный код для восстановления доступа.</p>
+          <div class="auth-captcha" id="auth-captcha" tabindex="-1" role="group" aria-label="Проверка безопасности" hidden>
+            <p class="auth-hint" id="auth-captcha-status" role="status">Загружаем проверку…</p>
+            <div id="auth-captcha-widget"></div>
+          </div>
           <button class="primary auth-submit" id="auth-submit" type="submit">Войти по логину</button>
         </form>
         <nav class="auth-links" aria-label="Управление входом">

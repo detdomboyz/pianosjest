@@ -20,7 +20,8 @@ import release_artifact as artifact
 V1_FILES=frozenset({'service/server.cjs','service/security.cjs','service/store.cjs','service/validation.cjs','service/backup.cjs','service/package.json','service/runtime.json','service/socket-clean.cjs',
                  'catalog-transfer.js','catalog-personalization.js','music-document.js','piano-catalog-adapter.js','practice-assessment.js'})
 FILES=frozenset(json.loads((ROOT/'service/implementation-files.json').read_text(encoding='utf-8')))
-PROFILES={1:(V1_FILES,),2:(FILES-{'service/libreta-sso.cts'},FILES)}
+BEFORE_CAPTCHA=frozenset(name for name in FILES if name!='service/captcha.cjs' and not name.startswith('service/vendor/altcha-lib/'))
+PROFILES={1:(V1_FILES,),2:(BEFORE_CAPTCHA-{'service/libreta-sso.cts'},BEFORE_CAPTCHA,FILES)}
 require=artifact.require
 
 

@@ -24,6 +24,17 @@ async function rate(bucket, limit, period, now) {
         (await statement('DELETE FROM rate_limits WHERE bucket IN (SELECT bucket FROM rate_limits WHERE started_at<? ORDER BY bucket LIMIT 100)').run(now - 2 * 86400000));
     }, "rate:" + bucket));
 }
+async function claimCaptcha(digest, expiresAt, now) {
+    return atomic(async () => {
+        // CAPTCHA receipts use a separate namespace and expire at the signed deadline.
+        await statement(`DELETE FROM rate_limits WHERE bucket IN (
+            SELECT bucket FROM rate_limits WHERE bucket LIKE 'captcha:%' AND started_at<=? ORDER BY started_at LIMIT 100
+        )`).run(now);
+        const result = await statement('INSERT INTO rate_limits VALUES(?,?,1) ON CONFLICT(bucket) DO NOTHING')
+            .run('captcha:' + digest, expiresAt);
+        return result.changes === 1;
+    }, 'captcha-receipts');
+}
 function user(row) { return row ? { id: row.id, username: row.username, displayName: row.display_name, createdAt: row.created_at } : null; }
 async function getUser(id) { return user((await statement('SELECT * FROM users WHERE id=?').get(id))); }
 async function quota(owner, extraBytes = 0) {
@@ -216,6 +227,6 @@ async function createFeedback(owner, title, body, target, now, operation) {
 }
 async function feedbackList(owner) { return (await statement('SELECT id,title,body,target,status,created_at AS createdAt FROM feedback WHERE owner_id=? ORDER BY created_at DESC,id LIMIT 100').all(owner)); }
 
-return {db:adapter.native,filename:adapter.filename,_database:adapter,statement,atomic,rate,getUser,credentials,accountMethods,register,session,newSession,revokeSession,completeLibreta,resetPassword,getObject,putObject,melody,listMelodies,createMelody,updateMelody,publish,unpublish,publicMelody,publicList,createFeedback,feedbackList,health:async()=>{await statement('SELECT 1').get();return {engine:adapter.kind,databaseSchemaVersion:2};},close:()=>adapter.close(),backup:target=>adapter.legacy?.backup(target)};
+return {db:adapter.native,filename:adapter.filename,_database:adapter,statement,atomic,rate,claimCaptcha,getUser,credentials,accountMethods,register,session,newSession,revokeSession,completeLibreta,resetPassword,getObject,putObject,melody,listMelodies,createMelody,updateMelody,publish,unpublish,publicMelody,publicList,createFeedback,feedbackList,health:async()=>{await statement('SELECT 1').get();return {engine:adapter.kind,databaseSchemaVersion:2};},close:()=>adapter.close(),backup:target=>adapter.legacy?.backup(target)};
 }
 module.exports={openRepository};

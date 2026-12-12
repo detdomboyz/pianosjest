@@ -9,6 +9,7 @@ const {PostgresDatabase}=require('./database.cjs');
 const S = require('./security.cjs');
 const V = require('./validation.cjs');
 const {createGame}=require('./game.cjs');
+const {createCaptcha, PURPOSES}=require('./captcha.cjs');
 const API = '/api/service/v1';
 const ID = '[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}';
 const CONTRACT_FILES = Object.freeze(['catalog-transfer.js', 'catalog-personalization.js', 'music-document.js', 'piano-catalog-adapter.js', 'practice-assessment.js']);
@@ -42,15 +43,16 @@ function config(input) {
 async function createService(input) {
     const options = config(input);
     const store = await openRepository({ filename: path.join(options.dataDir, 'accounts.sqlite'), database: input.database });
-    let secret, libreta;
+    const now = options.now || Date.now;
+    let secret, libreta, captcha;
     try {
         secret = secretAt(options.dataDir);
         libreta = options.libreta ? require('./libreta-sso.cts').configure(options.libreta, options.origin, options.development, secret) : null;
+        captcha = options.captchaEnabled === true ? createCaptcha({secret, now, claim: store.claimCaptcha}) : null;
     } catch (error) { await store.close(); throw error; }
     const contracts = Object.fromEntries(CONTRACT_FILES.map(name => [name, S.sha(fs.readFileSync(path.join(__dirname, '..', name)))]));
     const implementation = Object.fromEntries(IMPLEMENTATION_FILES.map(name => { const bytes = fs.readFileSync(path.join(__dirname, '..', name)); return [name, { bytes: bytes.length, sha256: S.sha(bytes) }]; }));
     const implementationSha256 = S.sha(JSON.stringify(implementation));
-    const now = options.now || Date.now;
     const game=createGame(store,input.courseRegistry);
     const cookieName = options.development ? 'melodiajest-dev-session' : '__Host-melodiajest-session';
     const dummyHash = await S.hashPassword(crypto.randomBytes(24).toString('base64url'));
@@ -140,6 +142,7 @@ async function createService(input) {
     function sessionResult(user, raw, methods = {}) {
         return { serviceVersion: 1, user, csrfToken: S.csrf(secret, raw), passwordEnabled: methods.password === true,
             registration: { kind: 'username-password', recovery: 'one-time-code' },
+            captcha: { enabled: Boolean(captcha) },
             sso: { enabled: Boolean(libreta), linked: methods.libreta === true, linking: 'explicit-authenticated-link' },
             personalProgress: 'database-and-versioned-browser-history' };
     }
@@ -230,7 +233,7 @@ async function createService(input) {
         const route = url.pathname.slice(API.length);
         if (req.method === 'GET' && route === '/health') {
             const databaseHealth = await (await store.health());
-            return send(res, 200, { ...databaseHealth, status: 'ok', serviceVersion: 1, schemaVersion: 1, contracts, implementationSha256, registrationEnabled: options.registrationEnabled !== false, maintenanceReadOnly:options.maintenanceReadOnly===true,courseSha256:game.course.contentSha256 });
+            return send(res, 200, { ...databaseHealth, status: 'ok', serviceVersion: 1, schemaVersion: 1, contracts, implementationSha256, registrationEnabled: options.registrationEnabled !== false, captchaEnabled: Boolean(captcha), maintenanceReadOnly:options.maintenanceReadOnly===true,courseSha256:game.course.contentSha256 });
         }
         if (req.method !== 'GET') requireWritable();
         if (req.method === 'GET' && route === '/session') {
@@ -243,6 +246,21 @@ async function createService(input) {
             const raw = S.token();
             (await store.newSession(raw, null, now()));
             return send(res, 200, sessionResult(null, raw), { 'Set-Cookie': cookie(raw) });
+        }
+        if (req.method === 'GET' && route === '/auth/challenge') {
+            S.check(captcha, 404, 'NOT_FOUND', 'Проверка безопасности не подключена.');
+            const purpose = url.searchParams.get('purpose');
+            S.check(url.searchParams.getAll('purpose').length === 1 && PURPOSES.includes(purpose), 400, 'CAPTCHA_PURPOSE', 'Выбери способ входа заново.');
+            S.check(purpose !== 'register' || options.registrationEnabled !== false, 503, 'REGISTRATION_NOT_OPEN', 'Регистрация ещё готовится. Повтори позже.');
+            S.check(!req.headers['sec-fetch-site'] || ['same-origin', 'none'].includes(req.headers['sec-fetch-site']),
+                403, 'ORIGIN', 'Межсайтовый запрос отклонён.');
+            const auth = await authenticate(req);
+            S.check(auth.session, 401, 'SESSION_REQUIRED', 'Обнови страницу, чтобы восстановить сеанс.');
+            requireWritable();
+            await rate(req, 'captcha-ip', 30, 600);
+            await rate(req, 'captcha-session', 20, 600, auth.raw);
+            await rate(req, 'captcha-global', 300, 60, 'all');
+            return send(res, 200, await captcha.issue(purpose, auth.raw));
         }
         if(req.method==='GET'&&route==='/course')return sendCourse(req,res,await game.publicCourse());
         if(req.method==='GET'&&route==='/comments'){
@@ -276,10 +294,12 @@ async function createService(input) {
             (await rate(req, 'auth-ip', 30, 900));
             const input = await body(req);
             const name = S.username(input.username);
+            const purpose = route.slice('/auth/'.length);
+            if (purpose === 'register') S.check(options.registrationEnabled !== false, 503, 'REGISTRATION_NOT_OPEN', 'Регистрация ещё готовится. Повтори позже.');
+            if (captcha) await captcha.consume(input.captcha, purpose, auth.raw);
             (await rate(req, 'auth-account', 12, 900, name));
             if (route === '/auth/register') {
-                S.check(options.registrationEnabled !== false, 503, 'REGISTRATION_NOT_OPEN', 'Регистрация ещё готовится. Повтори позже.');
-                S.exactFields(input, ['username', 'password', 'displayName']);
+                S.exactFields(input, ['username', 'password', 'displayName', 'captcha']);
                 (await rate(req, 'register', 5, 86400));
                 const pass = S.password(input.password), display = S.displayName(input.displayName);
                 const hash = await expensive(() => S.hashPassword(pass));
@@ -288,13 +308,13 @@ async function createService(input) {
                 return (await rotate(req, res, user, auth.raw, { recoveryCode }));
             }
             if (route === '/auth/login') {
-                S.exactFields(input, ['username', 'password']);
+                S.exactFields(input, ['username', 'password', 'captcha']);
                 const record = (await store.credentials(name));
                 const valid = await expensive(() => S.verifyPassword(input.password, record?.password_hash || dummyHash));
                 S.check(valid && record, 401, 'LOGIN_FAILED', 'Не удалось войти. Проверь логин и пароль.');
                 return (await rotate(req, res, (await store.getUser(record.user_id)), auth.raw, {},record.password_hash));
             }
-            S.exactFields(input, ['username', 'recoveryCode', 'password']);
+            S.exactFields(input, ['username', 'recoveryCode', 'password', 'captcha']);
             const record = (await store.credentials(name));
             const valid = typeof input.recoveryCode === 'string' && /^[A-Za-z0-9_-]{43}$/.test(input.recoveryCode) && S.constantEqual(S.sha(input.recoveryCode), record?.recovery_hash || S.sha('missing-recovery'));
             S.check(valid && record, 401, 'RECOVERY_FAILED', 'Логин или резервный код не подошёл.');
@@ -412,6 +432,7 @@ if (require.main === module) {
         throw Error('Explicit data directory and canonical origin are required');
     const database=process.env.MELODIA_POSTGRES_CONFIG?new PostgresDatabase(require('./db-config.cjs').loadPostgresConfig(process.env.MELODIA_POSTGRES_CONFIG)):undefined;
     createService({ development, database, dataDir: process.env.MELODIA_SERVICE_DATA_DIR, origin: process.env.MELODIA_SERVICE_ORIGIN,
+        captchaEnabled: process.env.MELODIA_CAPTCHA_ENABLED === '1',
         libreta: process.env.MELODIA_LIBRETA_SSO_CLIENT_SECRET ? {clientSecret: process.env.MELODIA_LIBRETA_SSO_CLIENT_SECRET,
             issuer: process.env.MELODIA_LIBRETA_ORIGIN, socket:process.env.MELODIA_LIBRETA_SOCKET} : undefined,
         maintenanceReadOnly:process.env.MELODIA_MAINTENANCE_READ_ONLY==='1',

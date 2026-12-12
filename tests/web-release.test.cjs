@@ -50,6 +50,12 @@ test('static preview rejects API mutations, native launch, source files and enco
   const image=await fetch(base+'/login-piano.webp');
   assert.equal(image.headers.get('content-type'),'image/webp');
   assert.equal(Buffer.from(await image.arrayBuffer()).subarray(8,12).toString(),'WEBP');
+  for(const name of ['altcha-3.2.2.min.js','altcha-ru-3.2.2.js']){
+    const response=await fetch(base+'/'+name);
+    assert.equal(response.status,200);
+    assert.equal(response.headers.get('content-type'),'text/javascript; charset=utf-8');
+  }
+  assert.equal((await fetch(base+'/service/vendor/altcha-lib/pow.js')).status,404);
   for(const url of ['/api/content','/api/midi-keyboard/launch','/api/midi-bridge/events','/server.cjs','/trainer-content.json','/%2e%2e%2fserver.cjs'])assert.equal((await fetch(base+url)).status,404,url);
   for(const url of ['/api/content','/api/midi-keyboard/launch','/'])assert.equal((await fetch(base+url,{method:'POST',body:'{}'})).status,405,url);
 });

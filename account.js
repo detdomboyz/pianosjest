@@ -7,6 +7,7 @@
     register:{title:'Создать аккаунт',lead:'Сохраняй прогресс и собирай свою библиотеку мелодий.',action:'Зарегистрироваться по логину'},
     recover:{title:'Восстановить доступ',lead:'Введи логин и резервный код, чтобы задать новый пароль.',action:'Сохранить новый пароль'}
   };
+  let captchaBundle, captchaWidget, captchaProof='', captchaMode='', captchaRevision=0;
   const client=window.MelodiaService.create({fetch:window.fetch.bind(window),storage:window.localStorage,locks:navigator.locks,channelFactory:typeof BroadcastChannel==='function'?()=>new BroadcastChannel('melodiajest-auth-v1'):null,
     onStatus:s=>{if(s.notice)message(s.notice);$('pending-export').hidden=!s.pending||s.locked;},onAccountChange:()=>{
       $('private-workspace').hidden=true;$('recovery-result').hidden=true;$('recovery-code').value='';
@@ -35,6 +36,36 @@
     $('libreta-link-hint').hidden=!visible||authKind!=='login';
     $('auth').dataset.providers=visible?'available':'hidden';
   }
+  function resetCaptcha(){
+    captchaRevision++;captchaMode='';captchaProof='';captchaWidget=null;
+    $('auth-captcha-widget').replaceChildren();$('auth-captcha').hidden=true;
+  }
+  function loadCaptcha(){
+    const state=client.status();
+    if(!state.captchaEnabled||$('auth').hidden||captchaMode===authKind)return;
+    captchaMode=authKind;
+    const revision=++captchaRevision;
+    $('auth-captcha').hidden=false;
+    const status=$('auth-captcha-status');
+    status.hidden=false;status.textContent='Загружаем проверку…';
+    captchaBundle??=import('./altcha-3.2.2.min.js').then(()=>import('./altcha-ru-3.2.2.js'));
+    void captchaBundle.then(()=>{
+      if(revision!==captchaRevision)return;
+      const widget=document.createElement('altcha-widget');
+      captchaWidget=widget;
+      widget.setAttribute('configuration',JSON.stringify({challenge:'/api/service/v1/auth/challenge?purpose='+captchaMode,
+        language:'ru',name:'captcha',credentials:'same-origin',hideLogo:true,hideFooter:true,
+        humanInteractionSignature:false,disableAutoFocus:true,workers:2}));
+      widget.setAttribute('theme','dark');
+      widget.addEventListener('statechange',event=>{
+        if(captchaWidget!==widget)return;
+        captchaProof=event.detail?.state==='verified'&&typeof event.detail.payload==='string'?event.detail.payload:'';
+      });
+      $('auth-captcha-widget').replaceChildren(widget);status.hidden=true;
+    }).catch(()=>{
+      if(revision===captchaRevision)status.textContent='Проверка не загрузилась. Обнови страницу.';
+    });
+  }
   function setAuth(kind,{navigate=false}={}){
     authKind=kind;
     const {title,lead,action}=authViews[kind],login=kind==='login',register=kind==='register',recover=kind==='recover';
@@ -55,7 +86,8 @@
       history.replaceState(null,'',url.pathname+url.search+url.hash);
       $('auth-title').focus();
     }
-    setPasswordVisible(false);providerVisibility(client.status());
+    setPasswordVisible(false);providerVisibility(client.status());resetCaptcha();
+    if(!login)loadCaptcha();
   }
   function clearPrivateView(){items.clear();$('melody-list').replaceChildren();$('feedback-list').replaceChildren();$('feedback-form').reset();$('password-form').reset();$('preferences-form').reset();clearEditor();$('composer').hidden=true;preferenceBase=null;}
   async function workspace(){const state=client.status(),signedIn=Boolean(state.user)&&!state.locked;
@@ -64,6 +96,7 @@
     $('identity').textContent=signedIn?'Вход: '+state.user.displayName:'';
     if(signedIn)document.title='Моя музыка — melodiajest';
     providerVisibility(state);
+    if(signedIn)resetCaptcha();else if(authKind!=='login')loadCaptcha();
     $('libreta-link').hidden=!state.sso.enabled||state.sso.linked||state.locked;
     $('libreta-linked').hidden=!state.sso.linked;
     $('password-form').hidden=!state.passwordEnabled;
@@ -107,6 +140,7 @@
   }
   for(const kind of ['login','register','recover'])$('show-'+kind).addEventListener('click',()=>setAuth(kind,{navigate:true}));
   $('toggle-password').addEventListener('click',()=>setPasswordVisible($('password').type==='password'));
+  $('auth-form').addEventListener('focusin',()=>loadCaptcha());
   const providerButtons=[...document.querySelectorAll('[data-libreta-mode]')];
   const providerLabels=providerButtons.map(button=>button.querySelector('[data-label]').textContent);
   function resetProviderButtons(){
@@ -123,9 +157,19 @@
     }catch(error){resetProviderButtons();errorMessage(error);}
   });
   $('auth-form').addEventListener('submit',event=>{event.preventDefault();void busy(event.currentTarget,async()=>{
-    const data={username:$('username').value,password:$('password').value};if(authKind==='register')data.displayName=$('display-name').value;if(authKind==='recover')data.recoveryCode=$('recovery-input').value;
-    const result=await client.auth(authKind,data);$('password').value='';$('recovery-input').value='';setPasswordVisible(false);
-    showRecovery(result.recoveryCode);await workspace();message(authKind==='register'?'Аккаунт создан. Сохрани резервный код.':'Вход выполнен.');
+    const kind=authKind;
+    const data={username:$('username').value,password:$('password').value};
+    if(kind==='register')data.displayName=$('display-name').value;
+    if(kind==='recover')data.recoveryCode=$('recovery-input').value;
+    if(client.status().captchaEnabled){
+      if(!captchaProof){loadCaptcha();message('Пройди проверку безопасности.');$('auth-captcha').focus();return;}
+      data.captcha=captchaProof;
+    }
+    let result;
+    try {result=await client.auth(kind,data);}
+    catch(error){resetCaptcha();loadCaptcha();throw error;}
+    $('password').value='';$('recovery-input').value='';setPasswordVisible(false);
+    showRecovery(result.recoveryCode);await workspace();message(kind==='register'?'Аккаунт создан. Сохрани резервный код.':'Вход выполнен.');
   });});
   $('logout').addEventListener('click',()=>void busy($('auth-form'),async()=>{
     if(dirty)throw Error('Сначала сохрани или скачай черновик мелодии.');await client.logout();recoveryCode='';$('recovery-result').hidden=true;$('recovery-code').value='';clearEditor();$('composer').hidden=true;await workspace();setAuth('login',{navigate:true});message('Вы вышли из аккаунта.');

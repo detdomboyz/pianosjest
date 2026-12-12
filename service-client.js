@@ -2,11 +2,11 @@
   'use strict';
   const API='/api/service/v1', UI_KEY='piano-blind-trainer-ui-v20',GUEST_MATERIAL_KEY='melodiajest-guest-material-view-v1';
   function create({fetch:request,storage,onStatus=()=>{},onAccountChange=()=>{},timeoutMs=15000,channelFactory=null,locks=null}){
-    let user=null,csrf='',initialized=false,locked=false,notice='',jobs=0,sso={enabled:false,linked:false},passwordEnabled=false;
+    let user=null,csrf='',initialized=false,locked=false,notice='',jobs=0,sso={enabled:false,linked:false},passwordEnabled=false,captchaEnabled=false;
     const memory=new Map(),objects=new Map(),queues=new Map(),pending=new Map();
     const channel=channelFactory?channelFactory():null;
     if(channel)channel.onmessage=()=>{void checkSession();};
-    const status=()=>({user,initialized,locked,notice,pending:pending.size>0,saving:jobs>0,sso,passwordEnabled});
+    const status=()=>({user,initialized,locked,notice,pending:pending.size>0,saving:jobs>0,sso,passwordEnabled,captchaEnabled});
     const notify=()=>onStatus(status());
     const sessionLock=fn=>locks&&typeof locks.request==='function'?locks.request('melodiajest:account-session-v1',{mode:'exclusive'},fn):fn();
     function fail(code,message){const error=new Error(message);error.code=code;return error;}
@@ -33,7 +33,8 @@
     }
     function adopt(result){
       user=result.user||null;csrf=result.csrfToken||'';sso={enabled:result.sso?.enabled===true,linked:result.sso?.linked===true};
-      passwordEnabled=result.passwordEnabled??Boolean(user);initialized=true;locked=false;notice='';memory.clear();objects.clear();notify();return result;
+      passwordEnabled=result.passwordEnabled??Boolean(user);captchaEnabled=result.captcha?.enabled===true;
+      initialized=true;locked=false;notice='';memory.clear();objects.clear();notify();return result;
     }
     async function init(){
       if(initialized)return status();
