@@ -30,7 +30,7 @@
     .sidebar{padding:0;position:sticky;top:12px;height:calc(100vh - 24px);max-height:calc(100vh - 24px);overflow:hidden;display:flex;flex-direction:column;min-height:0}
     .sidebar-head{padding:14px 14px 10px;background:linear-gradient(180deg,rgba(8,18,35,.98),rgba(8,18,35,.92));border-bottom:1px solid rgba(180,205,235,.14);position:relative;z-index:5;flex:0 0 auto}
     .sidebar h2,.main h2{font-size:16px;margin:0 0 10px;letter-spacing:.02em}
-    .lesson-filter{display:flex;gap:8px;margin-bottom:10px}.lesson-filter input{width:100%;border:1px solid var(--line);background:rgba(8,16,32,.82);color:var(--text);border-radius:12px;padding:9px 10px}.sidebar-tools{display:flex;gap:7px;align-items:center;margin:0}.follow-toggle{width:100%;border:1px solid var(--line);background:rgba(8,16,32,.72);color:var(--muted);border-radius:12px;padding:8px 10px;display:flex;gap:7px;align-items:center;font-size:12px;line-height:1.25}.follow-toggle input{accent-color:#66d9ff}.follow-toggle b{color:var(--text)}
+    .lesson-filter{display:flex;gap:8px;margin-bottom:10px}.lesson-filter input{width:100%;border:1px solid var(--line);background:rgba(8,16,32,.82);color:var(--text);border-radius:12px;padding:9px 10px}
     .lessons{display:flex;flex-direction:column;gap:7px;overflow:auto;flex:1 1 auto;min-height:0;padding:10px 14px 14px;scrollbar-color:rgba(102,217,255,.55) rgba(255,255,255,.08)}.theme-title{margin:13px 2px 4px;font-weight:900;color:#d9ecff;font-size:13px;position:sticky;top:-10px;background:rgba(8,18,35,.97);padding:5px 0;z-index:2}
     .lesson-btn{width:100%;text-align:left;border:1px solid var(--line);background:rgba(15,32,60,.64);color:var(--text);border-radius:14px;padding:9px 10px;transition:.12s ease}
     .lesson-btn:hover{border-color:rgba(102,217,255,.5);transform:translateY(-1px)}
@@ -2172,7 +2172,7 @@ W - k 6 j s`);
   function stopSound(midi){ const s=activeSounds.get(midi); if(!s) return; try{ const now=audioCtx.currentTime; s.gain.gain.cancelScheduledValues(now); s.gain.gain.setValueAtTime(Math.max(0.0001,s.gain.gain.value), now); s.gain.gain.exponentialRampToValueAtTime(0.0001, now+0.18); s.osc.stop(now+0.2); s.osc2.stop(now+0.2); }catch(e){} activeSounds.delete(midi); }
   function lessonScrollEl(){ return document.querySelector('.lessons'); }
   function scoreScrollEl(){ return document.getElementById('score-canvas'); }
-  function saveSidebarScroll(){ const side=lessonScrollEl(); if(side) state.sidebarScroll=side.scrollTop; }
+  function saveSidebarScroll(){ const side=lessonScrollEl(); if(side&&side.clientHeight!==0) state.sidebarScroll=side.scrollTop; }
   function saveScoreScroll(){ const score=scoreScrollEl(); if(score){ state.scoreScroll=score.scrollTop; state.scoreScrollLeft=score.scrollLeft; } }
   function saveUiScroll(){ saveSidebarScroll(); saveScoreScroll(); }
   function syncSideCardHeight(){
@@ -2189,11 +2189,11 @@ W - k 6 j s`);
   function sidebarActiveHeader(active){
     return active?.closest?.('.theme-group')?.querySelector?.('.theme-row')||null;
   }
-  function restoreSidebarPosition(){
+  function restoreSidebarPosition(showCurrent=false){
     const side=lessonScrollEl();
-    if(!side) return;
+    if(!side||side.clientHeight===0) return;
     const active=side.querySelector('.lesson-btn.active');
-    const follow=!!(state.sidebarFollow && state.sidebarFollowPending && active);
+    const follow=!!(active&&(showCurrent||state.sidebarFollow&&state.sidebarFollowPending));
     const expectedLesson=state.lesson,expectedFilter=state.lessonFilter,expectedSection=state.contentSection;
     const expectedHeader=follow?sidebarActiveHeader(active):null;
     side.style.scrollBehavior='auto';
@@ -2213,7 +2213,7 @@ W - k 6 j s`);
       // Offscreen rows can acquire their new width-dependent height after the
       // first layout. Correct only this selection after a rendering opportunity.
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
-        if(serviceAccountInvalidated || state.attemptMode==='memory' || !state.sidebarFollow ||
+        if(serviceAccountInvalidated || state.attemptMode==='memory' || (!showCurrent&&!state.sidebarFollow) || side.clientHeight===0 ||
           state.lesson!==expectedLesson || state.lessonFilter!==expectedFilter || state.contentSection!==expectedSection ||
           side!==lessonScrollEl() || active!==side.querySelector('.lesson-btn.active') ||
           sidebarActiveHeader(active)!==expectedHeader)return;
@@ -3060,8 +3060,22 @@ W - k 6 j s`);
   function octaveChipsHtml(){ if(state.attemptMode==='memory')return ''; const [start,end]=visibleKeyboardRange(); const cs=[]; for(let m=start;m<=end;m++){ if(m%12===0) cs.push(noteName(m)); } return `<div class="octave-strip">${cs.map((c,i)=>`<span class="octave-chip">${c} начало октавы</span>`).join('')}</div>`; }
   function curriculumEntryFor(lesson){return window.MusicCurriculum.entry(window.MUSIC_CURRICULUM_PLAN,'piano',lesson.id);}
   function filteredCatalog(){
-    const q=state.lessonFilter.trim().toLowerCase(),visible=sectionLessons();
-    if(state.contentSection==='pieces')return window.MusicCatalog.works('piano',lessons,themes).map(w=>({theme:{id:w.sourceGroupId,name:w.title,synthetic:w.id!==w.sourceGroupId,order:themes.find(t=>t.id===w.sourceGroupId)?.order||1},lessons:w.lessons.filter(l=>!q||(w.title+' '+l.title+' '+l.description).toLowerCase().includes(q))})).filter(g=>g.lessons.length||(!q&&themes.find(t=>t.id===g.theme.id)?.contentKind==='piece'));
+    const q=state.lessonFilter.trim().toLowerCase();
+    if(state.contentSection==='pieces'){
+      const terms=q?q.split(/\s+/):[];
+      return window.MusicCatalog.works('piano',lessons,themes).map(work=>{
+        const theme=themes.find(item=>item.id===work.sourceGroupId);
+        const title=work.title.toLowerCase();
+        const titleMatches=terms.every(term=>title.includes(term));
+        const matching=work.lessons.filter(lesson=>{
+          const text=title+' '+(lesson.title+' '+lesson.description).toLowerCase();
+          return titleMatches||terms.every(term=>text.includes(term));
+        });
+        return {theme:{id:work.sourceGroupId,name:work.title,synthetic:work.id!==work.sourceGroupId,
+          order:theme?.order||1},lessons:matching,emptyWorkMatches:theme?.contentKind==='piece'&&titleMatches};
+      }).filter(group=>group.lessons.length||group.emptyWorkMatches);
+    }
+    const visible=sectionLessons();
     if(state.guidedPath){const byId=new Map(visible.map(l=>[l.id,l])),groups=new Map();for(const e of window.MUSIC_CURRICULUM_PLAN.piano){const lesson=byId.get(e.id);if(!lesson)continue;const stage=window.MusicCurriculum.stages[e.stage];if(!groups.has(e.stage))groups.set(e.stage,{theme:{id:'path-'+e.stage,name:e.stage==='p9'?'Прикладные учебные этюды':stage.title,order:groups.size+1},lessons:[]});if(!q||(lesson.title+' '+lesson.description+' '+stage.title).toLowerCase().includes(q))groups.get(e.stage).lessons.push(lesson);}const unknown=visible.filter(l=>!curriculumEntryFor(l));if(unknown.length)groups.set('custom',{theme:{id:'path-custom',name:'Пользовательская практика',order:10},lessons:unknown.filter(l=>!q||(l.title+' '+l.description).toLowerCase().includes(q))});return [...groups.values()].filter(g=>g.lessons.length);}
     return themes.map(theme=>{
       const allLessons=visible.filter(lesson=>lesson.themeId===theme.id);
@@ -3074,28 +3088,89 @@ W - k 6 j s`);
   }
   function catalogDragTipHtml(){
     const dragEnabled=state.contentSection==='learning'&&!state.guidedPath&&!state.lessonFilter.trim();
-    return (state.contentSection==='pieces'?'Здесь фрагменты и полные версии произведений. Учебный курс находится в разделе «Обучение».':state.guidedPath?'Учебный маршрут сохраняет порядок навыков. Для редактирования порядка выключи маршрут.':'<b>⠿ Перетаскивание:</b> темы двигаются целиком, уроки — внутри темы или в другую тему.'+(dragEnabled?'':' Очисти строку поиска, чтобы включить.'));
+    return state.guidedPath?'Учебный маршрут сохраняет порядок навыков. Для редактирования порядка выключи маршрут.':
+      '<b>⠿ Перетаскивание:</b> темы двигаются целиком, уроки — внутри темы или в другую тему.'+
+      (dragEnabled?'':' Очисти строку поиска, чтобы включить.');
   }
   function catalogResultsHtml(){
-    const groups=filteredCatalog();
-    const dragEnabled=state.contentSection==='learning'&&!state.guidedPath&&!state.lessonFilter.trim();
+    const groups=filteredCatalog(),pieces=state.contentSection==='pieces',editable=serviceCanCustomize();
+    const showDrag=editable&&!pieces&&!state.guidedPath;
+    const dragEnabled=showDrag&&!state.lessonFilter.trim();
     const dragTitle=dragEnabled?'Перетащить мышкой':'Очисти поиск, чтобы менять порядок';
     let html='';
     for(const group of groups){
-      html+=`<section class="theme-group" data-theme-group="${escapeHtml(group.theme.id)}"><div class="theme-row"><button class="drag-handle theme-drag" type="button" draggable="${dragEnabled}" data-drag-theme="${escapeHtml(group.theme.id)}" title="${dragTitle}" aria-label="Перетащить тему">⠿</button><div class="theme-title">${escapeHtml(state.guidedPath||state.contentSection==='pieces'?group.theme.name:themeLabel(group.theme))}</div><button ${group.theme.synthetic||state.guidedPath&&state.contentSection==='learning'?'hidden':''} class="theme-edit" type="button" data-edit-theme="${escapeHtml(group.theme.id)}" title="Редактировать тему">✎</button></div><div class="theme-lessons" data-theme-lessons="${escapeHtml(group.theme.id)}">`;
-      if(!group.lessons.length) html+='<div class="empty-theme">В этой теме пока нет уроков. Сюда можно перетащить урок или нажать «+ Новый урок».</div>';
+      const themeId=escapeHtml(group.theme.id);
+      const themeDrag=showDrag?`<button class="drag-handle theme-drag" type="button" draggable="${dragEnabled}" data-drag-theme="${themeId}" title="${dragTitle}" aria-label="Перетащить тему">⠿</button>`:'';
+      const themeEdit=editable&&!group.theme.synthetic&&(pieces||!state.guidedPath)
+        ?`<button class="theme-edit with-sticker" type="button" data-edit-theme="${themeId}" title="${pieces?'Редактировать произведение':'Редактировать тему'}" aria-label="${pieces?'Редактировать произведение':'Редактировать тему'}">${sticker('edit')}</button>`:'';
+      html+=`<section class="theme-group" data-theme-group="${themeId}">
+        <div class="theme-row">${themeDrag}<h3 class="theme-title">${escapeHtml(state.guidedPath||pieces?group.theme.name:themeLabel(group.theme))}</h3>${themeEdit}</div>
+        <div class="theme-lessons" data-theme-lessons="${themeId}">`;
+      if(!group.lessons.length){
+        html+=`<div class="empty-theme">${pieces?'В произведении пока нет фрагментов.':'В этой теме пока нет уроков.'}</div>`;
+      }
       for(const lesson of group.lessons){
-        html+=`<div class="lesson-row" data-lesson-row="${escapeHtml(lesson.id)}" data-lesson-theme="${escapeHtml(group.theme.id)}"><button class="drag-handle lesson-drag" type="button" draggable="${dragEnabled}" data-drag-lesson="${escapeHtml(lesson.id)}" title="${dragTitle}" aria-label="Перетащить урок">⠿</button><button class="lesson-btn ${lesson.id===state.lesson.id?'active':''}" data-lesson="${escapeHtml(lesson.id)}"><div class="lesson-title">${escapeHtml(lesson.title)}</div><div class="lesson-meta"><span>${openResponsePractice(lesson)?'Образец: ':''}${window.PianoLearningUI.actionCountText(lesson.steps.length)}</span><span>${openResponsePractice(lesson)?'без зачёта':lesson.timeLimit+' c'}</span>${!openResponsePractice(lesson)&&lessonRhythm(lesson)?'<span>♫ точный ритм</span>':''}${state.guidedPath&&state.contentSection==='learning'?'<span>'+(curriculumEntryFor(lesson)?.challenge?'начальный план':'практика · нужна методическая проверка')+'</span>':''}${lesson.exam?'<span>контрольный повтор</span>':''}</div></button><button class="lesson-edit" type="button" data-edit-lesson="${escapeHtml(lesson.id)}" title="Редактировать урок">✎</button></div>`;
+        const id=escapeHtml(lesson.id),active=lesson.id===state.lesson.id;
+        const openResponse=openResponsePractice(lesson);
+        const lessonDrag=showDrag?`<button class="drag-handle lesson-drag" type="button" draggable="${dragEnabled}" data-drag-lesson="${id}" title="${dragTitle}" aria-label="Перетащить урок">⠿</button>`:'';
+        const lessonEdit=editable?`<button class="lesson-edit with-sticker" type="button" data-edit-lesson="${id}" title="${pieces?'Редактировать фрагмент':'Редактировать урок'}" aria-label="${pieces?'Редактировать фрагмент':'Редактировать урок'}">${sticker('edit')}</button>`:'';
+        html+=`<div class="lesson-row" data-lesson-row="${id}" data-lesson-theme="${themeId}">
+          ${lessonDrag}<button class="lesson-btn ${active?'active':''}" type="button" ${active?'aria-current="true"':''} data-lesson="${id}">
+            <span class="lesson-title">${escapeHtml(lesson.title)}</span>
+            <span class="lesson-meta"><span>${openResponse?'Образец: ':''}${window.PianoLearningUI.actionCountText(lesson.steps.length)}</span>
+            <span>${openResponse?'без зачёта':lesson.timeLimit+' с'}</span>${!openResponse&&lessonRhythm(lesson)?'<span>♫ точный ритм</span>':''}
+            ${state.guidedPath&&!pieces?'<span>'+(curriculumEntryFor(lesson)?.challenge?'начальный план':'практика · нужна методическая проверка')+'</span>':''}
+            ${lesson.exam?'<span>контрольный повтор</span>':''}</span>
+          </button>${lessonEdit}
+        </div>`;
       }
       html+='</div></section>';
     }
-    if(!groups.length) html+='<div class="empty-theme">Ничего не найдено.</div>';
+    if(!groups.length)html+=`<div class="empty-theme" role="status">${state.lessonFilter.trim()?'Ничего не найдено. Проверь название или очисти поиск.':pieces?'В каталоге пока нет произведений.':'В каталоге пока нет уроков.'}</div>`;
     return html;
+  }
+  let catalogOptionsOpen=false;
+  function catalogOptionsHtml(pieces,editable){
+    const authorTools=editable?`
+      ${serviceClient?'<p class="catalog-help">Правки сохраняются в личном каталоге.</p>':''}
+      <div class="catalog-buttons">
+        <button id="add-theme" type="button" class="with-sticker">${sticker('add')}<span>${pieces?'Новое произведение':'Новая тема'}</span></button>
+        <button id="add-lesson" type="button" class="with-sticker">${sticker('add')}<span>${pieces?'Новый фрагмент':'Новый урок'}</span></button>
+        <button id="open-midi-converter" class="wide with-sticker" type="button">${sticker('upload')}<span>Импорт MIDI / аудио</span></button>
+      </div>
+      <details class="catalog-backup">
+        <summary>Перенос каталога</summary>
+        <p>JSON хранит ноты, порядок, аппликатуру и описания.</p>
+        <button type="button" id="export-catalog" class="with-sticker">${sticker('download')}Скачать JSON</button>
+        <label for="import-catalog">Открыть копию JSON<input id="import-catalog" type="file" accept=".json,application/json"></label>
+      </details>
+      ${pieces?'':'<div class="drag-tip">'+catalogDragTipHtml()+'</div>'}`:'';
+    return `<details class="catalog-options" ${catalogOptionsOpen?'open':''}>
+      <summary class="with-sticker">${sticker('settings')}Настройки каталога</summary>
+      <div class="catalog-options-body">
+        <label class="catalog-option"><input id="follow-lessons" type="checkbox" ${state.sidebarFollow?'checked':''}>Прокручивать к выбранному ${pieces?'фрагменту':'уроку'}</label>
+        ${pieces?'':`<label class="catalog-option"><input id="guided-path" type="checkbox" ${state.guidedPath?'checked':''}>Учебный маршрут по навыкам</label>`}
+        ${authorTools}
+      </div>
+    </details>`;
   }
   function sidebarHtml(){
     if(state.attemptMode==='memory')return '<aside class="sidebar panel memory-sidebar" aria-label="Попытка из памяти"><h2>Игра из памяти</h2><p>Названия уроков, ноты и пальцы скрыты. Сыграй подготовленную фразу. Для нового разбора вернись к практике — текущая попытка завершится.</p><button class="btn secondary" type="button" id="memory-practice">Вернуться к практике</button></aside>';
-    let html='<div class="sidebar panel"><div class="sidebar-head"><h2 class="with-sticker">'+sticker(state.contentSection==='pieces'?'library':'course')+(state.contentSection==='pieces'?'Произведения':'Уроки и темы')+'</h2><label '+(state.contentSection==='pieces'?'hidden':'')+'><input id="guided-path" type="checkbox" '+(state.guidedPath?'checked':'')+'> Учебный маршрут по навыкам</label><div class="catalog-buttons"><button id="add-theme" type="button" class="with-sticker">'+sticker('add')+(state.contentSection==='pieces'?'Новое произведение':'Новая тема')+'</button><button id="add-lesson" type="button" class="with-sticker">'+sticker('add')+(state.contentSection==='pieces'?'Новый фрагмент':'Новый урок')+'</button><button id="open-midi-converter" class="wide with-sticker" type="button">'+sticker('upload')+'Импорт MIDI / аудио</button></div><details class="catalog-backup"><summary>Перенос каталога</summary><p>JSON хранит ноты, порядок, аппликатуру и описания. Прогресс и настройки устройства в эту копию не входят.</p><button type="button" id="export-catalog" class="with-sticker">'+sticker('download')+'Скачать JSON</button><label for="import-catalog">Открыть копию JSON<input id="import-catalog" type="file" accept=".json,application/json"></label></details><div class="lesson-filter"><input id="lesson-search" aria-label="'+(state.contentSection==='pieces'?'Поиск произведения или фрагмента':'Поиск урока или темы')+'" placeholder="'+(state.contentSection==='pieces'?'Поиск произведения или фрагмента':'Поиск урока или темы')+'" value="'+escapeHtml(state.lessonFilter)+'"></div><div class="sidebar-tools"><label class="follow-toggle" title="Когда включено, выбранный/следующий урок автоматически держится примерно в середине списка"><input id="follow-lessons" type="checkbox" '+(state.sidebarFollow?'checked':'')+'> <span><b>Автослежение</b><br>держать выбранный '+(state.contentSection==='pieces'?'фрагмент':'урок')+' по центру</span></label></div><div class="drag-tip">'+catalogDragTipHtml()+'</div></div><div class="lessons">'+catalogResultsHtml()+'</div></div>';
-    return html;
+    const pieces=state.contentSection==='pieces';
+    const title=pieces?'Произведения':'Уроки и темы';
+    return `<aside class="sidebar panel catalog-sidebar" aria-labelledby="catalog-title">
+      <header class="sidebar-head">
+        <div class="catalog-heading">
+          <h2 class="with-sticker" id="catalog-title">${sticker(pieces?'library':'course')}${title}</h2>
+          ${state.sectionEmpty?'':`<button id="catalog-current" class="with-sticker" type="button" aria-controls="catalog-results" title="Показать выбранный ${pieces?'фрагмент':'урок'}">${sticker('history')}К текущему</button>`}
+        </div>
+        <div class="lesson-filter">
+          <input id="lesson-search" type="search" aria-label="${pieces?'Поиск произведения или фрагмента':'Поиск урока или темы'}" placeholder="${pieces?'Произведение или фрагмент':'Урок или тема'}" value="${escapeHtml(state.lessonFilter)}">
+        </div>
+      </header>
+      <div id="catalog-results" class="lessons" role="region" aria-label="${pieces?'Список произведений':'Список уроков'}" tabindex="0">${catalogResultsHtml()}</div>
+      ${catalogOptionsHtml(pieces,serviceCanCustomize())}
+    </aside>`;
   }
   function bindCatalogResults(){
     if(!serviceCanCustomize()){
@@ -3116,6 +3191,19 @@ W - k 6 j s`);
     const tip=document.querySelector('.drag-tip');if(tip)tip.innerHTML=catalogDragTipHtml();
     bindCatalogResults();
     side.scrollTop=state.sidebarScroll||0;
+  }
+  function showCurrentCatalogItem(){
+    const side=lessonScrollEl();
+    if(!side||serviceAccountInvalidated||state.attemptMode==='memory')return;
+    if(state.lessonFilter&&!side.querySelector('.lesson-btn.active')){
+      const search=document.getElementById('lesson-search');
+      if(search)search.value='';
+      state.lessonFilter='';
+      state.sidebarScroll=0;
+      renderCatalogResults();
+    }
+    restoreSidebarPosition(true);
+    side.querySelector('.lesson-btn.active')?.focus?.({preventScroll:true});
   }
   async function releaseTrainerMidiForPcKeyboard(){
     const inputs=state.midiAccess?Array.from(state.midiAccess.inputs.values()):state.selectedInput?[state.selectedInput]:[];
@@ -3206,6 +3294,10 @@ W - k 6 j s`);
   }
   function bindAfterRender(){
     gamePlayer?.mount();
+    const catalogOptions=document.querySelector('.catalog-options');
+    if(catalogOptions)catalogOptions.ontoggle=()=>{
+      if(document.querySelector('.catalog-options')===catalogOptions)catalogOptionsOpen=catalogOptions.open;
+    };
     for(const [id,mode]of [['keyboard-focus-view','focus'],['keyboard-full-view','full']]){
       const button=document.getElementById(id);
       if(button)button.onclick=()=>{
@@ -3243,7 +3335,12 @@ W - k 6 j s`);
     document.querySelectorAll('[data-practice-start]').forEach(b=>b.onclick=()=>setPracticeRange(Number(b.dataset.practiceStart)));
     const full=document.getElementById('practice-full');if(full)full.onclick=()=>setPracticeRange(0,true);
     document.querySelectorAll('[data-content-section]').forEach(button=>button.onclick=()=>setContentSection(button.dataset.contentSection));
-    const guided=document.getElementById('guided-path');if(guided)guided.onchange=e=>{state.guidedPath=e.target.checked;state.sidebarFollowPending=true;render();};
+    const guided=document.getElementById('guided-path');if(guided)guided.onchange=e=>{
+      state.guidedPath=e.target.checked;state.sidebarFollowPending=true;render();
+      const control=document.getElementById('guided-path'),options=control?.closest?.('.catalog-options');
+      if(options)options.open=true;
+      control?.focus?.({preventScroll:true});
+    };
     const attempt=document.getElementById('attempt-mode');if(attempt)attempt.onchange=e=>setAttemptMode(e.target.value);
     const memoryPractice=document.getElementById('memory-practice');if(memoryPractice)memoryPractice.onclick=()=>{setAttemptMode('practice');document.querySelector('.lesson-name')?.focus?.();};
     const memoryCheck=document.getElementById('start-memory-check');if(memoryCheck)memoryCheck.onclick=startMemoryCheck;
@@ -3257,13 +3354,19 @@ W - k 6 j s`);
     (document.getElementById('open-midi-converter')||{}).onclick=openMidiConverter;
     bindCatalogResults();
     document.querySelectorAll('[data-mode]').forEach(button=>button.onclick=()=>{state.mode=button.dataset.mode;render();});
-    const follow=document.getElementById('follow-lessons'); if(follow) follow.onchange=e=>{ saveSidebarScroll(); state.sidebarFollow=e.target.checked; state.sidebarFollowPending=state.sidebarFollow; render(); };
+    const follow=document.getElementById('follow-lessons'); if(follow) follow.onchange=e=>{
+      saveSidebarScroll();state.sidebarFollow=e.target.checked;state.sidebarFollowPending=state.sidebarFollow;
+      restoreSidebarPosition();
+    };
+    const catalogCurrent=document.getElementById('catalog-current');if(catalogCurrent)catalogCurrent.onclick=showCurrentCatalogItem;
     const scoreFollow=document.getElementById('follow-score'); if(scoreFollow) scoreFollow.onchange=e=>{ saveScoreScroll(); state.scoreFollow=e.target.checked; state.scoreFollowPending=state.scoreFollow; render(); };
     const rhythmCheck=document.getElementById('rhythm-check'); if(rhythmCheck) rhythmCheck.onchange=e=>{ state.rhythmCheck=e.target.checked; saveUiPreferences(); resetLessonState(true); state.message=state.rhythmCheck?'Проверка ритма включена. Урок начнётся заново: первая нота запускает отсчёт, ранние и поздние нажатия считаются отдельно.':'Проверка ритма выключена. Тренируем только правильные клавиши без штрафа за время.'; state.messageType=state.rhythmCheck?'warn':'good'; render(); };
     const search=document.getElementById('lesson-search'); if(search){ search.oninput=(e)=>{
       const previousFilter=state.lessonFilter;
       state.lessonFilter=e.target.value;
-      const side=lessonScrollEl();state.sidebarScroll=side?side.scrollTop:0;
+      const side=lessonScrollEl();
+      const changedPieceQuery=state.contentSection==='pieces'&&previousFilter.trim()!==state.lessonFilter.trim();
+      state.sidebarScroll=changedPieceQuery?0:side?.scrollTop||0;
       state.sidebarFollowPending=false;renderCatalogResults();
       // A cleared field restores offscreen rows. Share the bounded resize
       // ticket;later queries,sections or replacement nodes cancel its work.
@@ -3312,7 +3415,7 @@ W - k 6 j s`);
       setTimeout(()=>{ const first=form.querySelector('input:not([type="checkbox"]),textarea,select'); if(first) first.focus(); },0);
     }
 
-    const side=lessonScrollEl(); if(side){ side.onscroll=()=>{state.sidebarScroll=side.scrollTop;}; restoreSidebarPosition(); }
+    const side=lessonScrollEl(); if(side){ side.onscroll=()=>{if(side.clientHeight)state.sidebarScroll=side.scrollTop;}; restoreSidebarPosition(); }
     const score=scoreScrollEl(); if(score){ score.onscroll=()=>{state.scoreScroll=score.scrollTop;state.scoreScrollLeft=score.scrollLeft;}; restoreScorePosition(); }
     syncSideCardHeight();
     bindKeyMouseHandlers();
@@ -3322,7 +3425,7 @@ W - k 6 j s`);
     document.querySelectorAll('.key').forEach(k=>{ k.onmousedown=(e)=>{e.preventDefault(); const m=Number(k.dataset.midi); state.mouseMidi=m; handleNoteOn(m);}; k.onmouseup=()=>{ if(state.mouseMidi!==null){handleNoteOff(state.mouseMidi);state.mouseMidi=null;} }; k.onmouseleave=()=>{ if(state.mouseMidi===Number(k.dataset.midi)){handleNoteOff(state.mouseMidi);state.mouseMidi=null;} }; });
   }
   function isTypingTarget(target){ return target && ['INPUT','TEXTAREA','SELECT'].includes(target.tagName); }
-  function isUiControlTarget(target){return Boolean(target?.closest?.('button:not([data-midi]),a,summary,[role="button"],[contenteditable="true"]'));}
+  function isUiControlTarget(target){return Boolean(target?.closest?.('button:not([data-midi]),a,summary,.catalog-sidebar .lessons,[role="button"],[contenteditable="true"]'));}
   window.addEventListener('keydown', (e)=>{
     if(e.key==='Escape' && state.editor){ e.preventDefault(); closeEditor(); return; }
     if(state.editor || isTypingTarget(e.target) || e.repeat) return;
@@ -3382,7 +3485,7 @@ W - k 6 j s`);
     lessonNavigationReady=true;syncLessonNavigation('replace');
     const initialSidebarFilter=state.lessonFilter;
     if(serviceClient&&window.PBT_RUNTIME?.gameVersion===1&&window.PianoGamePlayer){
-      gamePlayer=window.PianoGamePlayer.create({client:serviceClient,
+      gamePlayer=window.PianoGamePlayer.create({client:serviceClient,onCatalogOpen:restoreSidebarPosition,
         readTrainer:()=>({lessonId:state.lesson.id,fingerprint:window.PracticeAssessment.pianoSignature(state.lesson),mode:state.attemptMode,completed:state.completed,midiConnected:Boolean(state.selectedInput),openResponse:openResponsePractice()}),
         prepareTrainer:attempt=>{clearCatalogNotes();state.preparationSelection=null;state.preparationAttempt=null;state.rangeFull=true;state.rangeLesson=state.lesson.id;state.rangeStart=0;setAttemptMode(attempt.mode);state.playbackBpm=attempt.bpm;state.message='Серверная попытка открыта. Сыграй фразу на MIDI-пианино.';render();},render});
       try{await gamePlayer.load();}catch(error){state.message='Маршрут временно недоступен: '+error.message;state.messageType='warn';}

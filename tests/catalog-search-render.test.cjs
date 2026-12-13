@@ -69,3 +69,45 @@ test('a stale search event after account invalidation cannot repopulate results'
   f.type('пауза');assert.equal(f.root.writes,before+1);assert.equal(f.side.writes,0);
   assert.match(f.root.innerHTML,/Аккаунт или сессия изменились/);assert.doesNotMatch(f.root.innerHTML,/data-lesson="/);
 });
+
+test('the public pieces panel keeps search and viewing available without rendering private edit actions',()=>{
+  const {app}=fixture({guest:true});
+  app.state.contentSection='pieces';
+  app.state.lesson=app.lessons.find(lesson=>lesson.id==='mel201');
+  const html=app.sidebarHtml();
+  assert.match(html,/id="lesson-search"[^>]+type="search"/);
+  assert.match(html,/id="catalog-current"[^>]*>[^\n]*К текущему/);
+  assert.match(html,/class="lessons"[^>]+tabindex="0"/);
+  assert.match(html,/aria-current="true"[^>]+data-lesson="mel201"/);
+  assert.match(html,/id="follow-lessons"/);
+  assert.doesNotMatch(html,/id="(?:add-theme|add-lesson|open-midi-converter|export-catalog|import-catalog)"|data-edit-(?:theme|lesson)=|data-drag-(?:theme|lesson)=/);
+});
+
+test('authors retain their catalogue actions without offering reordering for pieces',()=>{
+  const {app}=fixture();
+  app.state.contentSection='pieces';
+  const html=app.sidebarHtml();
+  for(const id of ['add-theme','add-lesson','open-midi-converter','export-catalog','import-catalog']){
+    assert.match(html,new RegExp('id="'+id+'"'));
+  }
+  assert.match(html,/data-edit-lesson="mel201"/);
+  assert.doesNotMatch(html,/data-drag-(?:theme|lesson)=/);
+  app.state.contentSection='learning';
+  app.state.guidedPath=false;
+  assert.match(app.sidebarHtml(),/draggable="true"/);
+});
+
+test('pieces can be found by artist and title without the catalogue punctuation',()=>{
+  const f=fixture({guest:true});f.app.state.contentSection='pieces';
+  f.type('eagles desperado');
+  assert.equal(f.app.filteredCatalog().length,1);
+  assert.match(f.side.innerHTML,/data-lesson="fav-desperado-part-01"/);
+});
+
+test('a newly named work can be found before it has a first fragment',()=>{
+  const f=fixture();f.app.state.contentSection='pieces';
+  f.app.themes.push({id:'empty-work',name:'Новая личная пьеса',order:120,contentKind:'piece'});
+  f.type('новая пьеса');
+  assert.match(f.side.innerHTML,/Новая личная пьеса/);
+  assert.match(f.side.innerHTML,/В произведении пока нет фрагментов/);
+});

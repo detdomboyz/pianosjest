@@ -24,6 +24,12 @@ test('late offscreen row growth is corrected after layout and the selected row r
 test('a row that stays visible receives no unnecessary second scroll write',()=>{
  const f=fixture();f.app.restoreSidebarPosition();const n=f.writes();f.flush();assert.equal(f.writes(),n);assert.equal(f.inside(),true);
 });
+test('a collapsed catalogue leaves the selected row to be followed on opening',()=>{
+ const f=fixture();f.side.clientHeight=0;f.app.restoreSidebarPosition();
+ assert.equal(f.writes(),0);assert.equal(f.app.state.sidebarFollowPending,true);
+ f.side.clientHeight=200;f.app.restoreSidebarPosition();f.flush();
+ assert.equal(f.inside(),true);assert.equal(f.app.state.sidebarFollowPending,false);
+});
 test('a stale follow callback cannot scroll a replaced sidebar',()=>{
  const f=fixture();f.app.restoreSidebarPosition();f.grow();const n=f.writes();f.replaceSide();f.flush();assert.equal(f.writes(),n);
 });

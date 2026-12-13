@@ -103,7 +103,17 @@ body[data-coral] {
 [data-portal-page="trainer"] :is(.topbar,.panel,.sidebar,.side-card,.stage,.autoplayer,.box) { background-color: var(--surface); border-color: var(--line); }
 [data-portal-page="trainer"] .layout > :is(.player-advanced,.portal-practice-notes,.portal-practice-stats) { grid-column: 1 / -1; min-width: 0; }
 [data-portal-page="trainer"] .layout > .portal-practice-notes { margin: 0; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; }
-[data-portal-page="trainer"] .sidebar { max-height: min(420px, 63dvh); }
+[data-portal-page="trainer"] .catalog-sidebar {
+  height: min(680px, calc(100dvh - 64px));
+  max-height: none;
+  top: auto;
+}
+@media (max-width: 760px) {
+  [data-portal-page="trainer"] .catalog-sidebar { height: min(440px, calc(100dvh - 64px)); }
+}
+@media (min-width: 1121px) {
+  [data-portal-page="trainer"] .catalog-sidebar { top: 56px; }
+}
 [data-portal-page="trainer"] .keyboard-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
 [data-portal-page="trainer"] .keyboard-tools .btn {
   min-height: 36px;
@@ -129,6 +139,9 @@ body[data-coral] {
 
 @media(min-width: 761px) and (min-height: 560px) {
   [data-portal-page="trainer"].portal-ready { --piano-key-height: clamp(104px, 20dvh, 204px); }
+  [data-portal-page="trainer"].portal-ready .layout:has(.keyboard-panel .piano) .catalog-sidebar {
+    height: min(680px, calc(100dvh - var(--piano-key-height) - 164px));
+  }
   [data-portal-page="trainer"].portal-ready #app:not(:has(.keyboard-panel .piano-scroll > p)) .layout {
     padding-bottom: calc(var(--piano-key-height) + 99px);
   }

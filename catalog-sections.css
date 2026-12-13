@@ -1,3 +1,156 @@
 .catalog-navigation{display:flex;flex-wrap:wrap;align-items:stretch;gap:10px;margin:14px 0 18px}.catalog-tab{flex:1;min-width:220px;padding:15px 18px;text-align:left;border:1px solid #28455e;border-radius:14px;background:#0d1c30;color:#c5d6e8;cursor:pointer}.catalog-tab strong{display:block;font-size:18px;margin-bottom:5px}.catalog-tab small{display:block;line-height:1.45;font-size:12px}.catalog-tab[aria-selected="true"]{border-color:#69d5db;background:#163846;box-shadow:inset 0 0 0 1px #69d5db;color:#efffff}.catalog-purpose{margin:8px 0 18px;color:#b8cadd;line-height:1.55}.piece-practice{border:1px solid #3d506e;background:#111f36;border-radius:15px;padding:18px;margin:12px 0}.piece-practice h3{margin:4px 0 10px;font-size:20px}.piece-practice p{line-height:1.55}.piece-badge{font-size:12px;color:#a6e5e3}.catalog-empty{padding:32px 20px;border:1px dashed #42617b;border-radius:16px;line-height:1.6}.piece-group-title{padding:12px 8px 5px;font-size:15px}.catalog-help{font-size:12px;color:#b8cadd;line-height:1.45}.hero{display:flex;flex-wrap:wrap;align-items:flex-start}.hero>div:first-child{flex:1 1 260px;min-width:0}.hero .actions{flex:1 1 420px;justify-content:flex-end;flex-wrap:wrap}@media(max-width:700px){.catalog-tab{min-width:0;flex-basis:100%}.hero .actions{justify-content:flex-start}}
 
 .learning-material{margin:14px 0;padding:14px 18px;border:1px solid #38546b;border-radius:12px;line-height:1.65;background:#102337;color:#d6e5f2}.learning-material summary{cursor:pointer;font-weight:700;color:#a9e9e7}.learning-material a{color:#8de0e5}.learning-material li{margin:6px 0}.practice-fragment{padding:12px 16px;border:1px solid #467182;border-radius:12px;margin:12px 0;line-height:1.6}.practice-fragment button{margin:5px}
+
+.catalog-sidebar {
+  --catalog-surface: var(--surface, var(--panel));
+  --catalog-row: var(--surface-2, var(--panel2));
+  min-width: 0;
+}
+.catalog-sidebar .sidebar-head {
+  padding: 8px 11px 9px;
+  background: var(--catalog-surface);
+  border-color: var(--line);
+}
+.catalog-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 6px;
+  margin-bottom: 5px;
+}
+.catalog-heading #catalog-title {
+  min-width: 0;
+  margin: 0;
+  font-size: 1rem;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.catalog-heading .sticker, .catalog-options > summary .sticker { color: var(--accent); }
+#catalog-current {
+  min-height: 36px;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font-size: .79rem;
+}
+#catalog-current:hover { text-decoration: underline; }
+.catalog-sidebar .lesson-filter { margin: 0; }
+.catalog-sidebar #lesson-search {
+  min-width: 0;
+  min-height: 41px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  font-size: .94rem;
+}
+.catalog-sidebar .lessons {
+  padding: 4px 10px 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--muted) var(--catalog-surface);
+}
+.catalog-sidebar .lessons:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.catalog-sidebar .theme-row {
+  top: 0;
+  margin: 0 0 3px;
+  padding: 6px 4px;
+  background: var(--catalog-surface);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.catalog-sidebar .theme-title {
+  padding: 0;
+  background: none;
+  color: var(--text);
+  font-size: .88rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.catalog-sidebar .theme-lessons { gap: 3px; }
+.catalog-sidebar .lesson-row { display: flex; gap: 4px; }
+.catalog-sidebar .lesson-btn {
+  flex: 1;
+  min-height: 44px;
+  padding: 7px 8px;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 7px;
+  overflow-wrap: anywhere;
+  transform: none;
+}
+.catalog-sidebar .lesson-btn:hover { background: var(--catalog-row); }
+.catalog-sidebar .lesson-btn.active {
+  border-color: var(--accent);
+  background: var(--catalog-row);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.catalog-sidebar .lesson-title { display: block; margin-bottom: 2px; font-size: .86rem; font-weight: 650; }
+.catalog-sidebar .lesson-meta { gap: 2px 8px; font-size: .75rem; line-height: 1.25; }
+.catalog-sidebar :is(.theme-edit, .lesson-edit) {
+  flex: none;
+  width: 36px;
+  min-height: 34px;
+  padding: 0;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 7px;
+}
+.catalog-sidebar :is(.theme-edit, .lesson-edit):hover { border-color: var(--accent); }
+.catalog-sidebar .lesson-drag { flex: 0 0 30px; padding: 0; }
+.catalog-sidebar :is(button,input,summary):focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.catalog-options {
+  flex: 0 1 auto;
+  max-block-size: min(45%, 15rem);
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  border-top: 1px solid var(--line);
+  background: var(--catalog-surface);
+  font-size: .82rem;
+}
+.catalog-options > summary {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  min-height: 40px;
+  padding: 6px 11px;
+  background: var(--catalog-surface);
+  cursor: pointer;
+  color: var(--muted);
+  list-style: none;
+}
+.catalog-options > summary::-webkit-details-marker { display: none; }
+.catalog-options > summary::after {
+  content: '';
+  width: .43em;
+  height: .43em;
+  margin-inline-start: auto;
+  border-inline-end: 1px solid;
+  border-block-end: 1px solid;
+  transform: rotate(45deg);
+}
+.catalog-options[open] > summary::after { transform: rotate(225deg); }
+.catalog-options-body { padding: 0 11px 9px; }
+.catalog-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  cursor: pointer;
+}
+.catalog-option input { margin: 0; accent-color: var(--accent); }
+.catalog-options .catalog-buttons { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 5px 0 8px; }
+.catalog-options .catalog-buttons button { min-height: 40px; background: var(--catalog-row); }
+.catalog-options .catalog-buttons span { min-width: 0; overflow-wrap: anywhere; }
+.catalog-options input[type="file"] { max-width: 100%; }
+
+@media (max-width: 760px) {
+  #catalog-current, .catalog-options > summary { min-height: 44px; }
+  .catalog-sidebar :is(.theme-edit, .lesson-edit) { width: 44px; min-height: 44px; }
+}

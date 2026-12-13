@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   const sticker=name=>root.MelodiaStickers?.markup(name)||'';
-  function create({client,readTrainer,prepareTrainer,render}){
+  function create({client,readTrainer,prepareTrainer,render,onCatalogOpen}){
     let course=null,learning=null,result=null,notice='',preparing=false,focusResult=false;
     const openingQuery=new URLSearchParams(root.location.search);
     let catalogVisible=!openingQuery.has('lesson')&&openingQuery.get('challenge')!=='1'&&!/^[a-f0-9-]{36}$/.test(openingQuery.get('attempt')||''),advancedOpen=false;
@@ -63,7 +63,11 @@
       const sidebar=document.querySelector('.sidebar');if(sidebar){sidebar.id='player-catalog';sidebar.hidden=!catalogVisible;}const layout=document.querySelector('.layout');layout?.classList.toggle('catalog-closed',!catalogVisible);
       let toggle=document.getElementById('player-catalog-toggle');
       if(!toggle){toggle=document.createElement('button');toggle.type='button';toggle.id='player-catalog-toggle';toggle.className='quiet-action with-sticker portal-link';toggle.setAttribute('aria-controls','player-catalog');toggle.innerHTML=sticker('book')+'Каталог';bar.append(toggle);}
-      toggle.setAttribute('aria-expanded',String(catalogVisible));toggle.onclick=()=>{catalogVisible=!catalogVisible;mount();};
+      toggle.setAttribute('aria-expanded',String(catalogVisible));toggle.onclick=()=>{
+        catalogVisible=!catalogVisible;
+        mount();
+        if(catalogVisible)onCatalogOpen?.();
+      };
       const account=document.querySelector('#app > .catalog-save-notice'),status=client.status();if(account)account.hidden=!status.pending&&!status.locked&&(!status.notice||status.notice==='Сохранено в аккаунте');
       let settings=document.getElementById('player-advanced');if(!settings){settings=document.createElement('details');settings.id='player-advanced';settings.className='player-advanced';settings.open=advancedOpen;settings.innerHTML='<summary>Звук, MIDI и внешний вид тренажёра</summary>';settings.ontoggle=()=>{advancedOpen=settings.open;};for(const section of Array.from(main.children).filter(child=>child.matches('section.box')))settings.append(section);(layout||main).append(settings);}
       let node=document.getElementById('game-player-root');if(!node){node=document.createElement('div');node.id='game-player-root';const lessonHeader=main.querySelector('.hero');if(lessonHeader)lessonHeader.after(node);else main.prepend(node);}node.innerHTML=panelHtml();
