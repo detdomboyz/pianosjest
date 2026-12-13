@@ -5,6 +5,7 @@
   const accountSections=['profile','library','preferences','security','feedback'];
   const autoSsoKey='melodiajest-auto-sso-v1';
   const ssoLaunchKey='melodiajest-sso-launch-v1';
+  let providerIntent=0;
   const items=new Map();let authKind='login',editing=null,draftEntry=null,imported=null,publishItem=null,dirty=false,recoveryCode='',publicOffset=0,preferenceBase=null,profileBase=null,publicLoaded=false,publicLoading=false,loadedAccount=null,workspaceReady=false,melodyOperation=crypto.randomUUID(),feedbackOperation=crypto.randomUUID();
   const authViews={
     login:{title:'Войти в melodiajest',lead:'Продолжи уроки и открой свои мелодии.',action:'Войти по логину',icon:'login'},
@@ -44,12 +45,13 @@
   }
   function providerVisibility(state){
     const guest=authKind!=='recover'&&!state.user&&!state.locked;
-    const libreta=guest&&state.sso.enabled,praicer=guest&&state.sso.praicer?.enabled;
-    const visible=libreta||praicer;
-    $('network-sign-in').hidden=!visible||!state.sso.network?.enabled||$('network-choices').childElementCount>0;
-    $('network-choices').hidden=!visible||$('network-choices').childElementCount===0;
-    $('libreta-sign-in').hidden=$('google-sign-in').hidden=$('yandex-sign-in').hidden=!libreta;
-    $('praicer-sign-in').hidden=!praicer;
+    const network=guest&&state.sso.network?.enabled;
+    const choices=guest&&$('network-choices').childElementCount>0;
+    const social=guest&&state.sso.enabled;
+    const visible=network||choices||social;
+    $('network-sign-in').hidden=!network||choices;
+    $('network-choices').hidden=!choices;
+    $('google-sign-in').hidden=$('yandex-sign-in').hidden=!social;
     $('portal-login').hidden=$('auth-divider').hidden=!visible;
     $('portal-link-hint').hidden=!visible||authKind!=='login';
     $('auth').dataset.providers=visible?'available':'hidden';
@@ -73,18 +75,17 @@
   async function launchNetwork(automatic){
     const button=$('network-sign-in');
     if(button.disabled||dirty)return;
+    const intent=++providerIntent;
     button.disabled=true;
     rememberSso(automatic);
     if(!automatic)message('Проверяем действующий сеанс…');
     try {
       const result=await client.beginNetwork(automatic);
+      if(intent!==providerIntent)return;
       if(automatic&&(authKind!=='login'||document.activeElement?.closest('#auth-form')||$('username').value||$('password').value))return;
       if(result.url){window.location.assign(result.url);return;}
-      if(!automatic){
-        $('auth-alternatives').open=true;
-        message('Сейчас не удалось проверить сеанс. Выбери способ входа.');
-      }
-    }catch(error){if(!automatic)errorMessage(error);}
+      if(!automatic)message('Сейчас не удалось проверить сеанс. Выбери способ входа.');
+    }catch(error){if(!automatic&&intent===providerIntent)errorMessage(error);}
     finally{button.disabled=false;}
   }
   async function showNetworkChoices(){
@@ -298,6 +299,7 @@
   window.addEventListener('pageshow',resetProviderButtons);
   for(const choice of providerButtons)choice.addEventListener('click',async event=>{
     const button=event.currentTarget;
+    const intent=++providerIntent;
     for(const choice of providerButtons)choice.disabled=true;
     button.querySelector('[data-label]').textContent='Открываем…';
     try{
@@ -305,8 +307,9 @@
       const location=button.dataset.praicerMode
         ? await client.beginPraicer(button.dataset.praicerMode)
         : await client.beginLibreta(button.dataset.libretaMode,button.dataset.provider);
-      window.location.assign(location);
-    }catch(error){resetProviderButtons();errorMessage(error);}
+      if(intent===providerIntent)window.location.assign(location);
+      else resetProviderButtons();
+    }catch(error){resetProviderButtons();if(intent===providerIntent)errorMessage(error);}
   });
   $('auth-form').addEventListener('submit',event=>{event.preventDefault();void busy(event.currentTarget,async()=>{
     const kind=authKind;
@@ -399,8 +402,7 @@
         else if(result==='signed-in'&&state.user)message('Вход через SSO выполнен.');
         else if(result==='no-session'||result==='unavailable'){
           if(manualSsoNavigation()){
-            $('auth-alternatives').open=true;
-            message(result==='no-session'?'Выбери способ входа.':'Сейчас не удалось проверить сеанс. Выбери способ входа.');
+            message(result==='no-session'?'Активный сеанс не найден. Выбери способ входа.':'Сейчас не удалось проверить сеанс. Выбери способ входа.');
           }
         }else if(notices.has(result))message(result==='expired'?'Проверка сеанса устарела. Начни вход заново.':notices.get(result),true);
         return;

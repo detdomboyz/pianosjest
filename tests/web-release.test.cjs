@@ -77,13 +77,17 @@ test('service export builds its course hub and trainer from their canonical sour
   assert.match(account,/<button id="show-login"[^>]*>Войти<\/button>/);
   assert.match(account,/<button id="show-register"[^>]*>Вступить<\/button>/);
   assert.match(account,/id="network-sign-in"[^>]*>[\s\S]*?<span>Войти через SSO<\/span>/);
-  assert.match(account,/<details[^>]*id="auth-alternatives">\s*<summary>Другие способы входа<\/summary>/);
-  assert.match(account,/id="libreta-sign-in"[^>]*data-libreta-mode="login"/);
-  assert.match(account,/id="praicer-sign-in"[^>]*data-praicer-mode="login"/);
+  const methods=account.slice(account.indexOf('id="portal-login"'),account.indexOf('id="auth-divider"'));
+  assert.doesNotMatch(methods,/<details\b|id="(?:libreta|praicer)-sign-in"|Другие способы входа/);
+  assert.equal((methods.match(/<button\b/g)||[]).length,3);
+  assert.match(account,/id="libreta-link"[^>]*data-libreta-mode="link"/);
   assert.match(account,/id="praicer-link"[^>]*data-praicer-mode="link"/);
-  for(const [provider,label] of [['google','Google'],['yandex','Яндекс']]) {
-    assert.match(account,new RegExp('<button[^>]*data-libreta-mode="login"[^>]*data-provider="'+provider+'"[^>]*>[\\s\\S]*?<span data-label>Войти через '+label+'<\\/span>'));
-  }
+  const google=methods.match(/<button[^>]*data-libreta-mode="login"[^>]*data-provider="google"[^>]*>[\s\S]*?<\/button>/)?.[0]||'';
+  const yandex=methods.match(/<button[^>]*data-libreta-mode="login"[^>]*data-provider="yandex"[^>]*>[\s\S]*?<\/button>/)?.[0]||'';
+  assert.match(google,/<img src="data:image\/png;base64,iVBOR[^"]+"[^>]*alt="">/);
+  assert.match(google,/<span data-label>Войти через Google<\/span>/);
+  assert.match(yandex,/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?fill="#FC3F1D"[\s\S]*?<\/svg>/);
+  assert.match(yandex,/<span data-label>Войти с Яндекс ID<\/span>/);
   const stickers=fs.readFileSync(path.join(OUT,'stickers.svg'),'utf8');
   const symbols=new Set([...stickers.matchAll(/<symbol id="([^"]+)"/g)].map(match=>match[1]));
   for(const name of ['index.html','trainer.html','account.html']){
