@@ -8,8 +8,8 @@
   let providerIntent=0;
   const items=new Map();let authKind='login',editing=null,draftEntry=null,imported=null,publishItem=null,dirty=false,recoveryCode='',publicOffset=0,preferenceBase=null,profileBase=null,publicLoaded=false,publicLoading=false,loadedAccount=null,workspaceReady=false,melodyOperation=crypto.randomUUID(),feedbackOperation=crypto.randomUUID();
   const authViews={
-    login:{title:'Войти в melodiajest',lead:'Продолжи уроки и открой свои мелодии.',action:'Войти по логину',icon:'login'},
-    register:{title:'Создать аккаунт',lead:'Начни с первого урока. Результаты и настройки будут доступны в профиле.',action:'Вступить',icon:'join'},
+    login:{title:'Войти в melodiajest',lead:'Продолжи с того места, где остановился.',action:'Войти по логину',icon:'login'},
+    register:{title:'Создать аккаунт',lead:'Сохраняй прогресс, настройки и свои мелодии.',action:'Вступить',icon:'join'},
     recover:{title:'Восстановить доступ',lead:'Введи логин и резервный код, чтобы задать новый пароль.',action:'Сохранить новый пароль',icon:'key'}
   };
   let captchaBundle, captchaWidget, captchaProof='', captchaMode='', captchaRevision=0;
@@ -292,9 +292,9 @@
   $('auth-form').addEventListener('focusin',()=>loadCaptcha());
   $('network-sign-in').addEventListener('click',()=>void launchNetwork(false));
   const providerButtons=[...document.querySelectorAll('[data-libreta-mode],[data-praicer-mode]')];
-  const providerLabels=providerButtons.map(button=>button.querySelector('[data-label]').textContent);
+  const providerLabels=providerButtons.map(button=>button.querySelector('[data-label]').cloneNode(true));
   function resetProviderButtons(){
-    providerButtons.forEach((button,index)=>{button.disabled=false;button.querySelector('[data-label]').textContent=providerLabels[index];});
+    providerButtons.forEach((button,index)=>{button.disabled=false;button.querySelector('[data-label]').replaceWith(providerLabels[index].cloneNode(true));});
   }
   window.addEventListener('pageshow',resetProviderButtons);
   for(const choice of providerButtons)choice.addEventListener('click',async event=>{

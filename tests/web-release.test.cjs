@@ -130,6 +130,9 @@ test('service export builds its course hub and trainer from their canonical sour
   assert.match(runtime,/serviceVersion:1,gameVersion:1/);
   assert.ok(runtime.includes('version:'+JSON.stringify(exported.version)));
   const account=fs.readFileSync(path.join(OUT,'account.html'),'utf8');
+  const entry=account.match(/<aside class="auth-entry"[^>]*>[\s\S]*?<\/aside>/)?.[0]||'';
+  assert.match(entry,/<img\b[^>]*src="login-piano\.webp"[^>]*width="\d+"[^>]*height="\d+"[^>]*alt=""/);
+  assert.match(entry,/<a\b[^>]*href="\/trainer"[^>]*>[\s\S]*?Попробовать без входа<\/a>/);
   assert.match(account,/<button id="show-login"[^>]*>Войти<\/button>/);
   assert.match(account,/<button id="show-register"[^>]*>Вступить<\/button>/);
   assert.match(account,/id="network-sign-in"[^>]*>[\s\S]*?<span>Войти через SSO<\/span>/);
@@ -141,9 +144,10 @@ test('service export builds its course hub and trainer from their canonical sour
   const google=methods.match(/<button[^>]*data-libreta-mode="login"[^>]*data-provider="google"[^>]*>[\s\S]*?<\/button>/)?.[0]||'';
   const yandex=methods.match(/<button[^>]*data-libreta-mode="login"[^>]*data-provider="yandex"[^>]*>[\s\S]*?<\/button>/)?.[0]||'';
   assert.match(google,/<img src="data:image\/png;base64,iVBOR[^"]+"[^>]*alt="">/);
-  assert.match(google,/<span data-label>Войти через Google<\/span>/);
+  assert.match(google,/<span data-label><span class="auth-provider-prefix">Войти через <\/span>Google<\/span>/);
   assert.match(yandex,/<svg[^>]*aria-hidden="true"[^>]*>[\s\S]*?fill="#FC3F1D"[\s\S]*?<\/svg>/);
-  assert.match(yandex,/<span data-label>Войти с Яндекс ID<\/span>/);
+  assert.match(yandex,/<span data-label><span class="auth-provider-prefix">Войти с <\/span>Яндекс ID<\/span>/);
+  assert.match(account,/<div class="auth-captcha"[^>]*role="group"[^>]*aria-label="Проверка безопасности"/);
   const stickers=fs.readFileSync(path.join(OUT,'stickers.svg'),'utf8');
   const symbols=new Set([...stickers.matchAll(/<symbol id="([^"]+)"/g)].map(match=>match[1]));
   for(const name of ['index.html','trainer.html','account.html']){

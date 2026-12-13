@@ -164,49 +164,6 @@ body[data-coral] {
 }
 
 .account-page[data-coral] > main { padding: clamp(18px, 3.2vw, 44px) clamp(16px, 4vw, 52px) 54px; }
-.account-page[data-coral] .auth { padding: 0; border: 0; }
-.account-page[data-coral] .auth-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 500px) minmax(235px, 365px);
-  align-items: start;
-  gap: clamp(18px, 4vw, 64px);
-  max-width: 956px;
-  color: var(--text);
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.account-page[data-coral] .auth-content { max-width: none; min-width: 0; padding: 0; }
-.account-page[data-coral] .auth-content h1 { font-family: inherit; margin: 15px 0 8px; font-size: clamp(30px, 4.4vw, 45px); letter-spacing: -.045em; }
-.account-page[data-coral] .auth-mode-switch { display: flex; gap: 4px; padding: 4px; width: fit-content; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.account-page[data-coral] .auth-mode-switch button { background: none; color: var(--muted); font-weight: 600; border: 0; min-height: 36px; padding: 7px 12px; }
-.account-page[data-coral] .auth-mode-switch [aria-pressed="true"] { background: #342421; color: var(--accent); }
-.account-page[data-coral] .auth-lead { color: var(--muted); margin: 0 0 14px; }
-.account-page[data-coral] .auth-form { gap: 12px; max-width: none; }
-.account-page[data-coral] .auth-form label { margin: 0; font-size: .9rem; }
-.account-page[data-coral] .auth-form input:not([type=checkbox]) { min-height: 44px; }
-.account-page[data-coral] .auth-captcha input[type=checkbox] { min-height: 22px; height: 22px; padding: 0; border-radius: 4px; }
-.account-page[data-coral] .auth-form small, .account-page[data-coral] .auth-hint { color: var(--muted); }
-.account-page[data-coral] .auth-submit { min-height: 46px; }
-.account-page[data-coral] .auth-links { margin-block: 10px 0; gap: 8px; }
-.account-page[data-coral] .auth-links button { color: var(--accent); }
-.account-page[data-coral] .auth-entry {
-  margin-top: 6px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 22px;
-  background: var(--surface);
-}
-.auth-entry h2 { font-size: 1.15rem; letter-spacing: -.015em; }
-.auth-entry ol { margin: 0; padding: 0; list-style: none; }
-.auth-entry li { display: flex; align-items: start; gap: 11px; border-top: 1px solid var(--line); padding: 13px 0; }
-.auth-entry li .sticker { --sticker-size: 24px; color: var(--accent); }
-.auth-entry b, .auth-entry small { display: block; }
-.auth-entry small { margin-top: 3px; line-height: 1.35; }
-.auth-entry .text-link { font-size: .9rem; }
-.account-page[data-coral] .auth-captcha { --altcha-color-border: var(--line); --altcha-color-text: var(--text); --altcha-color-base: var(--surface); }
 .account-page[data-coral] :is(.workspace-nav,[data-workspace-tabs]) { gap: 6px 12px; }
 .account-page[data-coral] [data-workspace-tabs] a { color: var(--muted); padding: 6px 8px; text-decoration: none; }
 .account-page[data-coral] [data-workspace-tabs] [aria-current] { color: var(--accent); border-bottom: 2px solid var(--accent); }
@@ -265,9 +222,7 @@ body[data-coral] {
 .update-note { border-block: 1px solid var(--line); padding: 13px 0; color: var(--muted); }
 
 @media(max-width: 1000px) {
-  .account-page[data-coral] .auth-panel, .campus[data-coral] .studio-hero { grid-template-columns: minmax(0, 1fr); }
-  .account-page[data-coral] .auth-panel { max-width: 580px; }
-  .auth-entry { order: 2; }
+  .campus[data-coral] .studio-hero { grid-template-columns: minmax(0, 1fr); }
 }
 @media(max-width: 760px) {
   .portal-ready > :is(main,.site-foot) { margin-inline: 0; }
@@ -277,7 +232,6 @@ body[data-coral] {
   .portal-menu-bar .portal-link { width: auto; min-height: 39px; }
   .campus[data-coral] .course-layout { grid-template-columns: minmax(0, 1fr); }
   .ranking-grid { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .account-page[data-coral] .auth-entry { padding: 15px; }
   .profile-practice-grid { grid-template-columns: minmax(0, 1fr); }
   .campus[data-coral] .route-meta, .campus[data-coral] .route-play { font-size: .82rem; }
 }
