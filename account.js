@@ -208,7 +208,7 @@
   function action(text,icon,fn){const button=stickerControl('button',text,icon,{type:'button'});button.addEventListener('click',()=>void Promise.resolve().then(fn).catch(errorMessage));return button;}
   function melodyCard(item){const entry=item.data.entry,card=element('article',undefined,{class:'melody'});card.append(element('h3',entry.title));card.append(element('p',entry.description));
     card.append(element('p',item.publication?.visible?'Опубликована версия '+item.publication.melodyRevision+(item.publication.melodyRevision!==item.revision?' · есть новые личные правки':''):'Личная мелодия · версия '+item.revision,{class:'meta'}));
-    const actions=element('div',undefined,{class:'actions'});actions.append(stickerControl('a','Играть','play',{href:'/?privateMelody='+encodeURIComponent(item.id)}),action('Редактировать','edit',()=>openEditor(item)),action('Скачать JSON','download',()=>download('melodiajest-melody-'+item.id+'.json',JSON.stringify({version:1,kind:'melodiajest-private-melody',data:item.data},null,2)+'\n')),
+    const actions=element('div',undefined,{class:'actions'});actions.append(stickerControl('a','Играть','play',{href:window.MelodiaRoutes.trainerUrl({privateMelody:item.id})}),action('Редактировать','edit',()=>openEditor(item)),action('Скачать JSON','download',()=>download('melodiajest-melody-'+item.id+'.json',JSON.stringify({version:1,kind:'melodiajest-private-melody',data:item.data},null,2)+'\n')),
       action(item.publication?.visible?'Обновить публикацию':'Опубликовать для всех','send',()=>openPublish(item)));
     if(item.publication?.visible)actions.append(action('Снять публикацию','lock',async()=>{
       if(!confirm('Снять эту мелодию с общего доступа? Личная мелодия и история сохранятся.'))return;
@@ -265,7 +265,7 @@
     for(const item of result.items){
       const card=element('article',undefined,{class:'melody'}),buttons=element('div',undefined,{class:'actions'});
       card.append(element('h3',item.data.entry.title),element('p','Опубликовал: '+item.author,{class:'meta'}),element('p',item.data.entry.description));
-      buttons.append(stickerControl('a','Открыть и играть','play',{href:'trainer.html?publication='+encodeURIComponent(item.id)}));
+      buttons.append(stickerControl('a','Открыть и играть','play',{href:window.MelodiaRoutes.trainerUrl({publication:item.id})}));
       let reaction=reactions.get(item.id);
       if(reaction){
         if(client.status().user&&!client.status().locked){

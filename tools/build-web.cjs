@@ -47,6 +47,7 @@ function buildWeb({outDir=path.join(ROOT,'dist','web'),service=false}={}){
         if(!html.includes('<script src="chopin-theme.js">'))throw Error('Runtime insertion anchor missing');
         html=html.replace('<script src="chopin-theme.js">','<script src="web-runtime.js"></script>\n<script src="chopin-theme.js">');
       }
+      if(name==='trainer.html')html=html.replace('<head>','<head>\n  <base href="/">');
       output=Buffer.from(html);
     }
     fs.writeFileSync(path.join(outDir,name),output);

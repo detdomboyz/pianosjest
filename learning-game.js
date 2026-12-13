@@ -1,8 +1,8 @@
 (function(){
   'use strict';
-  if(window.PBT_RUNTIME?.serviceVersion!==1){location.replace('trainer.html'+location.search);return;}
+  const {trainerUrl}=window.MelodiaRoutes;
   const query=new URLSearchParams(location.search);
-  if(['privateMelody','publication','section','lesson'].some(key=>query.has(key))){location.replace('trainer.html'+location.search);return;}
+  if(window.PBT_RUNTIME?.serviceVersion!==1||['privateMelody','publication','section','lesson'].some(key=>query.has(key))){location.replace(trainerUrl(query,location.hash));return;}
   const $=id=>document.getElementById(id),R=window.LessonRating;
   window.MelodiaNavigation?.mount('home');
   let course=null,learning=null,chapter='',shown=20,selected=null,myRating=null,detailRequest=0,ratingRequest=0;
@@ -18,7 +18,7 @@
   const progressFor=item=>learning?.progress.find(value=>value.lessonId===item.id&&value.musicVersion===item.musicVersion);
   const passed=item=>Boolean(progressFor(item));
   function available(item){if(!item.challengeReady)return false;if(!signedIn())return false;if(learning?.preferences.courseMode==='free')return true;return passed(item)||item.id===learning?.nextLessonId;}
-  const playUrl=item=>'trainer.html?lesson='+encodeURIComponent(item.id)+(available(item)?'&challenge=1':'');
+  const playUrl=item=>trainerUrl(available(item)?{lesson:item.id,challenge:'1'}:{lesson:item.id});
   const plural=(n,one,few,many)=>n%100>=11&&n%100<=14?many:n%10===1?one:n%10>=2&&n%10<=4?few:many;
   const average=value=>value?new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2}).format(value.decimalTen)+' / 10 · '+value.count+' '+plural(value.count,'оценка','оценки','оценок'):'Пока без оценок';
   async function busy(form,fn,statusId){const buttons=[...form.querySelectorAll('button')];buttons.forEach(button=>button.disabled=true);form.setAttribute('aria-busy','true');try{await fn();}catch(error){if(statusId)$(statusId).textContent=error.message;else message(error.message,true);}finally{buttons.forEach(button=>button.disabled=false);form.removeAttribute('aria-busy');}}
@@ -27,7 +27,7 @@
     const linked=learning?.experience.portal.totalXp!=null;
     window.MelodiaNavigation?.account(signedIn());
     $('account-link-label').textContent=signedIn()?user.displayName:'Войти';
-    $('account-link').href=signedIn()?'account.html#profile':'account.html';
+    $('account-link').href=signedIn()?'/account#profile':'/account';
     $('account-link').querySelector('use').setAttribute('href','stickers.svg#'+(signedIn()?'user':'login'));
     $('guest-practice').hidden=signedIn();$('studio-account').hidden=!signedIn();
     $('studio-title').textContent=signedIn()?'Продолжить курс':'Проверь свой ритм';
@@ -90,7 +90,7 @@
     learning=signedIn()?await client.api('/learning/state'):null;populateChapters();renderProgress();renderRoute();
   }
   async function showSettings(){
-    if(!signedIn()){location.href='account.html';return;}
+    if(!signedIn()){location.href='/account';return;}
     const prefs=learning.preferences;$('settings-form').elements.courseMode.value=prefs.courseMode;$('rating-system').value=prefs.ratingSystem;$('settings-status').textContent='';$('settings-dialog').showModal();
   }
   function showRatingInput(){
@@ -142,7 +142,7 @@
   }
   async function history(){
     if(!signedIn())return;const result=await client.api('/learning/history');$('history-list').replaceChildren();for(const item of result.items){const card=element('article',undefined,{class:'history-item'});card.append(element('h3',row(item.lessonId)?.title||item.lessonId),element('p',new Date(item.startedAt).toLocaleString('ru-RU')+' · '+(item.result?.cancelled?'Отменена':item.status==='passed'?'Чистая попытка':item.status==='issued'?'Не завершена':'Нужен повтор')));
-      if(item.result?.metrics){const metrics=item.result.metrics;card.append(element('p','Ноты '+metrics.notes+'% · пульс '+metrics.pulse+'% · удержания '+metrics.holds+'%'));}if(item.result?.xp){card.append(element('span','+'+item.result.xp.earned+' XP',{class:'earned'}),element('a','Открыть результат ↗',{class:'text-link',href:'trainer.html?lesson='+encodeURIComponent(item.lessonId)+'&attempt='+item.id}));}$('history-list').append(card);}
+      if(item.result?.metrics){const metrics=item.result.metrics;card.append(element('p','Ноты '+metrics.notes+'% · пульс '+metrics.pulse+'% · удержания '+metrics.holds+'%'));}if(item.result?.xp){card.append(element('span','+'+item.result.xp.earned+' XP',{class:'earned'}),element('a','Открыть результат ↗',{class:'text-link',href:trainerUrl({lesson:item.lessonId,attempt:item.id})}));}$('history-list').append(card);}
     if(!result.items.length)$('history-list').append(element('p','Твоя первая попытка ещё впереди.',{class:'form-note'}));$('history-dialog').showModal();
   }
   function renderRankedLessons(){
@@ -179,7 +179,7 @@
       list.replaceChildren();
       for(const row of result.items){
         const entry=element('li');
-        entry.append(element('a',row.title,{href:'trainer.html?publication='+encodeURIComponent(row.id)}),element('strong',String(row.likes)));
+        entry.append(element('a',row.title,{href:trainerUrl({publication:row.id})}),element('strong',String(row.likes)));
         list.append(entry);
       }
       if(!result.items.length)list.append(element('li','Рейтинг появится после первых отметок «Нравится».'));

@@ -3,14 +3,15 @@
   const sticker=name=>root.MelodiaStickers?.markup(name)||'';
   function create({client,readTrainer,prepareTrainer,render,onCatalogOpen}){
     let course=null,learning=null,result=null,notice='',preparing=false,focusResult=false;
-    const openingQuery=new URLSearchParams(root.location.search);
+    const routes=root.MelodiaRoutes;
+    const openingQuery=routes?.trainerQuery(root.location)??new URLSearchParams(root.location.search);
     let catalogVisible=!openingQuery.has('lesson')&&openingQuery.get('challenge')!=='1'&&!/^[a-f0-9-]{36}$/.test(openingQuery.get('attempt')||''),advancedOpen=false;
     const capture=root.MelodiaLearning.create({client,requireLocks:true,onChange(){mount();}}),escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const current=()=>course?.lessons.find(row=>row.id===readTrainer().lessonId);
     function active(){const saved=capture.status().pending,t=readTrainer();return capture.status().ready&&saved?.attempt.lessonId===t.lessonId&&saved.attempt.gradeFingerprint===t.fingerprint;}
     async function load(){course=await client.api('/course',{publicRequest:true});if(client.status().user){learning=await client.api('/learning/state');try{capture.read();const id=new URLSearchParams(root.location.search).get('attempt');if(id&&/^[a-f0-9-]{36}$/.test(id)){const saved=await client.api('/learning/attempts/'+id);if(saved.lessonId===readTrainer().lessonId&&saved.result)result=saved.result;}}catch(error){notice=error.message;}}root.document.body.classList.add('game-player');mount();}
     async function start(){
-      if(!client.status().user){root.location.href='account.html';return;}
+      if(!client.status().user){root.location.href='/account';return;}
       if(capture.status().pending){notice='Есть предыдущая запись. Проверь сохранение или отмени незавершённую попытку.';mount();return;}
       if(!readTrainer().midiConnected)throw Error('Подключи MIDI-пианино для испытания. Виртуальные клавиши доступны для предварительного разбора.');
       const row=current(),trainer=readTrainer();if(trainer.openResponse===true||!row?.challengeReady)throw Error('Этот материал пока доступен для практики.');if(row.gradeFingerprint!==trainer.fingerprint)throw Error('В личной редакции изменены ноты или учебные параметры. Для XP открой исходный урок из маршрута.');
@@ -37,13 +38,13 @@
         html+='<p class="result-note">'+escape(result.assessment?.reasons?.join('. ')||(xp.earned?'Новый лучший результат по этому навыку.':result.cancelled?'Можно начать новую попытку.':'Опыт начисляется за улучшение лучшего результата.'))+'</p>';
         if(metrics)html+='<details class="xp-details"><summary>Как посчитан результат</summary><p>Качество чистой попытки складывается из пульса (45%), удержаний (45%) и одновременности аккордов (10%). Эта попытка набрала '+escape(result.quality)+' из 100.</p><p>За чистый дубль начисляется 60 XP плюс 40% от качества с округлением. За повтор в профиль попадает разница с прежним лучшим результатом. Лучший результат по навыку: '+escape(xp.bestForGoal)+' XP.</p></details>';
         html+='<div class="result-actions">';
-        const next=learning?learning.nextLessonId:result.nextLessonId;if(passed&&next)html+='<a class="primary-action with-sticker" href="trainer.html?lesson='+encodeURIComponent(next)+'&challenge=1">'+sticker('next')+'Продолжить маршрут</a>';
+        const next=learning?learning.nextLessonId:result.nextLessonId;if(passed&&next)html+='<a class="primary-action with-sticker" href="'+escape(routes.trainerUrl({lesson:next,challenge:'1'}))+'">'+sticker('next')+'Продолжить маршрут</a>';
         html+='<button type="button" class="small-action with-sticker" id="game-try-again">'+sticker('repeat')+'Сыграть ещё раз</button><a class="with-sticker" href="/?lessonDiscussion='+encodeURIComponent(t.lessonId)+'">'+sticker('chat')+'Оценить и обсудить урок</a></div></section>';
       }else if(row){
         html+='<section class="game-status-panel" aria-label="Условия зачёта"><div><h2 class="with-sticker">'+sticker(row.challengeReady?'midi':'book')+(openResponse?'Свой музыкальный ответ':blind?'Игра из памяти':row.challengeReady?'Испытание на MIDI':'Практика')+'</h2><p>'+escape(notice||(openResponse?'Придумай свой ответ и сверь пульс, окончание и удобство самостоятельно.':row.challengeReady?'Темп '+row.bpm+' BPM. Для зачёта нужны точные ноты, ритм и удержания.':'Для этого материала ещё готовится автоматическая проверка.'))+'</p></div>';
         if(row.challengeReady&&!openResponse&&!active())html+='<button type="button" class="'+(readTrainer().midiConnected?'primary-action':'small-action')+' with-sticker" id="game-start" '+(working||pending||client.status().user&&!readTrainer().midiConnected?'disabled':'')+'>'+sticker(client.status().user?'play':'login')+(client.status().user?'Начать испытание':'Войти для испытания')+'</button>';
         if(active())html+='<span class="form-note">'+(blind?'Запись из памяти готова':'Серверная попытка открыта')+'</span>';
-        if(!blind&&!openResponse&&row.gradeFingerprint!==t.fingerprint)html+='<a class="with-sticker" href="trainer.html?lesson='+encodeURIComponent(t.lessonId)+'&challenge=1">'+sticker('course')+'Открыть исходную учебную редакцию</a>';
+        if(!blind&&!openResponse&&row.gradeFingerprint!==t.fingerprint)html+='<a class="with-sticker" href="'+escape(routes.trainerUrl({lesson:t.lessonId,challenge:'1'}))+'">'+sticker('course')+'Открыть исходную учебную редакцию</a>';
         html+='</section>';
       }
       if(pending&&!active())html+='<section class="game-status-panel"><div><h2>Есть незавершённая запись</h2><p>'+escape(notice||'Проверь результат до новой попытки. Смена аккаунта не переносит запись другому пользователю.')+'</p></div><div class="small-actions"><button type="button" id="game-recover" class="small-action with-sticker" '+(working?'disabled':'')+'>'+sticker('history')+'Проверить / восстановить</button><button type="button" id="game-export" class="quiet-action with-sticker">'+sticker('download')+'Скачать запись</button>'+(pending.kind!=='submitting'||pending.expiredConfirmed?'<button type="button" id="game-cancel" class="quiet-action" '+(working?'disabled':'')+'>Отменить попытку</button>':'')+'</div></section>';
@@ -57,7 +58,7 @@
       if(!bar){
         bar=document.getElementById('player-site-head');
         if(!bar){bar=document.createElement('header');bar.id='player-site-head';bar.className='site-head';
-          bar.innerHTML='<a href="/" class="melodia-brand" translate="no">melodiajest</a><a href="/#course">Маршрут</a><a href="account.html">Мой аккаунт</a>';
+          bar.innerHTML='<a href="/" class="melodia-brand" translate="no">melodiajest</a><a href="/#course">Маршрут</a><a href="/account">Мой аккаунт</a>';
           document.body.prepend(bar);}
       }
       const sidebar=document.querySelector('.sidebar');if(sidebar){sidebar.id='player-catalog';sidebar.hidden=!catalogVisible;}const layout=document.querySelector('.layout');layout?.classList.toggle('catalog-closed',!catalogVisible);

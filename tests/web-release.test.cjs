@@ -6,6 +6,7 @@ const path=require('node:path');
 const {once}=require('node:events');
 const {buildWeb,ASSETS}=require('../tools/build-web.cjs');
 const {makeWebServer}=require('../tools/serve-web.cjs');
+const {trainerQuery,trainerUrl}=require('../site-navigation.js');
 const {loadApp}=require('./helpers/load-app.cjs');
 const ROOT=path.resolve(__dirname,'..');
 const OUT=fs.mkdtempSync(path.join(ROOT,'tmp','web-release-test-'));
@@ -63,13 +64,68 @@ test('static preview rejects API mutations, native launch, source files and enco
   for(const url of ['/api/content','/api/midi-keyboard/launch','/api/midi-bridge/events','/server.cjs','/trainer-content.json','/%2e%2e%2fserver.cjs'])assert.equal((await fetch(base+url)).status,404,url);
   for(const url of ['/api/content','/api/midi-keyboard/launch','/'])assert.equal((await fetch(base+url,{method:'POST',body:'{}'})).status,405,url);
 });
+
+test('friendly routes resolve directly, preserve the old query and only serve public files',async t=>{
+  buildWeb({outDir:OUT,service:true});
+  const server=makeWebServer({root:OUT});
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
+  const base='http://127.0.0.1:'+server.address().port;
+  for(const [url,file] of [
+    ['/account','account.html'],['/account?mode=register','account.html'],
+    ['/trainer','trainer.html'],['/trainer/pieces','trainer.html'],['/trainer/pieces/mel201','trainer.html'],
+    ['/trainer/lessons/course01-01?challenge=1','trainer.html'],['/trainer/library/entry-1','trainer.html'],
+    ['/trainer/publications/entry-2','trainer.html']
+  ]){
+    const response=await fetch(base+url,{redirect:'manual'});
+    assert.equal(response.status,200,url);
+    assert.match(response.headers.get('content-type'),/^text\/html/,url);
+    assert.equal(await response.text(),fs.readFileSync(path.join(OUT,file),'utf8'),url);
+  }
+  for(const [oldUrl,newUrl] of [
+    ['/account.html?mode=register','/account?mode=register'],
+    ['/account.html?network=choose','/account?network=choose'],
+    ['/trainer.html?section=pieces&lesson=mel201','/trainer?section=pieces&lesson=mel201'],
+    ['/trainer/pieces/mel201/?challenge=1','/trainer/pieces/mel201?challenge=1']
+  ]){
+    const response=await fetch(base+oldUrl,{redirect:'manual'});
+    assert.equal(response.status,308,oldUrl);
+    assert.equal(response.headers.get('location'),newUrl,oldUrl);
+  }
+  for(const url of ['/trainer/pieces/mel201/extra','/trainer/missing','/trainer/private/server.cjs']){
+    assert.equal((await fetch(base+url,{redirect:'manual'})).status,404,url);
+  }
+});
+
+test('trainer URLs restore the selected material and keep challenge and result options',()=>{
+  const origin='https://melodiajest.ru';
+  const legacy=new URL('/trainer.html?section=pieces&lesson=mel201&diagnostics=full#keys',origin);
+  assert.equal(trainerUrl(trainerQuery(legacy),legacy.hash),'/trainer/pieces/mel201?diagnostics=full#keys');
+  const deep=new URL('/trainer/lessons/course01-01?attempt=attempt-id&lesson=other',origin);
+  assert.equal(trainerQuery(deep).get('lesson'),'course01-01');
+  assert.equal(trainerQuery(deep).get('section'),'learning');
+  assert.equal(trainerUrl(trainerQuery(deep)),'/trainer/lessons/course01-01?attempt=attempt-id');
+  assert.equal(trainerUrl({lesson:'course01-01',challenge:'1'}),'/trainer/lessons/course01-01?challenge=1');
+  assert.equal(trainerQuery(new URL('/trainer/publications/entry-2',origin)).get('publication'),'entry-2');
+  assert.equal(trainerQuery(new URL('/trainer/library/entry-1',origin)).get('privateMelody'),'entry-1');
+  assert.equal(trainerUrl({privateMelody:'entry-1',publication:'entry-2'}),'/trainer?privateMelody=entry-1&publication=entry-2');
+  assert.equal(trainerUrl({section:'pieces',lesson:'моя/мелодия'}),'/trainer/pieces?lesson=%D0%BC%D0%BE%D1%8F%2F%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D1%8F');
+  assert.equal(trainerUrl({lesson:'piece\n'}),'/trainer?lesson=piece%0A');
+  assert.equal(trainerUrl(),'/trainer');
+});
+
 test('service export builds its course hub and trainer from their canonical sources without a second music algorithm',()=>{
   const exported=buildWeb({outDir:OUT,service:true});assert.equal(exported.gameVersion,1);assert.equal(exported.personalProgress,'database-and-versioned-browser-history');assert.deepEqual(exported.sourceEntries,{'index.html':'learn.html','trainer.html':'index.html'});
   const {version,webVersion=version}=require('../package.json');
   const byVersion=new Intl.Collator('en',{numeric:true});
   assert.equal(exported.version,[version,webVersion].sort(byVersion.compare).at(-1));
   assert.equal(fs.readFileSync(path.join(OUT,'index.html'),'utf8'),fs.readFileSync(path.join(ROOT,'learn.html'),'utf8'));
-  const original=fs.readFileSync(path.join(ROOT,'index.html'),'utf8').replace('<script src="chopin-theme.js">','<script src="web-runtime.js"></script>\n<script src="chopin-theme.js">');assert.equal(fs.readFileSync(path.join(OUT,'trainer.html'),'utf8'),original);
+  const original=fs.readFileSync(path.join(ROOT,'index.html'),'utf8')
+    .replace('<script src="chopin-theme.js">','<script src="web-runtime.js"></script>\n<script src="chopin-theme.js">')
+    .replace('<head>','<head>\n  <base href="/">');
+  assert.equal(fs.readFileSync(path.join(OUT,'trainer.html'),'utf8'),original);
+  assert.match(original,/<base href="\/">[\s\S]*?<script src="web-runtime\.js">/);
   const runtime=fs.readFileSync(path.join(OUT,'web-runtime.js'),'utf8');
   assert.match(runtime,/serviceVersion:1,gameVersion:1/);
   assert.ok(runtime.includes('version:'+JSON.stringify(exported.version)));

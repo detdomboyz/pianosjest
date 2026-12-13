@@ -119,12 +119,15 @@
 (function(){
   const WEB_RUNTIME=window.PBT_RUNTIME?.mode==='web';
   const PORTAL_SITE=WEB_RUNTIME&&window.PBT_RUNTIME?.serviceVersion===1;
+  const webRoutes=WEB_RUNTIME&&window.MelodiaRoutes;
+  const TRAINER_ROUTES=webRoutes&&(PORTAL_SITE||webRoutes.trainerPath.test(location.pathname))?webRoutes:null;
   if(PORTAL_SITE)window.MelodiaNavigation?.mount('trainer');
   const sticker=window.MelodiaStickers.markup;
   'use strict';
   let applicationBrowserStorage;try{applicationBrowserStorage=globalThis.localStorage;}catch{applicationBrowserStorage={getItem(){throw Error('STORAGE_UNAVAILABLE');},setItem(){throw Error('STORAGE_UNAVAILABLE');}};}
   let serviceCatalogReady=false,serviceAccountInvalidated=false;
   let serviceBaseCatalog=null,serviceCatalogRaw=null,serviceCourseOriginal=null,gamePlayer=null;
+  function trainerQuery(address=location){return TRAINER_ROUTES?TRAINER_ROUTES.trainerQuery(address):new URLSearchParams(address.search);}
   function serviceCourseRequested(query){return query.get('challenge')==='1'||/^[a-f0-9-]{36}$/.test(query.get('attempt')||'');}
   const serviceClient=window.PBT_RUNTIME?.serviceVersion===1?window.MelodiaService.create({fetch:window.fetch.bind(window),storage:applicationBrowserStorage,locks:navigator.locks,channelFactory:typeof BroadcastChannel==='function'?()=>new BroadcastChannel('melodiajest-auth-v1'):null,onStatus:status=>{const node=document.getElementById('service-account-status');if(node)node.textContent=status.notice||'';gamePlayer?.mount();},onAccountChange:handleServiceAccountChange}):null;
   const localStorage=serviceClient?serviceClient.storage:applicationBrowserStorage;
@@ -138,7 +141,7 @@
   }
   function serviceCanCustomize(){const current=serviceClient?.status();return !serviceClient||Boolean(current.user&&!current.locked&&serviceCatalogReady);}
   function serviceRequireCustomization(){if(serviceCanCustomize())return true;state.message='Войди в аккаунт, чтобы менять личный каталог и сохранять настройки.';state.messageType='bad';render();return false;}
-  function serviceAccountHtml(){if(!serviceClient)return '';const current=serviceClient.status();return '<section class="catalog-save-notice" aria-label="Аккаунт"><a class="btn secondary" href="account.html">'+(current.user&&!current.locked?'Моя музыка и аккаунт':'Войти / Зарегистрироваться')+'</a> <span>'+(current.user&&!current.locked?escapeHtml(current.user.displayName)+' · музыкальный аккаунт':'Гость · личные изменения доступны после входа')+'</span>'+(serviceCatalogRaw&&state.attemptMode!=='memory'?'<button type="button" class="btn secondary" id="service-personal-export">Скачать личные правки JSON</button>':'')+'<p id="service-account-status" role="status" aria-live="polite">'+escapeHtml(current.notice||'')+'</p></section>';}
+  function serviceAccountHtml(){if(!serviceClient)return '';const current=serviceClient.status();return '<section class="catalog-save-notice" aria-label="Аккаунт"><a class="btn secondary" href="/account">'+(current.user&&!current.locked?'Моя музыка и аккаунт':'Войти / Зарегистрироваться')+'</a> <span>'+(current.user&&!current.locked?escapeHtml(current.user.displayName)+' · музыкальный аккаунт':'Гость · личные изменения доступны после входа')+'</span>'+(serviceCatalogRaw&&state.attemptMode!=='memory'?'<button type="button" class="btn secondary" id="service-personal-export">Скачать личные правки JSON</button>':'')+'<p id="service-account-status" role="status" aria-live="polite">'+escapeHtml(current.notice||'')+'</p></section>';}
   const FULL_DIAGNOSTICS_REQUESTED=new URLSearchParams(location.search).get('diagnostics')==='full';
   const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
   const WHITE_PCS = new Set([0,2,4,5,7,9,11]);
@@ -1408,7 +1411,7 @@ W - k 6 j s`);
     let loadedFrom='';
     if(serviceClient){
       serviceBaseCatalog=JSON.parse(JSON.stringify(catalogSnapshot()));
-      const courseQuery=new URLSearchParams(location.search);if(serviceCourseRequested(courseQuery))serviceCourseOriginal=lessons.find(item=>item.id===courseQuery.get("lesson"))||null;
+      const courseQuery=trainerQuery();if(serviceCourseRequested(courseQuery))serviceCourseOriginal=lessons.find(item=>item.id===courseQuery.get("lesson"))||null;
       try{const current=serviceClient.status();if(current.user&&!current.locked){const saved=await serviceClient.getObject('catalog');serviceCatalogRaw=saved.raw;if(saved.raw){const value=JSON.parse(saved.raw);if(value.kind===window.CatalogPersonalization.KIND){const merged=window.CatalogPersonalization.apply(serviceBaseCatalog,value);if(!merged.ok)throw Error('Личные правки конфликтуют с новой редакцией курса. Они сохранены на сервере; скачай их JSON перед разрешением конфликта.');snapshot=merged.snapshot;}else snapshot=value;loadedFrom='аккаунта';}serviceCatalogReady=true;}}
       catch(error){state.message=error.message;state.messageType='bad';}
       catalogMigrationPending=false;
@@ -2314,31 +2317,50 @@ W - k 6 j s`);
     if(serviceCourseRequested(query)&&serviceCourseOriginal?.id===id)return serviceCourseOriginal;
     return lessons.find(lesson=>lesson.id===id)||null;
   }
-  function syncLessonNavigation(mode='push'){
+  function syncLessonNavigation(mode='push',sectionOnly=false){
     const history=window.history;
     if(!WEB_RUNTIME||!lessonNavigationReady||serviceAccountInvalidated||!history?.pushState||!history?.replaceState||typeof location.href!=='string')return;
     try{
-      const url=new URL(location.href),query=url.searchParams;
-      if(mode==='replace'&&['privateMelody','publication','challenge','attempt'].some(key=>query.has(key)))return;
-      if(mode==='push'&&lessonNavigationTarget(query)===state.lesson&&sectionOf(state.lesson)===state.contentSection)return;
-      if(serviceTemporaryLessons.has(state.lesson.id)&&!state.sectionEmpty)return;
-      // These parameters belong to the entry being left, not the new lesson.
-      for(const key of ['privateMelody','publication','challenge','attempt'])query.delete(key);
-      if(state.sectionEmpty)query.delete('lesson');else query.set('lesson',state.lesson.id);
-      if(state.contentSection==='pieces'||state.sectionEmpty)query.set('section',state.contentSection);else query.delete('section');
-      if(mode==='replace'||url.href!==location.href)history[mode==='replace'?'replaceState':'pushState'](history.state,'',url.href);
+      const url=new URL(location.href),query=trainerQuery(url);
+      const view={section:state.contentSection,lesson:state.sectionEmpty?null:state.lesson.id};
+      const previousEntryKeys=['privateMelody','publication','challenge','attempt'];
+      if(TRAINER_ROUTES)window.MelodiaNavigation?.trainerSection(view.section);
+      if(!TRAINER_ROUTES&&mode==='replace'&&previousEntryKeys.some(key=>query.has(key)))return;
+      if(mode==='push'&&!sectionOnly&&lessonNavigationTarget(query)===state.lesson&&sectionOf(state.lesson)===view.section)return;
+      if(mode==='push'||!TRAINER_ROUTES){
+        if(serviceTemporaryLessons.has(view.lesson))return;
+        // These parameters describe the entry being left.
+        for(const key of previousEntryKeys)query.delete(key);
+        if(view.lesson&&!(TRAINER_ROUTES&&sectionOnly))query.set('lesson',view.lesson);else query.delete('lesson');
+        if(TRAINER_ROUTES||view.section==='pieces'||!view.lesson)query.set('section',view.section);else query.delete('section');
+      }else if(view.lesson&&query.get('lesson')===view.lesson){
+        query.set('section',view.section);
+      }
+      const method=mode==='replace'?'replaceState':'pushState';
+      if(TRAINER_ROUTES){
+        const destination=TRAINER_ROUTES.trainerUrl(query,url.hash);
+        if(mode==='replace'||url.pathname+url.search+url.hash!==destination)history[method]({...history.state,melodiaTrainer:view},'',destination);
+      }else{
+        url.search=query.toString();
+        if(mode==='replace'||url.href!==location.href)history[method](history.state,'',url.href);
+      }
     }catch(error){console.warn('Не удалось обновить ссылку на выбранный урок:',error);}
   }
-  function restoreLessonNavigation(){
+  function restoreLessonNavigation(event){
     if(!WEB_RUNTIME||!lessonNavigationReady||serviceAccountInvalidated)return;
-    const query=new URLSearchParams(location.search),lesson=lessonNavigationTarget(query);
+    const query=trainerQuery(),section=query.get('section');
+    const hasTarget=['lesson','privateMelody','publication'].some(key=>query.has(key));
+    const saved=TRAINER_ROUTES&&!hasTarget?event?.state?.melodiaTrainer:null;
+    const restored=saved&&(!section||saved.section===section)?lessons.find(item=>item.id===saved.lesson):null;
+    const lesson=lessonNavigationTarget(query)||restored;
     if(lesson&&lesson!==state.lesson){
       if(sectionOf(lesson)!==state.contentSection){state.lessonFilter='';state.sidebarScroll=0;}
       applyLessonSelection(lesson,false);
       document.querySelector('.lesson-name')?.focus?.({preventScroll:true});
-    }else if(!query.has('lesson')&&!query.has('privateMelody')&&!query.has('publication')&&['learning','pieces'].includes(query.get('section'))){
-      setContentSection(query.get('section'),false);
+    }else if(!hasTarget&&['learning','pieces'].includes(section)){
+      setContentSection(section,false);
     }
+    if(TRAINER_ROUTES)window.MelodiaNavigation?.trainerSection(state.contentSection);
   }
   function sectionOf(lesson){return window.MusicCatalog.sectionOf('piano',lesson,themes);}
   function sectionLessons(){return window.MusicCatalog.available('piano',state.contentSection,lessons,themes);}
@@ -2346,7 +2368,7 @@ W - k 6 j s`);
   function loadCatalogWorkspace(){const saved=window.MusicCatalog.readState(localStorage,CATALOG_WORKSPACE_KEY);state.contentSection=saved.section;state.sectionSelected=saved.selected;restoreCatalogSelection();}
   function restoreCatalogSelection(){const next=window.MusicCatalog.resolve('piano',state.contentSection,lessons,themes,state.sectionSelected[state.contentSection]);state.sectionEmpty=!next;if(next){state.lesson=next;state.sectionSelected[state.contentSection]=next.id;}if(state.contentSection==='pieces')state.attemptMode='practice';}
   function clearCatalogNotes(){for(const midi of state.active)stopSound(midi);state.active.clear();state.pcPressedByCode={};state.mouseMidi=null;}
-  function setContentSection(section,updateHistory=true){if(!['learning','pieces'].includes(section)||section===state.contentSection)return;rememberCatalogSelection();clearCatalogNotes();state.preparationSelection=null;state.preparationAttempt=null;resetLessonState(true);state.contentSection=section;state.lessonFilter='';state.sidebarScroll=0;state.sidebarFollowPending=true;restoreCatalogSelection();state.playbackBpm=lessonBpm(state.lesson);rememberCatalogSelection();state.message=section==='learning'?'Обучение: выбери упражнение для следующего навыка.':'Произведения: выбери музыку и разбирай её по фрагментам.';render();if(updateHistory)syncLessonNavigation();}
+  function setContentSection(section,updateHistory=true){if(!['learning','pieces'].includes(section)||section===state.contentSection)return;rememberCatalogSelection();clearCatalogNotes();state.preparationSelection=null;state.preparationAttempt=null;resetLessonState(true);state.contentSection=section;state.lessonFilter='';state.sidebarScroll=0;state.sidebarFollowPending=true;restoreCatalogSelection();state.playbackBpm=lessonBpm(state.lesson);rememberCatalogSelection();state.message=section==='learning'?'Обучение: выбери упражнение для следующего навыка.':'Произведения: выбери музыку и разбирай её по фрагментам.';render();if(updateHistory)syncLessonNavigation('push',Boolean(TRAINER_ROUTES));}
   function applyLessonSelection(l,updateHistory=true){saveSidebarScroll();rememberCatalogSelection();clearCatalogNotes();state.preparationSelection=null;state.preparationAttempt=null;state.lesson=l;state.contentSection=sectionOf(l);state.sectionEmpty=false;state.sidebarFollowPending=true;resetLessonState(true);if(!challengeEligible()||state.contentSection==='pieces')state.attemptMode='practice';rememberCatalogSelection();state.message=openResponsePractice()?'Сыграй знакомый вопрос, выдержи паузу и придумай свой ответ. Сверь его самостоятельно.':(state.contentSection==='pieces'?'Выбран фрагмент: ':'Выбран урок: ')+l.title+'. Нажми первую правильную клавишу.';render();if(updateHistory)syncLessonNavigation();}
   function selectLesson(id){const lesson=lessons.find(item=>item.id===id);if(lesson)applyLessonSelection(lesson);}
   function catalogNavigationHtml(){const learning=window.MusicCatalog.available('piano','learning',lessons,themes).length,works=window.MusicCatalog.works('piano',lessons,themes).length;return '<nav class="catalog-navigation" aria-label="Разделы приложения" role="tablist"><button class="catalog-tab" role="tab" data-content-section="learning" aria-selected="'+(state.contentSection==='learning')+'"><strong><span class="with-sticker">'+sticker('course')+'Обучение</span></strong><small>Уроки и навыки по шагам · '+learning+' упражнений</small></button><button class="catalog-tab" role="tab" data-content-section="pieces" aria-selected="'+(state.contentSection==='pieces')+'"><strong><span class="with-sticker">'+sticker('library')+'Произведения</span></strong><small>Разбор музыки и отработка исполнения · '+works+' произведений</small></button></nav>';}
@@ -3270,7 +3292,7 @@ W - k 6 j s`);
     if(keyboard?.offsetHeight)document.documentElement.style.setProperty('--portal-keyboard-height',keyboard.offsetHeight+'px');
   }
   function render(){
-    if(serviceAccountInvalidated){app.innerHTML='<div class="error-screen"><b>Аккаунт или сессия изменились.</b><p>Личные данные этой вкладки не передаются другому пользователю. Войди заново в прежний аккаунт для продолжения.</p><a href="account.html">Открыть вход</a></div>';return;}
+    if(serviceAccountInvalidated){app.innerHTML='<div class="error-screen"><b>Аккаунт или сессия изменились.</b><p>Личные данные этой вкладки не передаются другому пользователю. Войди заново в прежний аккаунт для продолжения.</p><a href="/account">Открыть вход</a></div>';return;}
     const visible=sectionLessons();state.sectionEmpty=!visible.length&&state.lesson!==serviceCourseOriginal;if(!state.sectionEmpty&&!visible.some(l=>l.id===state.lesson.id)&&state.lesson!==serviceCourseOriginal)restoreCatalogSelection();
     if(state.sectionEmpty){app.innerHTML=catalogNavigationHtml()+'<div class="layout">'+sidebarHtml()+'<main class="main panel"><div class="catalog-empty"><h2>'+(state.contentSection==='pieces'?'Пока нет произведений':'Пока нет упражнений')+'</h2><p>Добавь материал в этот раздел или переключись в другой. Ноты и результаты остальных разделов сохранены.</p></div></main></div>'+editorModalHtml();bindAfterRender();return;}
     if(state.attemptMode==='memory'&&!state.completed)state.message='Играй из памяти; оценка появится после фразы.';
@@ -3454,7 +3476,7 @@ W - k 6 j s`);
   window.addEventListener('error', e=>{ app.innerHTML='<div class="error-screen"><b>Ошибка приложения:</b>\n'+escapeHtml(e.message||e.error||e)+'</div>'; });
   async function loadServicePracticeMelody(){
     if(!serviceClient)return false;
-    const query=new URLSearchParams(location.search),privateId=query.get('privateMelody'),publicId=query.get('publication');
+    const query=trainerQuery(),privateId=query.get('privateMelody'),publicId=query.get('publication');
     if(!privateId&&!publicId)return false;
     if(privateId&&publicId)throw Error('Выбери одну мелодию для открытия.');
     const id=privateId||publicId;
@@ -3484,9 +3506,10 @@ W - k 6 j s`);
     await loadCatalog();
     let servicePractice=false;try{servicePractice=await loadServicePracticeMelody();}catch(error){state.message=error.message;state.messageType='bad';}
     if(!servicePractice){
-      restoreCatalogSelection();const query=new URLSearchParams(location.search),requested=(serviceCourseRequested(query)&&serviceCourseOriginal)||lessons.find(item=>item.id===query.get('lesson'));
-      if(query.get('section')==='pieces')setContentSection('pieces');
-      if(requested){selectLesson(requested.id);if(serviceCourseRequested(query)&&serviceCourseOriginal){state.lesson=serviceCourseOriginal;state.contentSection='learning';state.sectionEmpty=false;resetLessonState(true);}}
+      restoreCatalogSelection();const query=trainerQuery(),requested=(serviceCourseRequested(query)&&serviceCourseOriginal)||lessons.find(item=>item.id===query.get('lesson'));
+      const section=query.get('section');
+      if(section==='pieces'||(TRAINER_ROUTES&&section==='learning'))setContentSection(section,false);
+      if(requested){applyLessonSelection(requested,false);if(serviceCourseRequested(query)&&serviceCourseOriginal){state.lesson=serviceCourseOriginal;state.contentSection='learning';state.sectionEmpty=false;resetLessonState(true);}}
     }
     lessonNavigationReady=true;syncLessonNavigation('replace');
     const initialSidebarFilter=state.lessonFilter;

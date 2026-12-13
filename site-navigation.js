@@ -1,5 +1,62 @@
-(function () {
+(function (root) {
   'use strict';
+
+  const pathId = '[A-Za-z0-9][A-Za-z0-9._~-]*';
+  const validPathId = new RegExp('^' + pathId + '(?![\\s\\S])');
+  const trainerPath = new RegExp('^/trainer(?:/(?:(lessons|pieces)(?:/(' + pathId + '))?|(library|publications)/(' + pathId + ')))?/?$');
+  const melodyKeys = {library: 'privateMelody', publications: 'publication'};
+
+  function trainerQuery(address) {
+    const query = new URLSearchParams(address.search);
+    let pathname;
+    try { pathname = decodeURI(address.pathname); }
+    catch { return query; }
+    const match = trainerPath.exec(pathname);
+    if (!match) return query;
+    const [, catalog, lesson, collection, melody] = match;
+    if (lesson || melody) {
+      for (const key of ['lesson', 'privateMelody', 'publication']) query.delete(key);
+      query.set(lesson ? 'lesson' : melodyKeys[collection], lesson || melody);
+    }
+    if (catalog || collection) query.set('section', catalog === 'lessons' ? 'learning' : 'pieces');
+    return query;
+  }
+
+  function trainerUrl(options, hash = '') {
+    const query = new URLSearchParams(options);
+    const section = query.get('section');
+    const lesson = query.get('lesson');
+    const lessonInPath = validPathId.test(lesson || '');
+    const privateId = query.get('privateMelody');
+    const publicId = query.get('publication');
+    let path = '/trainer';
+    if (privateId || publicId) {
+      const id = privateId || publicId;
+      if (!(privateId && publicId) && validPathId.test(id)) {
+        path += (privateId ? '/library/' : '/publications/') + id;
+        query.delete(privateId ? 'privateMelody' : 'publication');
+        query.delete('section');
+        query.delete('lesson');
+      }
+    } else {
+      if (section === 'pieces') path += '/pieces';
+      else if (section === 'learning' || lessonInPath) path += '/lessons';
+      if (section === 'pieces' || section === 'learning') query.delete('section');
+      if (lessonInPath) {
+        path += '/' + lesson;
+        query.delete('lesson');
+      }
+    }
+    const search = query.toString();
+    return path + (search ? '?' + search : '') + hash;
+  }
+
+  const routes = Object.freeze({trainerPath, trainerQuery, trainerUrl});
+  if (typeof module === 'object' && module.exports) {
+    module.exports = routes;
+    return;
+  }
+  root.MelodiaRoutes = routes;
 
   const groups = {
     root: [
@@ -11,25 +68,25 @@
     ],
     course: [
       {title: 'Маршрут курса', icon: 'course', href: '/#course'},
-      {title: 'Тренажёр', icon: 'keyboard', href: 'trainer.html'},
-      {title: 'Мой прогресс', icon: 'history', href: 'account.html#profile'},
+      {title: 'Тренажёр', icon: 'keyboard', href: '/trainer'},
+      {title: 'Мой прогресс', icon: 'history', href: '/account#profile'},
       {title: 'Настройки обучения', icon: 'settings', href: '/?settings=1'}
     ],
     pieces: [
-      {title: 'Каталог произведений', icon: 'library', href: 'trainer.html?section=pieces'},
-      {title: 'Мои мелодии', icon: 'music', href: 'account.html#library'},
-      {title: 'Мелодии сообщества', icon: 'community', href: 'account.html#public-music'}
+      {title: 'Каталог произведений', icon: 'library', href: '/trainer/pieces'},
+      {title: 'Мои мелодии', icon: 'music', href: '/account#library'},
+      {title: 'Мелодии сообщества', icon: 'community', href: '/account#public-music'}
     ],
     profile: [
-      {title: 'Профиль', icon: 'user', href: 'account.html#profile'},
-      {title: 'Настройки игры', icon: 'settings', href: 'account.html#preferences'},
-      {title: 'Мои мелодии', icon: 'music', href: 'account.html#library'},
-      {title: 'Вход и безопасность', icon: 'shield', href: 'account.html#security'}
+      {title: 'Профиль', icon: 'user', href: '/account#profile'},
+      {title: 'Настройки игры', icon: 'settings', href: '/account#preferences'},
+      {title: 'Мои мелодии', icon: 'music', href: '/account#library'},
+      {title: 'Вход и безопасность', icon: 'shield', href: '/account#security'}
     ]
   };
   const titles = {course: 'Обучение', pieces: 'Произведения', profile: 'Мой аккаунт'};
   const narrow = matchMedia('(max-width: 760px)');
-  let rail, list, identity, toggle, shade, page, user, group = 'root';
+  let rail, list, identity, toggle, shade, page, user, section, group = 'root';
 
   function node(tag, className) {
     const result = document.createElement(tag);
@@ -47,12 +104,14 @@
   function matches(href) {
     const here = new URL(location.href);
     const there = new URL(href, here);
+    if (page === 'trainer' && trainerPath.test(there.pathname)) {
+      return (section || trainerQuery(here).get('section') || 'learning') === (trainerQuery(there).get('section') || 'learning');
+    }
     const path = here.pathname === '/index.html' ? '/' : here.pathname;
     if (path !== there.pathname) return false;
     if (there.searchParams.get('settings')) return here.searchParams.get('settings') === '1';
-    if (path === '/trainer.html') return (here.searchParams.get('section') || 'learning') === (there.searchParams.get('section') || 'learning');
-    if (path === '/account.html' && !here.hash && there.hash === '#profile') return Boolean(user);
-    if (path === '/account.html' && !here.hash && !there.hash) return (here.searchParams.get('mode') || 'login') === (there.searchParams.get('mode') || 'login');
+    if (path === '/account' && !here.hash && there.hash === '#profile') return Boolean(user);
+    if (path === '/account' && !here.hash && !there.hash) return (here.searchParams.get('mode') || 'login') === (there.searchParams.get('mode') || 'login');
     return here.hash === there.hash && here.search === there.search;
   }
 
@@ -83,8 +142,9 @@
         arrow.setAttribute('aria-hidden', 'true');
         arrow.textContent = '›';
         link.append(arrow);
-        if ((item.group === 'course' && ((page === 'trainer' && !location.search.includes('section=pieces')) || location.hash === '#course'))
-            || (item.group === 'pieces' && location.search.includes('section=pieces'))) link.setAttribute('aria-current', 'location');
+        const catalog = page === 'trainer' ? (section || trainerQuery(location).get('section') || 'learning') : null;
+        if ((item.group === 'course' && (catalog === 'learning' || location.hash === '#course'))
+            || (item.group === 'pieces' && catalog === 'pieces')) link.setAttribute('aria-current', 'location');
         link.addEventListener('click', () => { group = item.group; render(true); });
       }
       list.append(link);
@@ -100,9 +160,9 @@
       identity.append(profile);
     } else {
       const login = action('a', 'Войти', 'login');
-      login.href = 'account.html';
+      login.href = '/account';
       const join = action('a', 'Вступить', 'join');
-      join.href = 'account.html?mode=register';
+      join.href = '/account?mode=register';
       if (matches(join.href)) join.setAttribute('aria-current', 'page');
       if (matches(login.href)) login.setAttribute('aria-current', 'page');
       identity.append(login, join);
@@ -165,5 +225,13 @@
     if (rail) { render(); renderIdentity(); }
   }
 
-  window.MelodiaNavigation = Object.freeze({mount, account, refreshIdentity() { if (rail) renderIdentity(); }});
-})();
+  window.MelodiaNavigation = Object.freeze({
+    mount, account,
+    refreshIdentity() { if (rail) renderIdentity(); },
+    trainerSection(value) {
+      if (value === section) return;
+      section = value;
+      if (rail && page === 'trainer') render();
+    }
+  });
+})(typeof window === 'object' ? window : globalThis);
