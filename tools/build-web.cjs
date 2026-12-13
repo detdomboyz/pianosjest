@@ -7,48 +7,6 @@ const ASSETS=Object.freeze(require('../deploy/shared-host/public-assets.json'));
 const {version:courseVersion,webVersion=courseVersion}=require('../package.json');
 const releaseVersion=webVersion.localeCompare(courseVersion,'en',{numeric:true})>0?webVersion:courseVersion;
 
-function startHostedTrainer() {
-  const touch='(pointer: coarse) and (hover: none)';
-  const phone=window.matchMedia(touch+' and (max-width: 760px), '+touch+' and (max-width: 980px) and (max-height: 500px)').matches;
-  if(phone)document.documentElement.dataset.phoneOverview='';
-
-  const program=document.getElementById('trainer-program');
-  if(!program)return;
-
-  const address=new URL(location.href);
-  const view=address.searchParams.get('view');
-  const app=document.getElementById('app');
-  if(view==='overview'||(view!=='full'&&phone)){
-    address.searchParams.set('view','full');
-    document.getElementById('trainer-open-full').href=address.href;
-    document.body.dataset.coral='';
-    app.hidden=true;
-    document.getElementById('trainer-overview').hidden=false;
-    return;
-  }
-
-  const status=document.createElement('p');
-  status.setAttribute('role','status');
-  status.textContent='Открываем тренажёр…';
-  app.append(status);
-  const loading=Array.from(program.content.querySelectorAll('script[src]'),source=>new Promise((resolve,reject)=>{
-    const script=document.createElement('script');
-    // Load in parallel, with the same execution order as the local trainer.
-    script.async=false;
-    script.src=source.getAttribute('src');
-    script.onload=resolve;
-    script.onerror=reject;
-    program.before(script);
-  }));
-  Promise.all(loading).then(()=>{
-    const main=document.createElement('script');
-    main.textContent=program.content.querySelector('script:not([src])').textContent;
-    program.replaceWith(main);
-  }).catch(()=>{
-    status.textContent='Не удалось загрузить тренажёр. Обнови страницу.';
-  });
-}
-
 function assertBuildStorage(outDir){
   if(process.platform!=='win32')return;
   // Resolve existing ancestors before mkdir: a checkout/junction name alone
@@ -91,9 +49,11 @@ function buildWeb({outDir=path.join(ROOT,'dist','web'),service=false}={}){
         const runtime='<script src="web-runtime.js"></script>';
         if(!html.includes(firstScript))throw Error('Runtime insertion anchor missing');
         if(service&&name==='trainer.html'){
-          if(!html.includes('</body>'))throw Error('Trainer program closing anchor missing');
-          html=html.replace(firstScript,'<template id="trainer-program">\n'+firstScript)
-            .replace('</body>','</template>\n'+runtime+'\n</body>');
+          const navigation='<script src="site-navigation.js"></script>';
+          if(!html.includes(navigation)||!html.includes('</body>'))throw Error('Trainer program anchors missing');
+          html=html.replace(navigation,'')
+            .replace(firstScript,'<template id="trainer-program">\n'+firstScript)
+            .replace('</body>','</template>\n'+runtime+'\n'+navigation+'\n</body>');
         }else html=html.replace(firstScript,runtime+'\n'+firstScript);
       }
       if(name==='trainer.html')html=html.replace('<head>','<head>\n  <base href="/">');
@@ -101,9 +61,7 @@ function buildWeb({outDir=path.join(ROOT,'dist','web'),service=false}={}){
     }
     fs.writeFileSync(path.join(outDir,name),output);
   }
-  fs.writeFileSync(path.join(outDir,'web-runtime.js'),service
-    ?"window.PBT_RUNTIME=Object.freeze({mode:'web',storage:'account',serviceVersion:1,gameVersion:1,version:"+JSON.stringify(releaseVersion)+"});\n("+startHostedTrainer.toString()+")();\n"
-    :"window.PBT_RUNTIME=Object.freeze({mode:'web',storage:'browser'});\n");
+  fs.writeFileSync(path.join(outDir,'web-runtime.js'),service?"window.PBT_RUNTIME=Object.freeze({mode:'web',storage:'account',serviceVersion:1,gameVersion:1,version:"+JSON.stringify(releaseVersion)+"});\n":"window.PBT_RUNTIME=Object.freeze({mode:'web',storage:'browser'});\n");
   const manifest={version:releaseVersion,targetDomain:'melodiajest.ru',domainStatus:'registered',mode:'web',storage:service?'account':'browser',nativeCompanion:false,...(service?{serviceVersion:1,gameVersion:1,personalProgress:'database-and-versioned-browser-history',sourceEntries:{'index.html':'learn.html','trainer.html':'index.html'}}:{}),files:{}};
   for(const name of [...ASSETS,'web-runtime.js']){
     const bytes=fs.readFileSync(path.join(outDir,name));

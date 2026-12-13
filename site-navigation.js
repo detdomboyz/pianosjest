@@ -234,4 +234,47 @@
       if (rail && page === 'trainer') render();
     }
   });
+
+  function startHostedTrainer() {
+    const touch = '(pointer: coarse) and (hover: none)';
+    const phone = matchMedia(touch + ' and (max-width: 760px), ' + touch + ' and (max-width: 980px) and (max-height: 500px)').matches;
+    if (phone) document.documentElement.dataset.phoneOverview = '';
+
+    const program = document.getElementById('trainer-program');
+    if (!program) return;
+
+    const address = new URL(location.href);
+    const view = address.searchParams.get('view');
+    const app = document.getElementById('app');
+    if (view === 'overview' || (view !== 'full' && phone)) {
+      address.searchParams.set('view', 'full');
+      document.getElementById('trainer-open-full').href = address.href;
+      document.body.dataset.coral = '';
+      app.hidden = true;
+      document.getElementById('trainer-overview').hidden = false;
+      return;
+    }
+
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = 'Открываем тренажёр…';
+    app.append(status);
+    const loading = Array.from(program.content.querySelectorAll('script[src]'), source => new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      // Load in parallel, with the same execution order as the local trainer.
+      script.async = false;
+      script.src = source.getAttribute('src');
+      script.onload = resolve;
+      script.onerror = reject;
+      program.before(script);
+    }));
+    Promise.all(loading).then(() => {
+      const main = document.createElement('script');
+      main.textContent = program.content.querySelector('script:not([src])').textContent;
+      program.replaceWith(main);
+    }).catch(() => {
+      status.textContent = 'Не удалось загрузить тренажёр. Обнови страницу.';
+    });
+  }
+  if (root.PBT_RUNTIME?.serviceVersion === 1) startHostedTrainer();
 })(typeof window === 'object' ? window : globalThis);

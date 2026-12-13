@@ -123,8 +123,9 @@ test('service export builds its course hub and trainer from their canonical sour
   assert.equal(exported.version,[version,webVersion].sort(byVersion.compare).at(-1));
   assert.equal(fs.readFileSync(path.join(OUT,'index.html'),'utf8'),fs.readFileSync(path.join(ROOT,'learn.html'),'utf8'));
   const original=fs.readFileSync(path.join(ROOT,'index.html'),'utf8')
+    .replace('<script src="site-navigation.js"></script>','')
     .replace('<script src="chopin-theme.js">','<template id="trainer-program">\n<script src="chopin-theme.js">')
-    .replace('</body>','</template>\n<script src="web-runtime.js"></script>\n</body>')
+    .replace('</body>','</template>\n<script src="web-runtime.js"></script>\n<script src="site-navigation.js"></script>\n</body>')
     .replace('<head>','<head>\n  <base href="/">');
   assert.equal(fs.readFileSync(path.join(OUT,'trainer.html'),'utf8'),original);
   assert.match(original,/<base href="\/">[\s\S]*?<script src="web-runtime\.js">/);
@@ -163,6 +164,7 @@ test('service export builds its course hub and trainer from their canonical sour
 test('phone overview defers the trainer and keeps the selected lesson in the full-mode link',async()=>{
   buildWeb({outDir:OUT,service:true});
   const runtime=fs.readFileSync(path.join(OUT,'web-runtime.js'),'utf8');
+  const navigation=fs.readFileSync(path.join(OUT,'site-navigation.js'),'utf8');
   function boot(href,phone,trainer=true) {
     const scripts=[];
     const assigned={};
@@ -181,7 +183,9 @@ test('phone overview defers the trainer and keeps the selected lesson in the ful
       getElementById:id=>({'trainer-program':trainer?program:null,app,'trainer-overview':overview,'trainer-open-full':link})[id],
       createElement:()=>({setAttribute(){}})
     };
-    vm.runInNewContext(runtime,{document,location:{href},URL,window:{matchMedia(query){assigned.media=query;return {matches:phone};}}});
+    const scope=vm.createContext({document,location:{href},URL,URLSearchParams,window:{},matchMedia(query){assigned.media=query;return {matches:phone};}});
+    vm.runInContext(runtime,scope);
+    vm.runInContext(navigation,scope);
     return {scripts,assigned,app,overview,link,phoneOverview:document.documentElement.dataset.phoneOverview};
   }
   const lesson='https://melodiajest.ru/trainer/lessons/course01-01?challenge=1#notes';
