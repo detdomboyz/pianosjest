@@ -105,10 +105,21 @@ body[data-coral] {
 [data-portal-page="trainer"] .layout > .portal-practice-notes { margin: 0; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; }
 [data-portal-page="trainer"] .sidebar { max-height: min(420px, 63dvh); }
 [data-portal-page="trainer"] .keyboard-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
-[data-portal-page="trainer"] .keyboard-tools button { min-height: 36px; }
+[data-portal-page="trainer"] .keyboard-tools .btn {
+  min-height: 36px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  color: var(--text);
+  box-shadow: none;
+}
+[data-portal-page="trainer"] .keyboard-tools .btn:hover { border-color: var(--accent); }
+[data-portal-page="trainer"] .keyboard-tools .btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #211416;
+}
 [data-portal-page="trainer"] .keyboard-tools label { display: flex; align-items: center; gap: 5px; font-size: .79rem; }
 [data-portal-page="trainer"] .keyboard-tools select { width: auto; min-height: 36px; padding: 4px 7px; }
-[data-portal-page="trainer"] .keyboard-tools [aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 [data-portal-page="trainer"] :is(.game-status-panel,.game-result) { background: var(--surface-2); border-color: var(--line); }
 [data-portal-page="trainer"] .game-status-panel { padding: 9px 12px; gap: 9px; }
 [data-portal-page="trainer"] .game-status-panel h2 { font-size: 1rem; margin-bottom: 3px; }

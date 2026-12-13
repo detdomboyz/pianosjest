@@ -87,6 +87,19 @@ test('service export builds its course hub and trainer from their canonical sour
   }
 });
 
+test('exported piano view buttons pair readable text with the background in both states',()=>{
+  buildWeb({outDir:OUT,service:true});
+  const theme=fs.readFileSync(path.join(OUT,'site-theme.css'),'utf8');
+  const rules=new Map([...theme.matchAll(/^\[data-portal-page="trainer"\] \.keyboard-tools \.btn([^{}]*?)\s*\{([^}]+)\}/gm)]
+    .map(([,state,style])=>[state,style]));
+  const unselected=rules.get('')||'';
+  const selected=rules.get('[aria-pressed="true"]')||'';
+  assert.match(unselected,/\bbackground:\s*var\(--surface-2\)/);
+  assert.match(unselected,/(?:^|;)\s*color:\s*var\(--text\)/);
+  assert.match(selected,/\bbackground:\s*var\(--accent\)/);
+  assert.match(selected,/(?:^|;)\s*color:\s*#211416\b/);
+});
+
 test('actual web app saves/loads private edits without calling any server API or native bridge',async()=>{
   const data=new Map();const storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)};
   let requests=0,streams=0;
