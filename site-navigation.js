@@ -52,6 +52,7 @@
     if (there.searchParams.get('settings')) return here.searchParams.get('settings') === '1';
     if (path === '/trainer.html') return (here.searchParams.get('section') || 'learning') === (there.searchParams.get('section') || 'learning');
     if (path === '/account.html' && !here.hash && there.hash === '#profile') return Boolean(user);
+    if (path === '/account.html' && !here.hash && !there.hash) return (here.searchParams.get('mode') || 'login') === (there.searchParams.get('mode') || 'login');
     return here.hash === there.hash && here.search === there.search;
   }
 
@@ -100,7 +101,7 @@
     } else {
       const login = action('a', 'Войти', 'login');
       login.href = 'account.html';
-      const join = action('a', 'Регистрация', 'join');
+      const join = action('a', 'Вступить', 'join');
       join.href = 'account.html?mode=register';
       if (matches(join.href)) join.setAttribute('aria-current', 'page');
       if (matches(login.href)) login.setAttribute('aria-current', 'page');
@@ -164,5 +165,5 @@
     if (rail) { render(); renderIdentity(); }
   }
 
-  window.MelodiaNavigation = Object.freeze({mount, account});
+  window.MelodiaNavigation = Object.freeze({mount, account, refreshIdentity() { if (rail) renderIdentity(); }});
 })();

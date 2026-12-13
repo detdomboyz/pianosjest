@@ -68,6 +68,13 @@ test('service export builds its course hub and trainer from their canonical sour
   assert.equal(fs.readFileSync(path.join(OUT,'index.html'),'utf8'),fs.readFileSync(path.join(ROOT,'learn.html'),'utf8'));
   const original=fs.readFileSync(path.join(ROOT,'index.html'),'utf8').replace('<script src="chopin-theme.js">','<script src="web-runtime.js"></script>\n<script src="chopin-theme.js">');assert.equal(fs.readFileSync(path.join(OUT,'trainer.html'),'utf8'),original);
   assert.match(fs.readFileSync(path.join(OUT,'web-runtime.js'),'utf8'),/serviceVersion:1,gameVersion:1/);
+  const account=fs.readFileSync(path.join(OUT,'account.html'),'utf8');
+  assert.match(account,/<button id="show-login"[^>]*>Войти<\/button>/);
+  assert.match(account,/<button id="show-register"[^>]*>Вступить<\/button>/);
+  assert.match(account,/id="libreta-sign-in"[^>]*data-libreta-mode="login"/);
+  for(const [provider,label] of [['google','Google'],['yandex','Яндекс']]) {
+    assert.match(account,new RegExp('<button[^>]*data-libreta-mode="login"[^>]*data-provider="'+provider+'"[^>]*>[\\s\\S]*?<span data-label>Войти через '+label+'<\\/span>'));
+  }
   const stickers=fs.readFileSync(path.join(OUT,'stickers.svg'),'utf8');
   const symbols=new Set([...stickers.matchAll(/<symbol id="([^"]+)"/g)].map(match=>match[1]));
   for(const name of ['index.html','trainer.html','account.html']){

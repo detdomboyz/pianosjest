@@ -26,8 +26,8 @@
     <div class="auth-panel">
       <div class="auth-content">
         <div class="auth-mode-switch" role="group" aria-label="Вход или регистрация">
-          <button id="show-login" type="button" aria-pressed="true">Вход</button>
-          <button id="show-register" type="button" aria-pressed="false">Регистрация</button>
+          <button id="show-login" type="button" aria-pressed="true">Войти</button>
+          <button id="show-register" type="button" aria-pressed="false">Вступить</button>
         </div>
         <h1 id="auth-title" tabindex="-1">Войти в melodiajest</h1>
         <p class="auth-lead" id="auth-lead">Продолжи уроки и открой свои мелодии.</p>
@@ -35,17 +35,17 @@
         <div class="auth-providers" id="libreta-login" hidden>
           <button class="primary auth-libreta" id="libreta-sign-in" type="button" data-libreta-mode="login">
             <span class="auth-provider-mark" aria-hidden="true">l</span>
-            <span data-label>Войти через libreta</span><svg class="sticker auth-provider-arrow" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#next"></use></svg>
+            <span data-label>Войти через libreta (SSO)</span><svg class="sticker auth-provider-arrow" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#next"></use></svg>
           </button>
           <div class="auth-social" role="group" aria-label="Другие способы входа через libreta">
-            <button type="button" aria-label="Войти через Google" data-libreta-mode="login" data-provider="google">
-              <span class="auth-social-mark google" aria-hidden="true">G</span><span data-label>Google</span>
+            <button type="button" data-libreta-mode="login" data-provider="google">
+              <span class="auth-social-mark google" aria-hidden="true">G</span><span data-label>Войти через Google</span>
             </button>
-            <button type="button" aria-label="Войти через Яндекс" data-libreta-mode="login" data-provider="yandex">
-              <span class="auth-social-mark yandex" aria-hidden="true">Я</span><span data-label>Яндекс</span>
+            <button type="button" data-libreta-mode="login" data-provider="yandex">
+              <span class="auth-social-mark yandex" aria-hidden="true">Я</span><span data-label>Войти через Яндекс</span>
             </button>
           </div>
-          <p>Google и Яндекс открываются через libreta.</p>
+          <p>Google и Яндекс используют тот же аккаунт libreta.</p>
         </div>
         <div class="auth-divider" id="auth-divider" hidden>или по логину</div>
         <form id="auth-form" class="auth-form">

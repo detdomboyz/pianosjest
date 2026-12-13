@@ -6,7 +6,7 @@
   const items=new Map();let authKind='login',editing=null,draftEntry=null,imported=null,publishItem=null,dirty=false,recoveryCode='',publicOffset=0,preferenceBase=null,profileBase=null,publicLoaded=false,publicLoading=false,loadedAccount=null,workspaceReady=false,melodyOperation=crypto.randomUUID(),feedbackOperation=crypto.randomUUID();
   const authViews={
     login:{title:'Войти в melodiajest',lead:'Продолжи уроки и открой свои мелодии.',action:'Войти по логину',icon:'login'},
-    register:{title:'Создать аккаунт',lead:'Начни с первого урока. Результаты и настройки будут доступны в профиле.',action:'Создать аккаунт',icon:'join'},
+    register:{title:'Создать аккаунт',lead:'Начни с первого урока. Результаты и настройки будут доступны в профиле.',action:'Вступить',icon:'join'},
     recover:{title:'Восстановить доступ',lead:'Введи логин и резервный код, чтобы задать новый пароль.',action:'Сохранить новый пароль',icon:'key'}
   };
   let captchaBundle, captchaWidget, captchaProof='', captchaMode='', captchaRevision=0;
@@ -97,6 +97,7 @@
       const url=new URL(location.href);
       if(login)url.searchParams.delete('mode');else url.searchParams.set('mode',kind);
       history.replaceState(null,'',url.pathname+url.search+url.hash);
+      window.MelodiaNavigation?.refreshIdentity();
       $('auth-title').focus();
     }
     setPasswordVisible(false);providerVisibility(client.status());resetCaptcha();

@@ -67,7 +67,21 @@ body[data-coral] {
 .portal-chevron { margin-left: auto; font-size: 1.15rem; }
 .portal-group-name { margin: 8px 10px 3px; font-size: .94rem; color: var(--text); }
 .portal-rail .portal-back { color: var(--accent); }
-.portal-identity { margin-top: auto; border-top: 1px solid var(--line); padding-top: 9px; }
+.portal-identity {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.portal-identity a.portal-link {
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 3px;
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+.portal-identity a.portal-link .sticker { --sticker-size: 16px; }
 .portal-menu-bar { display: none; }
 .portal-menu-shade { position: fixed; inset: 0; background: #000a; z-index: 19; }
 
