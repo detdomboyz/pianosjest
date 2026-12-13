@@ -209,7 +209,7 @@ test('phone overview defers the trainer and keeps the selected lesson in the ful
   }
 });
 
-test('trainer keyboard puts compact octave markers in its toolbar and keeps its accessible name',()=>{
+test('trainer keyboard shows octave markers only on the keys in both views',()=>{
   const serviceClient={storage:{getItem(){return null;},setItem(){throw Error('No personal writes');}}};
   const app=loadApp({serviceClient});
   app.state.showOctaveStart=true;
@@ -218,10 +218,20 @@ test('trainer keyboard puts compact octave markers in its toolbar and keeps its 
   const panel=app.keyboardPanelHtml();
   assert.match(panel,/class="keyboard-panel" role="region" aria-label="Клавиши пианино"/);
   assert.doesNotMatch(panel,/<h[1-6]\b|Виртуальное пианино/);
-  assert.match(panel,/class="keyboard-tools"[\s\S]*title="C4 начало октавы">C4<\/span>[\s\S]*<div id="keyboard-root"/);
+  assert.doesNotMatch(panel,/octave-strip|octave-chip|начало октавы/);
+  const [toolbar,keys]=panel.split('<div id="keyboard-root"');
+  assert.doesNotMatch(toolbar,/oct-marker/);
+  const octaveNames=html=>[...html.matchAll(/<span class="oct-marker">(C\d+)<\/span>/g)].map(match=>match[1]);
+  assert.deepEqual(octaveNames(keys),['C1','C2','C3','C4','C5','C6','C7','C8']);
   assert.equal((panel.match(/\bdata-midi="/g)||[]).length,88);
+  app.state.keyboardView='focus';
+  app.state.keyboardOctave=60;
+  assert.deepEqual(octaveNames(app.keyboardPanelHtml()),['C3','C4','C5']);
+  app.state.showOctaveStart=false;
+  assert.doesNotMatch(app.keyboardPanelHtml(),/oct-marker/);
+  app.state.showOctaveStart=true;
   app.state.attemptMode='memory';
-  assert.doesNotMatch(app.keyboardPanelHtml(),/keyboard-tools|octave-chip|data-midi=/);
+  assert.doesNotMatch(app.keyboardPanelHtml(),/keyboard-tools|oct-marker|data-midi=/);
 });
 
 test('exported piano view buttons pair readable text with the background in both states',()=>{

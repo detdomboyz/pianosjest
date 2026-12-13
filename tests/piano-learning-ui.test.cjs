@@ -100,7 +100,8 @@ test('repeated single-note targets request a new attack, exact timing replaces t
   const a=loadApp();a.state.lesson=a.lessons.find(l=>l.id==='course08-06');a.state.stepIndex=3;
   assert.match(a.currentNoteHtml(),/Повтор звука/);assert.doesNotMatch(a.currentNoteHtml(),/быстро из фигурной группы/);assert.match(a.currentNoteHtml(),/восьмая/);
   a.state.stepIndex=2;assert.doesNotMatch(a.currentNoteHtml(),/Повтор звука/);a.state.stepIndex=3;
-  assert.match(a.octaveChipsHtml(),/C4 начало октавы/);
-  a.state.attemptMode='memory';assert.doesNotMatch(a.currentNoteHtml(),/Повтор звука|восьмая|G4|быстро из фигурной группы/);assert.equal(a.octaveChipsHtml(),'');
-  a.state.attemptMode='practice';assert.match(a.octaveChipsHtml(),/C4 начало октавы/);a.state.lesson.rhythm=undefined;assert.match(a.currentNoteHtml(),/быстро из фигурной группы/);
+  assert.match(a.keyboardPanelHtml(),/<span class="oct-marker">C4<\/span>/);
+  assert.doesNotMatch(a.keyboardPanelHtml(),/octave-strip|octave-chip|начало октавы/);
+  a.state.attemptMode='memory';assert.doesNotMatch(a.currentNoteHtml(),/Повтор звука|восьмая|G4|быстро из фигурной группы/);assert.doesNotMatch(a.keyboardPanelHtml(),/oct-marker|data-midi=/);
+  a.state.attemptMode='practice';assert.match(a.keyboardPanelHtml(),/<span class="oct-marker">C4<\/span>/);a.state.lesson.rhythm=undefined;assert.match(a.currentNoteHtml(),/быстро из фигурной группы/);
 });
