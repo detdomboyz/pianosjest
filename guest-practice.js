@@ -42,7 +42,7 @@
     return;
   }
   const panel = document.getElementById('guest-practice');
-  if (!panel) return;
+  if (!panel || document.documentElement.hasAttribute('data-phone-overview')) return;
   const listen = document.getElementById('demo-listen');
   const start = document.getElementById('demo-start');
   const tempo = document.getElementById('demo-tempo');

@@ -37,7 +37,7 @@ function loadApp(options={}) {
     loadCatalog,saveCatalog,connectMidiBridgeEvents,launchMidiKeyboardProgram,selectMidiInput,refreshMidiDevices,
     catalogSaveSnapshot,retryCatalogSave,catalogSaveNoticeHtml,persistBrowserCatalog,
     catalogExportText,importCatalogText,legacyProgressStore,preparationCapture,fragmentCapture,setPreparationScope,activePreparationFragment,visibleStepCount,preparationScopeHtml,preparationLogHtml,preparePreparationExport,canExposePreparationExport,inspectPreparationImport,preparationInspectionHtml,preparationInspectionText,preparationImportStore,comparePreparationImport,applyPreparationImport,restorePreparationImportSource,canApplyPreparationImport,preparationImportResultText,
-    lessonTitle,sidebarHtml,bindAfterRender,handleServiceAccountChange,setAttemptMode,setBlindMode,startMemoryCheck,currentNoteHtml,octaveChipsHtml,startPlayback,stopPlayback,pausePlayback,playbackTick,playbackDurations,playPreviewMidi,renderPlaybackOnly,scoreViewHtml,changePracticeBpm,attemptEndingWindow,maybeCompleteEnding,lessonStatusText,
+    lessonTitle,sidebarHtml,bindAfterRender,handleServiceAccountChange,setAttemptMode,setBlindMode,startMemoryCheck,currentNoteHtml,octaveChipsHtml,keyboardPanelHtml,startPlayback,stopPlayback,pausePlayback,playbackTick,playbackDurations,playPreviewMidi,renderPlaybackOnly,scoreViewHtml,changePracticeBpm,attemptEndingWindow,maybeCompleteEnding,lessonStatusText,
     setTestLesson:lesson=>{state.lesson=lesson;resetLessonState();}
   };`;
   // The explicit marker makes unexpected startup changes fail loudly.

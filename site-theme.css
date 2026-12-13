@@ -114,12 +114,20 @@ body[data-coral] {
 @media (min-width: 1121px) {
   [data-portal-page="trainer"] .catalog-sidebar { top: 56px; }
 }
-[data-portal-page="trainer"] .keyboard-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+[data-portal-page="trainer"] .keyboard-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 5px; }
 [data-portal-page="trainer"] .keyboard-tools .btn {
-  min-height: 36px;
+  appearance: none;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 8px;
   background: var(--surface-2);
   border: 1px solid var(--line);
   color: var(--text);
+  -webkit-text-fill-color: currentColor;
+  font-size: .82rem;
+  font-weight: 650;
+  line-height: 1.15;
+  white-space: nowrap;
   box-shadow: none;
 }
 [data-portal-page="trainer"] .keyboard-tools .btn:hover { border-color: var(--accent); }
@@ -129,39 +137,124 @@ body[data-coral] {
   color: #211416;
 }
 [data-portal-page="trainer"] .keyboard-tools label { display: flex; align-items: center; gap: 5px; font-size: .79rem; }
-[data-portal-page="trainer"] .keyboard-tools select { width: auto; min-height: 36px; padding: 4px 7px; }
+[data-portal-page="trainer"] .keyboard-tools select { width: auto; min-height: 32px; padding: 3px 7px; font-size: .82rem; }
+[data-portal-page="trainer"] .keyboard-tools .octave-strip { gap: 4px; margin: 0 0 0 auto; align-items: center; }
+[data-portal-page="trainer"] .keyboard-tools .octave-chip { padding: 1px 5px; font-size: .72rem; white-space: nowrap; }
 [data-portal-page="trainer"] :is(.game-status-panel,.game-result) { background: var(--surface-2); border-color: var(--line); }
 [data-portal-page="trainer"] .game-status-panel { padding: 9px 12px; gap: 9px; }
 [data-portal-page="trainer"] .game-status-panel h2 { font-size: 1rem; margin-bottom: 3px; }
 [data-portal-page="trainer"] .player-account-status[data-state="info"] { margin: 4px 0; padding: 5px 8px; }
 [data-portal-page="trainer"] .player-course-return { display: none; }
-[data-portal-page="trainer"] .keyboard-head .mini { display: none; }
 
 @media(min-width: 761px) and (min-height: 560px) {
   [data-portal-page="trainer"].portal-ready { --piano-key-height: clamp(104px, 20dvh, 204px); }
   [data-portal-page="trainer"].portal-ready .layout:has(.keyboard-panel .piano) .catalog-sidebar {
-    height: min(680px, calc(100dvh - var(--portal-keyboard-height, calc(var(--piano-key-height) + 116px)) - 64px));
+    height: min(680px, calc(100dvh - var(--portal-keyboard-height, calc(var(--piano-key-height) + 52px)) - 64px));
   }
-  [data-portal-page="trainer"].portal-ready #app:not(:has(.keyboard-panel .piano-scroll > p)) .layout {
-    padding-bottom: calc(var(--piano-key-height) + 99px);
+  [data-portal-page="trainer"].portal-ready .layout:has(.keyboard-panel .piano) {
+    padding-bottom: calc(var(--portal-keyboard-height, calc(var(--piano-key-height) + 52px)) + 12px);
   }
   [data-portal-page="trainer"].portal-ready .layout > .keyboard-panel:has(.piano) {
     position: fixed;
     inset: auto 0 0;
     z-index: 15;
     border-radius: 9px 9px 0 0;
-    padding: 7px clamp(8px, 1.2vw, 18px) 9px;
+    padding: 5px clamp(8px, 1.2vw, 18px) 6px;
     box-shadow: 0 -12px 25px #0005;
   }
-  [data-portal-page="trainer"] .keyboard-panel:has(.piano) .keyboard-head { margin: 0 0 3px; }
-  [data-portal-page="trainer"] .keyboard-panel:has(.piano) .keyboard-head h2 { font-size: .88rem; }
   [data-portal-page="trainer"] .keyboard-panel:has(.piano) .piano-scroll { padding-bottom: 0; }
   [data-portal-page="trainer"] .keyboard-panel .piano { height: var(--piano-key-height); }
   [data-portal-page="trainer"] .keyboard-panel .key.white { height: 100%; }
   [data-portal-page="trainer"] .keyboard-panel .key.black { height: 62%; }
-  [data-portal-page="trainer"] .keyboard-panel .octave-strip { margin-top: 3px; }
-  [data-portal-page="trainer"] .keyboard-panel .octave-chip { font-size: .7rem; }
 }
+
+.trainer-overview {
+  max-width: 590px;
+  margin: 0 auto;
+  padding: clamp(22px, 5vw, 44px) clamp(16px, 5vw, 28px) 36px;
+}
+.trainer-overview-brand {
+  width: fit-content;
+  margin-bottom: 22px;
+  color: var(--text);
+  font-weight: 700;
+}
+.trainer-overview-brand .sticker, .trainer-overview-features .sticker { color: var(--accent); }
+.trainer-overview h1 {
+  margin: 0 0 10px;
+  font-size: clamp(32px, 8vw, 46px);
+  font-weight: 650;
+  line-height: 1.07;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.trainer-overview-lead { margin: 0; color: var(--muted); line-height: 1.5; }
+.trainer-overview-example {
+  margin: 22px 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+}
+.trainer-overview-notes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.trainer-overview-notes li {
+  padding: 5px 0;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 650;
+  text-align: center;
+}
+.trainer-overview-notes li:first-child { background: var(--accent); color: #211416; }
+.trainer-overview-keys {
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  min-height: 76px;
+}
+.trainer-overview-keys span {
+  position: relative;
+  display: grid;
+  align-content: end;
+  padding: 4px 0;
+  border-radius: 0 0 5px 5px;
+  background: #e7e2e8;
+  color: #26202a;
+  font-size: .72rem;
+  text-align: center;
+}
+.trainer-overview-keys span:first-child { background: var(--accent); }
+.trainer-overview-keys span:not(:nth-child(3), :last-child)::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto auto calc(100% + 1px);
+  width: 58%;
+  height: 58%;
+  border-radius: 0 0 4px 4px;
+  background: #1c1820;
+  content: "";
+  transform: translateX(-50%);
+}
+.trainer-overview-example figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.trainer-overview-features { display: grid; gap: 13px; margin: 0 0 24px; padding: 0; list-style: none; }
+.trainer-overview-features li { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 10px; }
+.trainer-overview-features h2 { margin: 0 0 3px; font-size: 1rem; line-height: 1.3; }
+.trainer-overview-features p { margin: 0; color: var(--muted); font-size: .93rem; line-height: 1.42; }
+.trainer-overview-actions { display: flex; flex-direction: column; align-items: start; gap: 7px; }
+.trainer-overview-actions a { min-height: 44px; }
+.trainer-overview-actions .text-link { display: inline-flex; align-items: center; }
 
 .account-page[data-coral] > main { padding: clamp(18px, 3.2vw, 44px) clamp(16px, 4vw, 52px) 54px; }
 .account-page[data-coral] :is(.workspace-nav,[data-workspace-tabs]) { gap: 6px 12px; }
@@ -177,6 +270,12 @@ body[data-coral] {
 .campus[data-coral] main { padding: clamp(20px, 3.3vw, 45px) clamp(16px, 3.6vw, 45px); }
 .campus[data-coral] h1 { font-size: clamp(35px, 6vw, 61px); line-height: 1.04; letter-spacing: -.045em; }
 .campus[data-coral] .studio-hero { padding: 0 0 24px; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: clamp(18px, 3vw, 44px); }
+.phone-course-intro { display: none; }
+[data-phone-overview] .campus .phone-course-intro { display: block; padding-bottom: 20px; }
+[data-phone-overview] .campus[data-coral] .studio-hero { display: none; }
+.phone-course-intro h1 { margin: 0 0 10px; }
+.phone-course-intro p { max-width: 40ch; margin: 0 0 14px; color: var(--muted); line-height: 1.45; }
+.phone-course-intro .primary-action { min-height: 44px; }
 .studio-hero .hero-lead { margin: 10px 0 18px; font-size: clamp(15px, 2vw, 18px); }
 .studio-hero .hero-foot { color: var(--muted); font-size: .87rem; margin-top: 12px; }
 .studio-hero .hero-actions { flex-wrap: wrap; gap: 9px; }

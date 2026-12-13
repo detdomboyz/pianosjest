@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const {once}=require('node:events');
 const {buildWeb,ASSETS}=require('../tools/build-web.cjs');
 const {makeWebServer}=require('../tools/serve-web.cjs');
@@ -122,7 +123,8 @@ test('service export builds its course hub and trainer from their canonical sour
   assert.equal(exported.version,[version,webVersion].sort(byVersion.compare).at(-1));
   assert.equal(fs.readFileSync(path.join(OUT,'index.html'),'utf8'),fs.readFileSync(path.join(ROOT,'learn.html'),'utf8'));
   const original=fs.readFileSync(path.join(ROOT,'index.html'),'utf8')
-    .replace('<script src="chopin-theme.js">','<script src="web-runtime.js"></script>\n<script src="chopin-theme.js">')
+    .replace('<script src="chopin-theme.js">','<template id="trainer-program">\n<script src="chopin-theme.js">')
+    .replace('</body>','</template>\n<script src="web-runtime.js"></script>\n</body>')
     .replace('<head>','<head>\n  <base href="/">');
   assert.equal(fs.readFileSync(path.join(OUT,'trainer.html'),'utf8'),original);
   assert.match(original,/<base href="\/">[\s\S]*?<script src="web-runtime\.js">/);
@@ -158,6 +160,66 @@ test('service export builds its course hub and trainer from their canonical sour
   }
 });
 
+test('phone overview defers the trainer and keeps the selected lesson in the full-mode link',async()=>{
+  buildWeb({outDir:OUT,service:true});
+  const runtime=fs.readFileSync(path.join(OUT,'web-runtime.js'),'utf8');
+  function boot(href,phone,trainer=true) {
+    const scripts=[];
+    const assigned={};
+    const program={
+      content:{
+        querySelectorAll:()=>['chopin-theme.js','fingering.js'].map(src=>({getAttribute:()=>src})),
+        querySelector:()=>({textContent:'/* trainer entry */'})
+      },
+      before(script){scripts.push(script);},
+      replaceWith(script){assigned.main=script.textContent;}
+    };
+    const app={hidden:false,append(){}},overview={hidden:true},link={};
+    const document={
+      body:{dataset:{}},
+      documentElement:{dataset:{}},
+      getElementById:id=>({'trainer-program':trainer?program:null,app,'trainer-overview':overview,'trainer-open-full':link})[id],
+      createElement:()=>({setAttribute(){}})
+    };
+    vm.runInNewContext(runtime,{document,location:{href},URL,window:{matchMedia(query){assigned.media=query;return {matches:phone};}}});
+    return {scripts,assigned,app,overview,link,phoneOverview:document.documentElement.dataset.phoneOverview};
+  }
+  const lesson='https://melodiajest.ru/trainer/lessons/course01-01?challenge=1#notes';
+  const mobile=boot(lesson,true);
+  assert.match(mobile.assigned.media,/\(pointer: coarse\)/);
+  assert.equal(mobile.app.hidden,true);
+  assert.equal(mobile.overview.hidden,false);
+  assert.equal(mobile.scripts.length,0);
+  assert.equal(mobile.link.href,lesson.replace('#notes','&view=full#notes'));
+  assert.equal(boot('https://melodiajest.ru/',true,false).phoneOverview,'');
+  assert.equal(boot('https://melodiajest.ru/',false,false).phoneOverview,undefined);
+  for(const entry of [boot(lesson,false),boot(mobile.link.href,true)]){
+    assert.equal(entry.overview.hidden,true);
+    assert.equal(entry.app.hidden,false);
+    assert.deepEqual(entry.scripts.map(script=>[script.src,script.async]),[['chopin-theme.js',false],['fingering.js',false]]);
+    entry.scripts[0].onload();
+    assert.equal(entry.assigned.main,undefined);
+    entry.scripts[1].onload();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.equal(entry.assigned.main,'/* trainer entry */');
+  }
+});
+
+test('trainer keyboard puts compact octave markers in its toolbar and keeps its accessible name',()=>{
+  const serviceClient={storage:{getItem(){return null;},setItem(){throw Error('No personal writes');}}};
+  const app=loadApp({serviceClient});
+  app.state.showOctaveStart=true;
+  app.state.keyboardSize=88;
+  app.state.keyboardView='full';
+  const panel=app.keyboardPanelHtml();
+  assert.match(panel,/class="keyboard-panel" role="region" aria-label="Клавиши пианино"/);
+  assert.doesNotMatch(panel,/<h[1-6]\b|Виртуальное пианино/);
+  assert.match(panel,/class="keyboard-tools"[\s\S]*title="C4 начало октавы">C4<\/span>[\s\S]*<div id="keyboard-root"/);
+  assert.equal((panel.match(/\bdata-midi="/g)||[]).length,88);
+  app.state.attemptMode='memory';
+  assert.doesNotMatch(app.keyboardPanelHtml(),/keyboard-tools|octave-chip|data-midi=/);
+});
+
 test('exported piano view buttons pair readable text with the background in both states',()=>{
   buildWeb({outDir:OUT,service:true});
   const theme=fs.readFileSync(path.join(OUT,'site-theme.css'),'utf8');
@@ -167,6 +229,7 @@ test('exported piano view buttons pair readable text with the background in both
   const selected=rules.get('[aria-pressed="true"]')||'';
   assert.match(unselected,/\bbackground:\s*var\(--surface-2\)/);
   assert.match(unselected,/(?:^|;)\s*color:\s*var\(--text\)/);
+  assert.match(unselected,/-webkit-text-fill-color:\s*currentColor/);
   assert.match(selected,/\bbackground:\s*var\(--accent\)/);
   assert.match(selected,/(?:^|;)\s*color:\s*#211416\b/);
 });
