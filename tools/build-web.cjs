@@ -4,6 +4,8 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const ROOT=path.resolve(__dirname,'..');
 const ASSETS=Object.freeze(require('../deploy/shared-host/public-assets.json'));
+const {version:courseVersion,webVersion=courseVersion}=require('../package.json');
+const releaseVersion=webVersion.localeCompare(courseVersion,'en',{numeric:true})>0?webVersion:courseVersion;
 function assertBuildStorage(outDir){
   if(process.platform!=='win32')return;
   // Resolve existing ancestors before mkdir: a checkout/junction name alone
@@ -49,8 +51,8 @@ function buildWeb({outDir=path.join(ROOT,'dist','web'),service=false}={}){
     }
     fs.writeFileSync(path.join(outDir,name),output);
   }
-  fs.writeFileSync(path.join(outDir,'web-runtime.js'),service?"window.PBT_RUNTIME=Object.freeze({mode:'web',storage:'account',serviceVersion:1,gameVersion:1,version:"+JSON.stringify(require('../package.json').version)+"});\n":"window.PBT_RUNTIME=Object.freeze({mode:'web',storage:'browser'});\n");
-  const manifest={version:require('../package.json').version,targetDomain:'melodiajest.ru',domainStatus:'registered',mode:'web',storage:service?'account':'browser',nativeCompanion:false,...(service?{serviceVersion:1,gameVersion:1,personalProgress:'database-and-versioned-browser-history',sourceEntries:{'index.html':'learn.html','trainer.html':'index.html'}}:{}),files:{}};
+  fs.writeFileSync(path.join(outDir,'web-runtime.js'),service?"window.PBT_RUNTIME=Object.freeze({mode:'web',storage:'account',serviceVersion:1,gameVersion:1,version:"+JSON.stringify(releaseVersion)+"});\n":"window.PBT_RUNTIME=Object.freeze({mode:'web',storage:'browser'});\n");
+  const manifest={version:releaseVersion,targetDomain:'melodiajest.ru',domainStatus:'registered',mode:'web',storage:service?'account':'browser',nativeCompanion:false,...(service?{serviceVersion:1,gameVersion:1,personalProgress:'database-and-versioned-browser-history',sourceEntries:{'index.html':'learn.html','trainer.html':'index.html'}}:{}),files:{}};
   for(const name of [...ASSETS,'web-runtime.js']){
     const bytes=fs.readFileSync(path.join(outDir,name));
     manifest.files[name]={bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};

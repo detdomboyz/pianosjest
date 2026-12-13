@@ -65,9 +65,14 @@ test('static preview rejects API mutations, native launch, source files and enco
 });
 test('service export builds its course hub and trainer from their canonical sources without a second music algorithm',()=>{
   const exported=buildWeb({outDir:OUT,service:true});assert.equal(exported.gameVersion,1);assert.equal(exported.personalProgress,'database-and-versioned-browser-history');assert.deepEqual(exported.sourceEntries,{'index.html':'learn.html','trainer.html':'index.html'});
+  const {version,webVersion=version}=require('../package.json');
+  const byVersion=new Intl.Collator('en',{numeric:true});
+  assert.equal(exported.version,[version,webVersion].sort(byVersion.compare).at(-1));
   assert.equal(fs.readFileSync(path.join(OUT,'index.html'),'utf8'),fs.readFileSync(path.join(ROOT,'learn.html'),'utf8'));
   const original=fs.readFileSync(path.join(ROOT,'index.html'),'utf8').replace('<script src="chopin-theme.js">','<script src="web-runtime.js"></script>\n<script src="chopin-theme.js">');assert.equal(fs.readFileSync(path.join(OUT,'trainer.html'),'utf8'),original);
-  assert.match(fs.readFileSync(path.join(OUT,'web-runtime.js'),'utf8'),/serviceVersion:1,gameVersion:1/);
+  const runtime=fs.readFileSync(path.join(OUT,'web-runtime.js'),'utf8');
+  assert.match(runtime,/serviceVersion:1,gameVersion:1/);
+  assert.ok(runtime.includes('version:'+JSON.stringify(exported.version)));
   const account=fs.readFileSync(path.join(OUT,'account.html'),'utf8');
   assert.match(account,/<button id="show-login"[^>]*>Войти<\/button>/);
   assert.match(account,/<button id="show-register"[^>]*>Вступить<\/button>/);
