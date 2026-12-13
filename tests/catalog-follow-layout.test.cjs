@@ -30,6 +30,18 @@ test('a collapsed catalogue leaves the selected row to be followed on opening',(
  f.side.clientHeight=200;f.app.restoreSidebarPosition();f.flush();
  assert.equal(f.inside(),true);assert.equal(f.app.state.sidebarFollowPending,false);
 });
+test('the portal catalog gets the rendered keyboard height on mount and resize',()=>{
+ const keyboard={offsetHeight:260},measurements=new Map(),events=new Map();
+ const root={querySelector(selector){return selector==='.layout > .keyboard-panel'?keyboard:null;}};
+ const document={documentElement:{style:{setProperty:(name,value)=>measurements.set(name,value)}},
+  getElementById:id=>id==='app'?root:null,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}};
+ const serviceClient={storage:{getItem(){return null;},setItem(){throw Error('No private writes');}},status(){return{user:null,locked:false};}};
+ const app=loadApp({document,serviceClient,onWindowEvent:(name,fn)=>events.set(name,fn)});
+ app.state.keyWidthMode='manual';app.bindAfterRender();
+ assert.equal(measurements.get('--portal-keyboard-height'),'260px');
+ keyboard.offsetHeight=295;events.get('resize')();
+ assert.equal(measurements.get('--portal-keyboard-height'),'295px');
+});
 test('a stale follow callback cannot scroll a replaced sidebar',()=>{
  const f=fixture();f.app.restoreSidebarPosition();f.grow();const n=f.writes();f.replaceSide();f.flush();assert.equal(f.writes(),n);
 });

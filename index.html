@@ -3264,6 +3264,11 @@ W - k 6 j s`);
       details.append(summary,...supporting);layout.append(details);
     }
   }
+  function syncPortalKeyboardHeight(){
+    if(!PORTAL_SITE)return;
+    const keyboard=app?.querySelector?.('.layout > .keyboard-panel');
+    if(keyboard?.offsetHeight)document.documentElement.style.setProperty('--portal-keyboard-height',keyboard.offsetHeight+'px');
+  }
   function render(){
     if(serviceAccountInvalidated){app.innerHTML='<div class="error-screen"><b>Аккаунт или сессия изменились.</b><p>Личные данные этой вкладки не передаются другому пользователю. Войди заново в прежний аккаунт для продолжения.</p><a href="account.html">Открыть вход</a></div>';return;}
     const visible=sectionLessons();state.sectionEmpty=!visible.length&&state.lesson!==serviceCourseOriginal;if(!state.sectionEmpty&&!visible.some(l=>l.id===state.lesson.id)&&state.lesson!==serviceCourseOriginal)restoreCatalogSelection();
@@ -3294,6 +3299,7 @@ W - k 6 j s`);
   }
   function bindAfterRender(){
     gamePlayer?.mount();
+    syncPortalKeyboardHeight();
     const catalogOptions=document.querySelector('.catalog-options');
     if(catalogOptions)catalogOptions.ontoggle=()=>{
       if(document.querySelector('.catalog-options')===catalogOptions)catalogOptionsOpen=catalogOptions.open;
@@ -3444,7 +3450,7 @@ W - k 6 j s`);
   window.addEventListener('mouseup',()=>{ if(state.mouseMidi!==null){handleNoteOff(state.mouseMidi);state.mouseMidi=null;} });
   window.addEventListener('popstate',restoreLessonNavigation);
   let keyboardResizeTimer=null;
-  window.addEventListener('resize',()=>{ syncSideCardHeight(); scheduleSidebarResizeFollow(); if(state.keyWidthMode==='auto'){ clearTimeout(keyboardResizeTimer); keyboardResizeTimer=setTimeout(()=>{state.keyWidthInitialized=false;autoFitKeyboardWidth(false);},120); } });
+  window.addEventListener('resize',()=>{ syncSideCardHeight(); syncPortalKeyboardHeight(); scheduleSidebarResizeFollow(); if(state.keyWidthMode==='auto'){ clearTimeout(keyboardResizeTimer); keyboardResizeTimer=setTimeout(()=>{state.keyWidthInitialized=false;autoFitKeyboardWidth(false);},120); } });
   window.addEventListener('error', e=>{ app.innerHTML='<div class="error-screen"><b>Ошибка приложения:</b>\n'+escapeHtml(e.message||e.error||e)+'</div>'; });
   async function loadServicePracticeMelody(){
     if(!serviceClient)return false;

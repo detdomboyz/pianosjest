@@ -140,7 +140,7 @@ body[data-coral] {
 @media(min-width: 761px) and (min-height: 560px) {
   [data-portal-page="trainer"].portal-ready { --piano-key-height: clamp(104px, 20dvh, 204px); }
   [data-portal-page="trainer"].portal-ready .layout:has(.keyboard-panel .piano) .catalog-sidebar {
-    height: min(680px, calc(100dvh - var(--piano-key-height) - 164px));
+    height: min(680px, calc(100dvh - var(--portal-keyboard-height, calc(var(--piano-key-height) + 116px)) - 64px));
   }
   [data-portal-page="trainer"].portal-ready #app:not(:has(.keyboard-panel .piano-scroll > p)) .layout {
     padding-bottom: calc(var(--piano-key-height) + 99px);
