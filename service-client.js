@@ -33,6 +33,7 @@
     }
     function adopt(result){
       user=result.user||null;csrf=result.csrfToken||'';sso={enabled:result.sso?.enabled===true,linked:result.sso?.linked===true};
+      if(result.sso?.praicer?.enabled===true)sso.praicer={enabled:true,linked:result.sso.praicer.linked===true};
       passwordEnabled=result.passwordEnabled??Boolean(user);captchaEnabled=result.captcha?.enabled===true;
       initialized=true;locked=false;notice='';memory.clear();objects.clear();notify();return result;
     }
@@ -56,13 +57,13 @@
       channel?.postMessage({kind:'session-changed'});
       return result;
     }
-    async function beginLibreta(mode,provider){
+    async function beginSso(entry,mode,provider){
       if(pending.size)throw fail('PENDING_CHANGES','Сначала сохрани или скачай ожидающие изменения.');
       return sessionLock(async()=>{
         const current=await api('/session',{publicRequest:true});
         if(locked||(current.user?.id||null)!==(user?.id||null))throw fail('ACCOUNT_CHANGED','Обнови страницу и начни вход заново.');
         csrf=current.csrfToken;
-        const result=await api('/auth/libreta/start',{method:'POST',data:{mode,provider}});
+        const result=await api('/auth/'+entry+'/start',{method:'POST',data:{mode,provider}});
         return result.url;
       });
     }
@@ -140,7 +141,8 @@
       }
     };
     function pendingExport(){return JSON.stringify({version:1,kind:'melodiajest-account-pending',accountId:user?.id||null,objects:Object.fromEntries(pending)},null,2)+'\n';}
-    return {api,init,auth,beginLibreta,announceSessionChange,logout,checkSession,getObject,saveObject,requireUser,storage:accountStorage,status,pendingExport,UI_KEY};
+    return {api,init,auth,beginLibreta:(mode,provider)=>beginSso('libreta',mode,provider),beginPraicer:mode=>beginSso('praicer',mode),
+      announceSessionChange,logout,checkSession,getObject,saveObject,requireUser,storage:accountStorage,status,pendingExport,UI_KEY};
   }
   return Object.freeze({create,API,UI_KEY});
 });

@@ -54,10 +54,11 @@ async function receipt(owner, kind, operation, raw) {
     return old;
 }
 async function credentials(name) { return (await statement('SELECT c.*,u.id,u.username FROM users u JOIN credentials c ON u.id=c.user_id WHERE lower(u.username)=lower(?)').get(name)); }
-async function accountMethods(userId, issuer) {
+async function accountMethods(userId, libretaIssuer, praicerIssuer) {
     const row = await statement(`SELECT EXISTS(SELECT 1 FROM credentials WHERE user_id=?) AS password,
-        EXISTS(SELECT 1 FROM identities WHERE user_id=? AND issuer=?) AS libreta`).get(userId, userId, issuer);
-    return {password: Boolean(row.password), libreta: Boolean(row.libreta)};
+        EXISTS(SELECT 1 FROM identities WHERE user_id=? AND issuer=?) AS libreta,
+        EXISTS(SELECT 1 FROM identities WHERE user_id=? AND issuer=?) AS praicer`).get(userId, userId, libretaIssuer, userId, praicerIssuer);
+    return {password: Boolean(row.password), libreta: Boolean(row.libreta), praicer: Boolean(row.praicer)};
 }
 async function requireAccountCapacity() {
     const count = await statement('SELECT count(*) AS n FROM users').get();
@@ -98,28 +99,37 @@ async function newSession(raw, userId, now) {
 
 async function revokeSession(raw) { if (raw)
     (await statement('DELETE FROM sessions WHERE token_hash=?').run(sha(raw))); }
-async function completeLibreta(identity, previousSession, expectedUser, nextSession, mayRegister, now) {
+async function completeSso(identity, alias, entry, previousSession, expectedUser, nextSession, mayRegister, now) {
     return atomic(async () => {
-        const linked = await statement('SELECT user_id FROM identities WHERE issuer=? AND subject=?').get(identity.issuer, identity.subject);
-        let owner = expectedUser || linked?.user_id;
+        const identities = alias ? [identity, alias] : [identity];
+        const links = [];
+        for (const {issuer, subject} of identities) {
+            links.push(await statement('SELECT user_id FROM identities WHERE issuer=? AND subject=?').get(issuer, subject));
+        }
+        let owner = expectedUser || links.find(Boolean)?.user_id;
+        const conflict = 'Этот аккаунт уже связан с другим профилем.';
+        check(links.every(link => !link || link.user_id === owner), 409, 'SSO_LINKED', conflict);
         if (owner) await adapter.lock(owner);
         const forUpdate = adapter.kind === 'postgres' ? ' FOR UPDATE' : '';
         const sessionRow = await statement('SELECT * FROM sessions WHERE token_hash=?' + forUpdate).get(sha(previousSession));
         check(sessionRow && sessionRow.user_id === expectedUser && sessionRow.expires_at > now && sessionRow.last_seen + 12 * 3600000 > now,
-            409, 'LIBRETA_SESSION', 'Сеанс изменился. Начни вход через Libreta заново.');
-        if (expectedUser) {
-            const existing = await statement('SELECT subject FROM identities WHERE user_id=? AND issuer=?').get(owner, identity.issuer);
-            check((!linked || linked.user_id === owner) && (!existing || existing.subject === identity.subject),
-                409, 'LIBRETA_LINKED', 'Этот аккаунт уже связан с другим профилем.');
+            409, 'SSO_SESSION', 'Сеанс изменился. Начни вход заново.');
+        if (owner && (expectedUser || alias)) {
+            for (const {issuer, subject} of identities) {
+                const existing = await statement('SELECT 1 FROM identities WHERE user_id=? AND issuer=? AND subject<>?').get(owner, issuer, subject);
+                check(!existing, 409, 'SSO_LINKED', conflict);
+            }
         }
         if (!owner) {
             check(mayRegister, 503, 'REGISTRATION_NOT_OPEN', 'Регистрация пока закрыта.');
             await requireAccountCapacity();
             owner = randomUUID();
-            const username = 'libreta_' + owner.replace(/-/g, '').slice(0, 24);
+            const username = entry + '_' + owner.replace(/-/g, '').slice(0, 24);
             await statement('INSERT INTO users VALUES(?,?,?,?)').run(owner, username, identity.displayName, now);
         }
-        if (!linked) await statement('INSERT INTO identities VALUES(?,?,?,?)').run(identity.issuer, identity.subject, owner, now);
+        for (const [index, {issuer, subject}] of identities.entries()) {
+            if (!links[index]) await statement('INSERT INTO identities VALUES(?,?,?,?)').run(issuer, subject, owner, now);
+        }
         await revokeSession(previousSession);
         await newSession(nextSession, owner, now);
     }, 'registration');
@@ -231,6 +241,6 @@ async function createFeedback(owner, title, body, target, now, operation) {
 }
 async function feedbackList(owner) { return (await statement('SELECT id,title,body,target,status,created_at AS createdAt FROM feedback WHERE owner_id=? ORDER BY created_at DESC,id LIMIT 100').all(owner)); }
 
-return {db:adapter.native,filename:adapter.filename,_database:adapter,statement,atomic,rate,claimCaptcha,getUser,credentials,accountMethods,register,session,newSession,revokeSession,completeLibreta,resetPassword,getObject,putObject,melody,listMelodies,createMelody,updateMelody,publish,unpublish,publicMelody,publicList,createFeedback,feedbackList,health:async()=>{await statement('SELECT 1').get();return {engine:adapter.kind,databaseSchemaVersion:2};},close:()=>adapter.close(),backup:target=>adapter.legacy?.backup(target)};
+return {db:adapter.native,filename:adapter.filename,_database:adapter,statement,atomic,rate,claimCaptcha,getUser,credentials,accountMethods,register,session,newSession,revokeSession,completeSso,resetPassword,getObject,putObject,melody,listMelodies,createMelody,updateMelody,publish,unpublish,publicMelody,publicList,createFeedback,feedbackList,health:async()=>{await statement('SELECT 1').get();return {engine:adapter.kind,databaseSchemaVersion:2};},close:()=>adapter.close(),backup:target=>adapter.legacy?.backup(target)};
 }
 module.exports={openRepository};

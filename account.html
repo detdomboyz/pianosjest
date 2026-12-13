@@ -32,12 +32,17 @@
         <h1 id="auth-title" tabindex="-1">Войти в melodiajest</h1>
         <p class="auth-lead" id="auth-lead">Продолжи уроки и открой свои мелодии.</p>
         <p id="auth-status" class="status auth-status" role="status" aria-live="polite" tabindex="-1"></p>
-        <div class="auth-providers" id="libreta-login" hidden>
-          <button class="primary auth-libreta" id="libreta-sign-in" type="button" data-libreta-mode="login">
-            <span class="auth-provider-mark" aria-hidden="true">l</span>
-            <span data-label>Войти через libreta (SSO)</span><svg class="sticker auth-provider-arrow" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#next"></use></svg>
-          </button>
-          <div class="auth-social" role="group" aria-label="Другие способы входа через libreta">
+        <div class="auth-providers" id="portal-login" hidden>
+          <div class="auth-portals" role="group" aria-label="Единый вход">
+            <button class="primary auth-libreta" id="libreta-sign-in" type="button" data-libreta-mode="login" hidden>
+              <span class="auth-provider-mark" aria-hidden="true">l</span>
+              <span data-label>Войти через libreta (SSO)</span><svg class="sticker auth-provider-arrow" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#next"></use></svg>
+            </button>
+            <button class="auth-praicer with-sticker" id="praicer-sign-in" type="button" data-praicer-mode="login" hidden>
+              <svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#login"></use></svg><span data-label>Войти через praicer</span>
+            </button>
+          </div>
+          <div class="auth-social" id="libreta-social" role="group" aria-label="Другие способы входа через libreta" hidden>
             <button type="button" data-libreta-mode="login" data-provider="google">
               <span class="auth-social-mark google" aria-hidden="true">G</span><span data-label>Войти через Google</span>
             </button>
@@ -45,7 +50,7 @@
               <span class="auth-social-mark yandex" aria-hidden="true">Я</span><span data-label>Войти через Яндекс</span>
             </button>
           </div>
-          <p>Google и Яндекс используют тот же аккаунт libreta.</p>
+          <p id="libreta-social-hint" hidden>Google и Яндекс используют тот же аккаунт libreta.</p>
         </div>
         <div class="auth-divider" id="auth-divider" hidden>или по логину</div>
         <form id="auth-form" class="auth-form">
@@ -80,7 +85,7 @@
         <nav class="auth-links" aria-label="Управление входом">
           <button id="show-recover" type="button" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#key"></use></svg>Восстановить доступ</button>
         </nav>
-        <p class="auth-hint" id="libreta-link-hint" hidden>Чтобы привязать libreta к существующему профилю, сначала войди в него по логину.</p>
+        <p class="auth-hint" id="portal-link-hint" hidden>Если у тебя уже есть профиль melodiajest, войди в него и привяжи нужный аккаунт в настройках.</p>
       </div>
       <aside class="auth-entry" aria-labelledby="auth-entry-title">
         <h2 id="auth-entry-title">Что сохраняется в аккаунте</h2>
@@ -142,7 +147,14 @@
       <p><a href="/?settings=1">Порядок уроков и шкала оценок</a></p>
     </section>
     <section id="feedback" aria-labelledby="feedback-title"><h2 id="feedback-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#chat"></use></svg>Предложить исправление</h2><p>Опиши проблему и ожидаемый результат. Предложение попадёт в очередь проверки и не изменит общий курс автоматически.</p><form id="feedback-form"><label>Коротко о предложении<input id="feedback-title-input" name="title" minlength="3" maxlength="160" required autocomplete="off"></label><label>Страница или название урока<input id="feedback-target" name="target" maxlength="300" autocomplete="off" placeholder="Например: Соль мажор правой с паузой…"></label><label>Что исправить и почему<textarea id="feedback-body" name="body" rows="5" minlength="10" maxlength="10000" required></textarea></label><button class="with-sticker primary" type="submit"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#send"></use></svg>Отправить предложение</button></form><div id="feedback-list"></div></section>
-    <section id="security" aria-labelledby="security-title"><h2 id="security-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#shield"></use></svg>Безопасность</h2><p id="libreta-linked" hidden>Аккаунт libreta привязан.</p><button id="libreta-link" data-libreta-mode="link" type="button" class="with-sticker" hidden><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#link"></use></svg><span data-label>Привязать libreta</span></button><form id="password-form"><label>Текущий пароль<input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required></label><label>Новый пароль<input id="new-password" name="password" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label><button type="submit" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#key"></use></svg>Изменить пароль</button></form></section>
+    <section id="security" aria-labelledby="security-title">
+      <h2 id="security-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#shield"></use></svg>Безопасность</h2>
+      <p id="libreta-linked" hidden>Аккаунт libreta привязан.</p>
+      <button id="libreta-link" data-libreta-mode="link" type="button" class="with-sticker" hidden><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#link"></use></svg><span data-label>Привязать libreta</span></button>
+      <p id="praicer-linked" hidden>Аккаунт praicer привязан.</p>
+      <button id="praicer-link" data-praicer-mode="link" type="button" class="with-sticker" hidden><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#link"></use></svg><span data-label>Привязать praicer</span></button>
+      <form id="password-form"><label>Текущий пароль<input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required></label><label>Новый пароль<input id="new-password" name="password" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label><button type="submit" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#key"></use></svg>Изменить пароль</button></form>
+    </section>
   </div>
   <section id="public-music" hidden aria-labelledby="public-title"><h2 id="public-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#community"></use></svg>Музыка сообщества</h2><p>Версии, которые авторы явно открыли для всех.</p><div id="public-list" class="melody-list"></div><button type="button" id="more-public" hidden class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#more"></use></svg>Показать ещё</button></section>
 </main>

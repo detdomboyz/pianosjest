@@ -41,9 +41,13 @@
     toggle.querySelector('use').setAttribute('href','stickers.svg#'+(visible?'eye-closed':'eye'));
   }
   function providerVisibility(state){
-    const visible=authKind!=='recover'&&state.sso.enabled&&!state.user&&!state.locked;
-    $('libreta-login').hidden=$('auth-divider').hidden=!visible;
-    $('libreta-link-hint').hidden=!visible||authKind!=='login';
+    const guest=authKind!=='recover'&&!state.user&&!state.locked;
+    const libreta=guest&&state.sso.enabled,praicer=guest&&state.sso.praicer?.enabled;
+    const visible=libreta||praicer;
+    $('libreta-sign-in').hidden=$('libreta-social').hidden=$('libreta-social-hint').hidden=!libreta;
+    $('praicer-sign-in').hidden=!praicer;
+    $('portal-login').hidden=$('auth-divider').hidden=!visible;
+    $('portal-link-hint').hidden=!visible||authKind!=='login';
     $('auth').dataset.providers=visible?'available':'hidden';
   }
   function resetCaptcha(){
@@ -132,6 +136,8 @@
     window.MelodiaNavigation?.account(signedIn);
     $('libreta-link').hidden=!state.sso.enabled||state.sso.linked||state.locked;
     $('libreta-linked').hidden=!state.sso.linked;
+    $('praicer-link').hidden=!state.sso.praicer?.enabled||state.sso.praicer.linked||state.locked;
+    $('praicer-linked').hidden=!state.sso.praicer?.linked;
     $('password-form').hidden=!state.passwordEnabled;
     if(loadedAccount!==(state.user?.id||null)){clearPrivateView();loadedAccount=state.user?.id||null;}
     renderWorkspace();
@@ -231,7 +237,7 @@
   for(const kind of ['login','register','recover'])$('show-'+kind).addEventListener('click',()=>{if(kind!==authKind)setAuth(kind,{navigate:true});});
   $('toggle-password').addEventListener('click',()=>setPasswordVisible($('password').type==='password'));
   $('auth-form').addEventListener('focusin',()=>loadCaptcha());
-  const providerButtons=[...document.querySelectorAll('[data-libreta-mode]')];
+  const providerButtons=[...document.querySelectorAll('[data-libreta-mode],[data-praicer-mode]')];
   const providerLabels=providerButtons.map(button=>button.querySelector('[data-label]').textContent);
   function resetProviderButtons(){
     providerButtons.forEach((button,index)=>{button.disabled=false;button.querySelector('[data-label]').textContent=providerLabels[index];});
@@ -243,7 +249,10 @@
     button.querySelector('[data-label]').textContent='Открываем…';
     try{
       if(dirty)throw Error('Сначала сохрани мелодию или скачай её JSON.');
-      window.location.assign(await client.beginLibreta(button.dataset.libretaMode,button.dataset.provider));
+      const location=button.dataset.praicerMode
+        ? await client.beginPraicer(button.dataset.praicerMode)
+        : await client.beginLibreta(button.dataset.libretaMode,button.dataset.provider);
+      window.location.assign(location);
     }catch(error){resetProviderButtons();errorMessage(error);}
   });
   $('auth-form').addEventListener('submit',event=>{event.preventDefault();void busy(event.currentTarget,async()=>{
@@ -318,14 +327,15 @@
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void client.checkSession();});
   window.addEventListener('hashchange',renderWorkspace);
   (async()=>{
-    const address=new URL(window.location.href),result=address.searchParams.get('libreta');
+    const address=new URL(window.location.href),entry=address.searchParams.has('praicer')?'praicer':'libreta';
+    const result=address.searchParams.get(entry);
     const mode=address.searchParams.get('mode');
     setAuth(mode==='register'||mode==='recover'?mode:'login');
-    if(result){address.searchParams.delete('libreta');history.replaceState(null,'',address.pathname+address.search+address.hash);}
+    if(result){address.searchParams.delete(entry);history.replaceState(null,'',address.pathname+address.search+address.hash);}
     const notices=new Map([
-      ['signed-in','Вход через libreta выполнен.'],['linked','Аккаунт libreta привязан.'],['cancelled','Вход через libreta отменён.'],
-      ['expired','Запрос на вход устарел. Начни вход через libreta заново.'],['conflict','Этот аккаунт уже связан с другим профилем.'],
-      ['closed','Регистрация пока закрыта. Можно войти в уже связанный аккаунт.'],['unavailable','Не удалось подтвердить вход через libreta. Попробуй ещё раз.']
+      ['signed-in',`Вход через ${entry} выполнен.`],['linked',`Аккаунт ${entry} привязан.`],['cancelled',`Вход через ${entry} отменён.`],
+      ['expired',`Запрос на вход устарел. Начни вход через ${entry} заново.`],['conflict','Этот аккаунт уже связан с другим профилем.'],
+      ['closed','Регистрация пока закрыта. Можно войти в уже связанный аккаунт.'],['unavailable',`Не удалось подтвердить вход через ${entry}. Попробуй ещё раз.`]
     ]);
     try{
       const state=await client.init();await workspace();

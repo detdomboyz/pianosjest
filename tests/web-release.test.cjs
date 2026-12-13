@@ -72,6 +72,8 @@ test('service export builds its course hub and trainer from their canonical sour
   assert.match(account,/<button id="show-login"[^>]*>Войти<\/button>/);
   assert.match(account,/<button id="show-register"[^>]*>Вступить<\/button>/);
   assert.match(account,/id="libreta-sign-in"[^>]*data-libreta-mode="login"/);
+  assert.match(account,/id="praicer-sign-in"[^>]*data-praicer-mode="login"/);
+  assert.match(account,/id="praicer-link"[^>]*data-praicer-mode="link"/);
   for(const [provider,label] of [['google','Google'],['yandex','Яндекс']]) {
     assert.match(account,new RegExp('<button[^>]*data-libreta-mode="login"[^>]*data-provider="'+provider+'"[^>]*>[\\s\\S]*?<span data-label>Войти через '+label+'<\\/span>'));
   }

@@ -44,19 +44,27 @@ async function createService(input) {
     const options = config(input);
     const store = await openRepository({ filename: path.join(options.dataDir, 'accounts.sqlite'), database: input.database });
     const now = options.now || Date.now;
-    let secret, libreta, captcha;
+    let secret, libreta, praicer, captcha;
     try {
         secret = secretAt(options.dataDir);
-        libreta = options.libreta ? require('./libreta-sso.cts').configure(options.libreta, options.origin, options.development, secret) : null;
+        if (options.libreta || options.praicer) {
+            const {configure} = require('./libreta-sso.cts');
+            libreta = configure(options.libreta, options.origin, options.development, secret);
+            praicer = configure(options.praicer, options.origin, options.development, secret, 'praicer');
+            S.check(!libreta || !praicer || (libreta.issuer !== praicer.issuer && options.libreta.clientSecret !== options.praicer.clientSecret),
+                500, 'SSO_CONFIG', 'Для каждого способа входа нужны отдельные параметры.');
+        }
         captcha = options.captchaEnabled === true ? createCaptcha({secret, now, claim: store.claimCaptcha}) : null;
     } catch (error) { await store.close(); throw error; }
+    const libretaIssuer = libreta?.issuer || 'https://libreta.ru';
+    const praicerIssuer = praicer?.issuer || 'https://praicer.ru';
     const contracts = Object.fromEntries(CONTRACT_FILES.map(name => [name, S.sha(fs.readFileSync(path.join(__dirname, '..', name)))]));
     const implementation = Object.fromEntries(IMPLEMENTATION_FILES.map(name => { const bytes = fs.readFileSync(path.join(__dirname, '..', name)); return [name, { bytes: bytes.length, sha256: S.sha(bytes) }]; }));
     const implementationSha256 = S.sha(JSON.stringify(implementation));
     const game=createGame(store,input.courseRegistry);
     const cookieName = options.development ? 'melodiajest-dev-session' : '__Host-melodiajest-session';
     const dummyHash = await S.hashPassword(crypto.randomBytes(24).toString('base64url'));
-    let authJobs = 0, bodyJobs = 0, libretaJobs = 0;
+    let authJobs = 0, bodyJobs = 0, ssoJobs = 0;
     const jsonHeaders = Object.freeze({ 'Content-Type': 'application/json; charset=utf-8',
             'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
             'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'" });
@@ -143,14 +151,15 @@ async function createService(input) {
         return { serviceVersion: 1, user, csrfToken: S.csrf(secret, raw), passwordEnabled: methods.password === true,
             registration: { kind: 'username-password', recovery: 'one-time-code' },
             captcha: { enabled: Boolean(captcha) },
-            sso: { enabled: Boolean(libreta), linked: methods.libreta === true, linking: 'explicit-authenticated-link' },
+            sso: { enabled: Boolean(libreta), linked: methods.libreta === true, linking: 'explicit-authenticated-link',
+                ...(praicer ? {praicer: {enabled: true, linked: methods.praicer === true}} : {}) },
             personalProgress: 'database-and-versioned-browser-history' };
     }
     async function rotate(req, res, user, oldRaw, extra = {}, expectedPasswordHash) {
         const raw = S.token();
         const methods = await store.atomic(async () => {
             if(expectedPasswordHash)S.check((await store.credentials(user.username))?.password_hash===expectedPasswordHash,409,'CREDENTIAL_CHANGED','Доступ уже изменился. Войди заново.');
-            const methods = await store.accountMethods(user.id, libreta?.issuer || 'https://libreta.ru');
+            const methods = await store.accountMethods(user.id, libretaIssuer, praicerIssuer);
             (await store.revokeSession(oldRaw)); (await store.newSession(raw, user.id, now()));
             return methods;
         },user.id);
@@ -161,35 +170,37 @@ async function createService(input) {
         const space = options.diskFreeBytes ? options.diskFreeBytes() : (() => { const stat = fs.statfsSync(options.dataDir); return stat.bavail * stat.bsize; })();
         S.check(space >= 512 * 1024 * 1024, 503, 'DISK_RESERVE', 'Сохранение временно приостановлено: сервису нужно место для безопасной копии. Текущие данные сохранены.');
     }
-    function libretaReturn(res, result, cookies = []) {
-        return sendBytes(res, 303, Buffer.alloc(0), {Location: '/account.html?libreta=' + result,
+    function ssoReturn(res, entry, result, cookies = []) {
+        return sendBytes(res, 303, Buffer.alloc(0), {Location: '/account.html?' + entry + '=' + result,
             ...(cookies.length ? {'Set-Cookie': cookies} : {})});
     }
-    async function libretaCallback(req, res, parameters) {
+    async function ssoCallback(req, res, parameters, client) {
         const auth = await authenticate(req);
-        const flow = auth.session && libreta.read(req.headers.cookie, parameters, auth.raw, now());
-        if (!flow) return libretaReturn(res, 'expired');
-        const cookies = [libreta.clearCookie];
+        const flow = auth.session && client.read(req.headers.cookie, parameters, auth.raw, now());
+        const {entry} = client;
+        if (!flow) return ssoReturn(res, entry, 'expired');
+        const cookies = [client.clearCookie];
         if (parameters.getAll('error').length === 1 && parameters.get('error') === 'access_denied' && !parameters.has('code'))
-            return libretaReturn(res, 'cancelled', cookies);
-        if (parameters.getAll('code').length !== 1 || parameters.has('error')) return libretaReturn(res, 'expired', cookies);
+            return ssoReturn(res, entry, 'cancelled', cookies);
+        if (parameters.getAll('code').length !== 1 || parameters.has('error')) return ssoReturn(res, entry, 'expired', cookies);
         try {
             requireWritable();
-            await rate(req, 'libreta-callback', 30, 600);
-            S.check(libretaJobs < 4, 503, 'AUTH_BUSY', 'Вход временно занят. Повтори через несколько секунд.');
-            libretaJobs++;
+            await rate(req, entry + '-callback', 30, 600);
+            S.check(ssoJobs < 4, 503, 'AUTH_BUSY', 'Вход временно занят. Повтори через несколько секунд.');
+            ssoJobs++;
             try {
-                const profile = await libreta.exchange(parameters.get('code'), flow);
+                const profile = await client.exchange(parameters.get('code'), flow);
+                const alias = profile.libretaSubject ? {issuer: libretaIssuer, subject: profile.libretaSubject} : null;
                 const raw = S.token();
-                await store.completeLibreta(profile, auth.raw, auth.user?.id || null, raw, options.registrationEnabled !== false, now());
-                return libretaReturn(res, auth.user ? 'linked' : 'signed-in', [...cookies, cookie(raw)]);
-            } finally { libretaJobs--; }
+                await store.completeSso(profile, alias, entry, auth.raw, auth.user?.id || null, raw, options.registrationEnabled !== false, now());
+                return ssoReturn(res, entry, auth.user ? 'linked' : 'signed-in', [...cookies, cookie(raw)]);
+            } finally { ssoJobs--; }
         } catch (error) {
-            if (error.code === 'LIBRETA_LINKED') return libretaReturn(res, 'conflict', cookies);
-            if (error.code === 'LIBRETA_SESSION') return libretaReturn(res, 'expired', cookies);
-            if (error.code === 'REGISTRATION_NOT_OPEN') return libretaReturn(res, 'closed', cookies);
-            if (!(error instanceof S.ServiceError)) options.onError?.({code: 'LIBRETA_UNAVAILABLE', name: error.name});
-            return libretaReturn(res, 'unavailable', cookies);
+            if (error.code === 'SSO_LINKED') return ssoReturn(res, entry, 'conflict', cookies);
+            if (error.code === 'SSO_SESSION') return ssoReturn(res, entry, 'expired', cookies);
+            if (error.code === 'REGISTRATION_NOT_OPEN') return ssoReturn(res, entry, 'closed', cookies);
+            if (!(error instanceof S.ServiceError)) options.onError?.({code: 'SSO_UNAVAILABLE', name: error.name});
+            return ssoReturn(res, entry, 'unavailable', cookies);
         }
     }
     async function body(req, maxBytes = 8192) {
@@ -239,7 +250,7 @@ async function createService(input) {
         if (req.method === 'GET' && route === '/session') {
             const old = (await authenticate(req));
             if (old.session) {
-                const methods = old.user ? await store.accountMethods(old.user.id, libreta?.issuer || 'https://libreta.ru') : undefined;
+                const methods = old.user ? await store.accountMethods(old.user.id, libretaIssuer, praicerIssuer) : undefined;
                 return send(res, 200, sessionResult(old.user, old.raw, methods));
             }
             (await rate(req, 'session', 120, 3600));
@@ -283,20 +294,24 @@ async function createService(input) {
         let match;
         if (req.method === 'GET' && (match = route.match(new RegExp('^/publications/(' + ID + ')$'))))
             return send(res, 200, (await store.publicMelody(match[1])));
-        if (req.method === 'POST' && route === '/auth/libreta/start' && libreta) {
+        const sso = route === '/auth/libreta/start' ? libreta : route === '/auth/praicer/start' ? praicer : null;
+        if (req.method === 'POST' && sso) {
             const auth = await authenticate(req, {mutation: true});
             const input = await body(req);
             S.exactFields(input, ['mode', 'provider']);
             S.check(auth.user ? input.mode === 'link' && req.headers['x-melodiajest-account'] === auth.user.id : input.mode === 'login',
                 409, 'ACCOUNT_CHANGED', 'Обнови страницу и начни вход заново.');
-            S.check(input.provider === undefined || (input.mode === 'login' && ['google', 'yandex'].includes(input.provider)),
+            S.check(input.provider === undefined || (sso.entry === 'libreta' && input.mode === 'login' && ['google', 'yandex'].includes(input.provider)),
                 400, 'LIBRETA_PROVIDER', 'Выбери доступный способ входа.');
-            await rate(req, 'libreta-start', 20, 600);
-            const flow = libreta.start(auth.raw, now(), input);
+            await rate(req, sso.entry + '-start', 20, 600);
+            const flow = sso.start(auth.raw, now(), input);
             return send(res, 200, {url: flow.url}, {'Set-Cookie': flow.cookie});
         }
-        if (req.method === 'GET' && route === '/auth/libreta/callback' && libreta)
-            return libretaCallback(req, res, url.searchParams);
+        if (req.method === 'GET' && route === '/auth/libreta/callback') {
+            const entries = url.searchParams.getAll('entry');
+            if (entries.length === 0 && libreta) return ssoCallback(req, res, url.searchParams, libreta);
+            if (entries.length === 1 && entries[0] === 'praicer' && praicer) return ssoCallback(req, res, url.searchParams, praicer);
+        }
         if (req.method === 'POST' && ['/auth/register', '/auth/login', '/auth/recover'].includes(route)) {
             const auth = (await authenticate(req, { mutation: true }));
             (await rate(req, 'auth-ip', 30, 900));
@@ -452,6 +467,8 @@ if (require.main === module) {
         captchaEnabled: process.env.MELODIA_CAPTCHA_ENABLED === '1',
         libreta: process.env.MELODIA_LIBRETA_SSO_CLIENT_SECRET ? {clientSecret: process.env.MELODIA_LIBRETA_SSO_CLIENT_SECRET,
             issuer: process.env.MELODIA_LIBRETA_ORIGIN, socket:process.env.MELODIA_LIBRETA_SOCKET} : undefined,
+        praicer: process.env.MELODIA_PRAICER_SSO_CLIENT_SECRET ? {clientSecret: process.env.MELODIA_PRAICER_SSO_CLIENT_SECRET,
+            issuer: process.env.MELODIA_PRAICER_ORIGIN, socket:process.env.MELODIA_PRAICER_SOCKET} : undefined,
         maintenanceReadOnly:process.env.MELODIA_MAINTENANCE_READ_ONLY==='1',
         registrationEnabled: process.env.MELODIA_REGISTRATION_ENABLED === '1' || (development && process.env.MELODIA_REGISTRATION_ENABLED !== '0'),
         trustProxy: process.env.MELODIA_SERVICE_TRUST_PROXY === '1', onError: error => console.error(error.code, error.name) }).then(service => {

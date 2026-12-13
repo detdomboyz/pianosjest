@@ -20,29 +20,34 @@ async function listen(server) {
     return `http://127.0.0.1:${server.address().port}`;
 }
 
-test(`Libreta login and explicit account linking through HTTP (${fixtureUrl ? 'PostgreSQL' : 'SQLite'})`, async t => {
+test(`Portal login and explicit account linking through HTTP (${fixtureUrl ? 'PostgreSQL' : 'SQLite'})`, async t => {
     const root = fs.mkdtempSync(path.join(fs.realpathSync(path.resolve(__dirname, '../../tmp')), 'sso-test-'));
     let adapter, admin, schema, service;
-    const issued = new Map(), secret = token(), subject = randomUUID(), otherSubject = randomUUID();
+    const issued = new Map(), secret = token(), praicerSecret = token(), subject = randomUUID(), otherSubject = randomUUID();
     let exchangeCount = 0;
-    const provider = http.createServer(async (req, res) => {
+    const tokenServer = (entry, clientSecret) => http.createServer(async (req, res) => {
         let body = '';
         for await (const part of req) body += part;
         const params = new URLSearchParams(body), code = params.get('code'), grant = issued.get(code);
-        const valid = req.method === 'POST' && req.url === '/api/sso/token' && req.headers.authorization === 'Basic ' + Buffer.from('melodiajest:' + secret).toString('base64') &&
-            params.get('grant_type') === 'authorization_code' && grant && params.get('redirect_uri') === grant.redirectUri &&
+        const tokenPath = entry === 'libreta' ? '/api/sso/token' : '/api/sso/melodiajest/token';
+        const valid = req.method === 'POST' && req.url === tokenPath && req.headers.authorization === 'Basic ' + Buffer.from('melodiajest:' + clientSecret).toString('base64') &&
+            params.get('grant_type') === 'authorization_code' && grant?.entry === entry && params.get('redirect_uri') === grant.redirectUri &&
             createHash('sha256').update(params.get('code_verifier') || '').digest('base64url') === grant.challenge;
         if (!valid) { res.writeHead(400); return res.end(); }
         issued.delete(code);
         exchangeCount++;
         res.writeHead(200, {'Content-Type': 'application/json'});
-        res.end(JSON.stringify({issuer, audience: grant.audience, subject: grant.subject, name: 'Тестовый пианист'}));
+        res.end(JSON.stringify({issuer: grant.issuer, audience: grant.audience, subject: grant.subject,
+            name: 'Тестовый пианист', libretaSubject: grant.libretaSubject}));
     });
+    const provider = tokenServer('libreta', secret), praicerProvider = tokenServer('praicer', praicerSecret);
     t.after(async () => {
         if (service) await service.close();
         else if (adapter) await adapter.close();
-        provider.closeAllConnections();
-        await new Promise(resolve => provider.close(resolve));
+        for (const server of [provider, praicerProvider]) {
+            server.closeAllConnections();
+            await new Promise(resolve => server.close(resolve));
+        }
         if (admin) {
             if (schema) await admin.query('DROP SCHEMA ' + schema + ' CASCADE');
             await admin.end();
@@ -63,10 +68,11 @@ test(`Libreta login and explicit account linking through HTTP (${fixtureUrl ? 'P
         await admin.query(fs.readFileSync(path.resolve(__dirname, '../schema.pg.sql'), 'utf8'));
         adapter = new PostgresDatabase({connectionString: url.href, schema});
     }
-    const issuer = await listen(provider);
+    const issuer = await listen(provider), praicerIssuer = await listen(praicerProvider);
     let clock = Date.now();
     service = await createService({origin: 'http://127.0.0.1:0', development: true, dataDir: path.join(root, 'data'),
-        libreta: {issuer, clientSecret: secret}, now: () => clock, diskFreeBytes: () => 2 * 1024 ** 3, database: adapter});
+        libreta: {issuer, clientSecret: secret}, praicer: {issuer: praicerIssuer, clientSecret: praicerSecret},
+        now: () => clock, diskFreeBytes: () => 2 * 1024 ** 3, database: adapter});
     const origin = await listen(service.server);
     service.options.origin.port = new URL(origin).port;
 
@@ -88,24 +94,27 @@ test(`Libreta login and explicit account linking through HTTP (${fixtureUrl ? 'P
             return {response, json};
         }
         assert.equal((await request('/session')).json.sso.enabled, true);
-        return {request, async start(mode = 'login', provider) {
-            const started = await request('/auth/libreta/start', 'POST', {mode, provider});
+        return {request, async start(mode = 'login', provider, entry = 'libreta') {
+            const started = await request('/auth/' + entry + '/start', 'POST', {mode, provider});
             assert.equal(started.response.status, 200);
             assert.match(started.response.headers.get('set-cookie'), /HttpOnly; SameSite=Lax; Max-Age=600/);
             return new URL(started.json.url);
         }};
     }
-    function callback(target, {identity = subject, audience = 'melodiajest', approved = true} = {}) {
-        assert.equal(target.origin, issuer);
+    function callback(target, {identity = subject, audience = 'melodiajest', approved = true, libretaSubject} = {}) {
+        assert.ok([issuer, praicerIssuer].includes(target.origin));
+        const entry = target.origin === issuer ? 'libreta' : 'praicer';
         assert.equal(target.searchParams.get('client_id'), 'melodiajest');
         assert.equal(target.searchParams.get('code_challenge_method'), 'S256');
         const redirectUri = target.searchParams.get('redirect_uri'), url = new URL(redirectUri);
         assert.equal(url.origin, origin);
-        url.searchParams.set('iss', issuer);
+        assert.equal(url.searchParams.get('entry'), entry === 'praicer' ? entry : null);
+        url.searchParams.set('iss', target.origin);
         url.searchParams.set('state', target.searchParams.get('state'));
         if (approved) {
             const code = token();
-            issued.set(code, {redirectUri, challenge: target.searchParams.get('code_challenge'), subject: identity, audience});
+            issued.set(code, {entry, issuer: target.origin, redirectUri, challenge: target.searchParams.get('code_challenge'),
+                subject: identity, audience, libretaSubject});
             url.searchParams.set('code', code);
         } else url.searchParams.set('error', 'access_denied');
         return url.pathname.slice(API.length) + url.search;
@@ -160,4 +169,34 @@ test(`Libreta login and explicit account linking through HTTP (${fixtureUrl ? 'P
     assert.equal((await invalid.request('/session')).json.user, null);
     assert.equal((await service.store.statement('SELECT count(*) AS n FROM users').get()).n, 2);
     assert.equal((await service.store.statement('SELECT count(*) AS n FROM identities').get()).n, 2);
+
+    const praicer = await client(), praicerSubject = randomUUID();
+    const fromPraicer = await praicer.start('login', undefined, 'praicer');
+    assert.equal(fromPraicer.pathname, '/sso/melodiajest');
+    const linkedCallback = callback(fromPraicer, {identity: praicerSubject, libretaSubject: otherSubject});
+    const exchangesBefore = exchangeCount;
+    assert.equal(await location(praicer, linkedCallback.replace('entry=praicer&', '')), '/account.html?libreta=expired');
+    assert.equal(await location(praicer, linkedCallback.replace(encodeURIComponent(praicerIssuer), encodeURIComponent(issuer))), '/account.html?praicer=expired');
+    assert.equal(exchangeCount, exchangesBefore);
+    assert.equal(await location(praicer, linkedCallback), '/account.html?praicer=signed-in');
+    const linkedAccount = (await praicer.request('/session')).json;
+    assert.equal(linkedAccount.user.id, registered.user.id);
+    assert.deepEqual(linkedAccount.sso.praicer, {enabled: true, linked: true});
+    assert.equal((await praicer.request('/preferences')).json.raw, '{"materialMode":"hidden"}');
+
+    const independent = await client(), independentSubject = randomUUID();
+    assert.equal(await location(independent, callback(await independent.start('login', undefined, 'praicer'), {identity: independentSubject})),
+        '/account.html?praicer=signed-in');
+    const independentAccount = (await independent.request('/session')).json;
+    assert.equal(independentAccount.sso.linked, false);
+    assert.equal(independentAccount.sso.praicer.linked, true);
+    assert.notEqual(independentAccount.user.id, linkedAccount.user.id);
+    assert.equal((await independent.request('/preferences')).json.raw, null);
+
+    const conflict = await client();
+    assert.equal(await location(conflict, callback(await conflict.start('login', undefined, 'praicer'),
+        {identity: independentSubject, libretaSubject: otherSubject})), '/account.html?praicer=conflict');
+    assert.equal((await conflict.request('/session')).json.user, null);
+    assert.equal((await service.store.statement('SELECT count(*) AS n FROM users').get()).n, 3);
+    assert.equal((await service.store.statement('SELECT count(*) AS n FROM identities').get()).n, 4);
 });
