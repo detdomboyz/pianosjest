@@ -24,13 +24,19 @@ test(`Portal login and explicit account linking through HTTP (${fixtureUrl ? 'Po
     const root = fs.mkdtempSync(path.join(fs.realpathSync(path.resolve(__dirname, '../../tmp')), 'sso-test-'));
     let adapter, admin, schema, service;
     const issued = new Map(), secret = token(), praicerSecret = token(), subject = randomUUID(), otherSubject = randomUUID();
+    const readiness = {libreta: true, praicer: true};
     let exchangeCount = 0;
     const tokenServer = (entry, clientSecret) => http.createServer(async (req, res) => {
         let body = '';
         for await (const part of req) body += part;
         const params = new URLSearchParams(body), code = params.get('code'), grant = issued.get(code);
         const tokenPath = entry === 'libreta' ? '/api/sso/token' : '/api/sso/melodiajest/token';
-        const valid = req.method === 'POST' && req.url === tokenPath && req.headers.authorization === 'Basic ' + Buffer.from('melodiajest:' + clientSecret).toString('base64') &&
+        const authenticated = req.method === 'POST' && req.url === tokenPath && req.headers.authorization === 'Basic ' + Buffer.from('melodiajest:' + clientSecret).toString('base64');
+        if (authenticated && params.get('grant_type') === 'urn:melodiajest:sso:readiness' && params.size === 1) {
+            res.writeHead(readiness[entry] ? 200 : 503, {'Content-Type': 'application/json'});
+            return res.end(JSON.stringify({ready: readiness[entry]}));
+        }
+        const valid = authenticated &&
             params.get('grant_type') === 'authorization_code' && grant?.entry === entry && params.get('redirect_uri') === grant.redirectUri &&
             createHash('sha256').update(params.get('code_verifier') || '').digest('base64url') === grant.challenge;
         if (!valid) { res.writeHead(400); return res.end(); }
@@ -101,7 +107,7 @@ test(`Portal login and explicit account linking through HTTP (${fixtureUrl ? 'Po
             return new URL(started.json.url);
         }};
     }
-    function callback(target, {identity = subject, audience = 'melodiajest', approved = true, libretaSubject} = {}) {
+    function callback(target, {identity = subject, audience = 'melodiajest', approved = true, error = 'access_denied', libretaSubject} = {}) {
         assert.ok([issuer, praicerIssuer].includes(target.origin));
         const entry = target.origin === issuer ? 'libreta' : 'praicer';
         assert.equal(target.searchParams.get('client_id'), 'melodiajest');
@@ -116,7 +122,7 @@ test(`Portal login and explicit account linking through HTTP (${fixtureUrl ? 'Po
             issued.set(code, {entry, issuer: target.origin, redirectUri, challenge: target.searchParams.get('code_challenge'),
                 subject: identity, audience, libretaSubject});
             url.searchParams.set('code', code);
-        } else url.searchParams.set('error', 'access_denied');
+        } else url.searchParams.set('error', error);
         return url.pathname.slice(API.length) + url.search;
     }
     const location = async (browser, route) => (await browser.request(route)).response.headers.get('location');
@@ -199,4 +205,76 @@ test(`Portal login and explicit account linking through HTTP (${fixtureUrl ? 'Po
     assert.equal((await conflict.request('/session')).json.user, null);
     assert.equal((await service.store.statement('SELECT count(*) AS n FROM users').get()).n, 3);
     assert.equal((await service.store.statement('SELECT count(*) AS n FROM identities').get()).n, 4);
+
+    async function networkStart(browser, automatic = true) {
+        const started = await browser.request('/auth/network/start', 'POST', {automatic});
+        assert.equal(started.response.status, 200);
+        const target = new URL(started.json.url);
+        assert.equal(target.searchParams.get('prompt'), 'none');
+        return target;
+    }
+    const noLogin = {approved: false, error: 'login_required'};
+    await t.test('both authorized sessions with a verified link reopen the existing progress automatically', async () => {
+        const guest = await client();
+        const next = new URL(await location(guest, callback(await networkStart(guest), {identity: otherSubject})));
+        assert.equal(next.origin, praicerIssuer);
+        assert.equal(next.searchParams.get('prompt'), 'none');
+        assert.equal(await location(guest, callback(next, {identity: praicerSubject, libretaSubject: otherSubject})),
+            '/account.html?network=signed-in');
+        assert.equal((await guest.request('/session')).json.user.id, registered.user.id);
+        assert.equal((await guest.request('/preferences')).json.raw, '{"materialMode":"hidden"}');
+    });
+    await t.test('independent authorized sessions require an explicit choice', async () => {
+        const guest = await client();
+        const next = new URL(await location(guest, callback(await networkStart(guest), {identity: otherSubject})));
+        const returned = await location(guest, callback(next, {identity: independentSubject}));
+        assert.equal(returned, '/account.html?network=choose');
+        assert.equal((await guest.request('/session')).json.user, null);
+        const choices = (await guest.request('/auth/network/choice')).json.choices;
+        assert.deepEqual(choices.map(choice => choice.entry), ['libreta', 'praicer']);
+        assert.equal((await guest.request('/auth/network/choice', 'POST', {entry: 'other'})).response.status, 400);
+        assert.equal((await guest.request('/auth/network/choice', 'POST', {entry: 'praicer'})).json.url, '/account.html?network=signed-in');
+        assert.equal((await guest.request('/session')).json.user.id, independentAccount.user.id);
+        assert.equal((await guest.request('/preferences')).json.raw, null);
+        assert.equal((await guest.request('/auth/network/choice')).response.status, 409);
+    });
+    await t.test('absence of a session advances to the next service and first authorization requires consent', async () => {
+        const guest = await client();
+        const spectator = await client();
+        const firstProbe = await networkStart(guest);
+        assert.equal(await location(spectator, callback(firstProbe, noLogin)), '/account.html?libreta=expired');
+        const next = new URL(await location(guest, callback(firstProbe, noLogin)));
+        const response = new URL(await location(guest, callback(next, {approved: false, error: 'consent_required'})));
+        assert.equal(response.origin, praicerIssuer);
+        assert.equal(response.searchParams.has('prompt'), false);
+        assert.equal((await guest.request('/session')).json.user, null);
+        assert.equal(await location(guest, callback(response, {identity: praicerSubject, libretaSubject: otherSubject})), '/account.html?praicer=signed-in');
+        assert.equal((await guest.request('/session')).json.user.id, registered.user.id);
+    });
+    await t.test('automatic detection never creates a profile before an explicit action', async () => {
+        const guest = await client();
+        const next = new URL(await location(guest, callback(await networkStart(guest), {identity: randomUUID()})));
+        assert.equal(await location(guest, callback(next, noLogin)), '/account.html?network=choose');
+        assert.equal((await guest.request('/session')).json.user, null);
+        assert.deepEqual((await guest.request('/auth/network/choice')).json.choices.map(choice => choice.entry), ['libreta']);
+        assert.equal((await service.store.statement('SELECT count(*) AS n FROM users').get()).n, 3);
+    });
+    await t.test('either provider can sign in independently while the other is down', async () => {
+        for (const [disabled, expectedIssuer, identity, user] of [
+            ['libreta', praicerIssuer, independentSubject, independentAccount],
+            ['praicer', issuer, otherSubject, registered]
+        ]) {
+            readiness[disabled] = false;
+            const guest = await client();
+            const target = await networkStart(guest);
+            assert.equal(target.origin, expectedIssuer);
+            assert.equal(await location(guest, callback(target, {identity})), '/account.html?network=signed-in');
+            assert.equal((await guest.request('/session')).json.user.id, user.user.id);
+            readiness[disabled] = true;
+        }
+        readiness.libreta = readiness.praicer = false;
+        const guest = await client();
+        assert.deepEqual((await guest.request('/auth/network/start', 'POST', {automatic: false})).json, {outcome: 'unavailable'});
+        assert.equal((await local.request('/session')).json.user.id, registered.user.id);
+    });
 });

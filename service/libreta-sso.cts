@@ -2,7 +2,7 @@ import type { IncomingMessage, ClientRequest } from 'node:http';
 
 const http = require('node:http') as typeof import('node:http');
 const https = require('node:https') as typeof import('node:https');
-const {createHash, createHmac} = require('node:crypto') as typeof import('node:crypto');
+const {createHash, createHmac, createCipheriv, createDecipheriv, randomBytes} = require('node:crypto') as typeof import('node:crypto');
 const S = require('./security.cjs');
 
 const clientId = 'melodiajest';
@@ -15,15 +15,22 @@ const issuers = {
         token: '/api/sso/melodiajest/token', callback: callbackPath + '?entry=praicer'}
 } as const;
 const lifetime = 600;
+const readinessGrant = 'urn:melodiajest:sso:readiness';
 const opaque = /^[A-Za-z0-9_-]{43}$/;
 const subjectId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 type Configuration = {issuer?: string; clientSecret: string; socket?: string};
-type Flow = {state: string; verifier: string; sessionHash: string; expiresAt: number};
+type Entry = keyof typeof issuers;
+type Flow = {state: string; verifier: string; sessionHash: string; expiresAt: number; network?: string};
 type Identity = {issuer: string; subject: string; displayName: string; libretaSubject?: string};
-type SignIn = {mode: 'login' | 'link'; provider?: 'google' | 'yandex'};
+type SignIn = {mode: 'login' | 'link'; provider?: 'google' | 'yandex'; network?: string};
+type Choice = {entry: Entry; profile?: Identity};
+type Attempt = {
+    id: string; sessionHash: string; expiresAt: number; automatic: boolean;
+    waiting: Entry[]; current: Entry | null; choices: Choice[]; unavailable: boolean;
+};
 
-function configure(input: Configuration | undefined, origin: URL, development: boolean, sessionSecret: string, entry: keyof typeof issuers = 'libreta') {
+function configure(input: Configuration | undefined, origin: URL, development: boolean, sessionSecret: string, entry: Entry = 'libreta') {
     if (!input) return null;
     const policy = issuers[entry];
     const issuer = new URL(input.issuer || policy.origin);
@@ -39,13 +46,15 @@ function configure(input: Configuration | undefined, origin: URL, development: b
     const cookie = (value: string, age: number) => `${cookieName}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${development ? '' : '; Secure'}`;
     const sign = (packed: string) => createHmac('sha256', sessionSecret).update('melodiajest-' + entry + '-flow-v1\0' + packed).digest('base64url');
 
-    function start(session: string, now: number, {mode, provider}: SignIn) {
-        const flow: Flow = {state: S.token(), verifier: S.token(), sessionHash: S.sha(session), expiresAt: now + lifetime * 1000};
+    function start(session: string, now: number, {mode, provider, network}: SignIn) {
+        const flow: Flow = {state: S.token(), verifier: S.token(), sessionHash: S.sha(session), expiresAt: now + lifetime * 1000,
+            ...(network ? {network} : {})};
         const packed = Buffer.from(JSON.stringify(flow)).toString('base64url');
         const target = new URL(policy.authorize, issuer);
         target.search = new URLSearchParams({client_id: clientId, response_type: 'code', redirect_uri: redirectUri(),
             state: flow.state, code_challenge_method: 'S256', code_challenge: createHash('sha256').update(flow.verifier).digest('base64url')}).toString();
-        if (mode === 'link') target.searchParams.set('prompt', 'consent');
+        if (network) target.searchParams.set('prompt', 'none');
+        else if (mode === 'link') target.searchParams.set('prompt', 'consent');
         if (provider) target.searchParams.set('provider', provider);
         return {url: target.href, cookie: cookie(packed + '.' + sign(packed), lifetime)};
     }
@@ -61,13 +70,12 @@ function configure(input: Configuration | undefined, origin: URL, development: b
             S.constantEqual(flow.sessionHash, S.sha(session)) ? flow : null;
     }
 
-    async function exchange(code: string | null, flow: Flow): Promise<Identity> {
-        S.check(code && opaque.test(code), 400, 'SSO_CODE', 'Начни вход заново.');
-        const body = new URLSearchParams({grant_type: 'authorization_code', code: code!, code_verifier: flow.verifier, redirect_uri: redirectUri()}).toString();
+    function post(parameters: URLSearchParams, timeout: number): Promise<unknown> {
+        const body = parameters.toString();
         const headers = {Authorization: 'Basic ' + Buffer.from(clientId + ':' + clientSecret).toString('base64'),
             'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body), Accept: 'application/json'};
-        const requestOptions = {method: 'POST', headers, signal: AbortSignal.timeout(6000), agent: false as const};
-        const data = await new Promise<unknown>((resolve, reject) => {
+        const requestOptions = {method: 'POST', headers, signal: AbortSignal.timeout(timeout), agent: false as const};
+        return new Promise<unknown>((resolve, reject) => {
             const receive = (response: IncomingMessage) => { void readIdentity(response).then(resolve, reject); };
             const endpoint = new URL(policy.token, issuer);
             const request: ClientRequest = socket
@@ -76,6 +84,19 @@ function configure(input: Configuration | undefined, origin: URL, development: b
             request.once('error', reject);
             request.end(body);
         });
+    }
+
+    async function ready() {
+        try {
+            const result = await post(new URLSearchParams({grant_type: readinessGrant}), 1800);
+            return (result as {ready?: unknown} | null)?.ready === true;
+        } catch { return false; }
+    }
+
+    async function exchange(code: string | null, flow: Flow): Promise<Identity> {
+        S.check(code && opaque.test(code), 400, 'SSO_CODE', 'Начни вход заново.');
+        const data = await post(new URLSearchParams({grant_type: 'authorization_code', code: code!,
+            code_verifier: flow.verifier, redirect_uri: redirectUri()}), 6000);
         const identity = data as Partial<{issuer: string; audience: string; subject: string; name: string; libretaSubject: string | null}> | null;
         S.check(identity?.issuer === issuer.origin && identity.audience === clientId && typeof identity.subject === 'string' && subjectId.test(identity.subject),
             503, 'SSO_IDENTITY', 'Не удалось проверить аккаунт ' + entry + '.');
@@ -90,7 +111,40 @@ function configure(input: Configuration | undefined, origin: URL, development: b
         return checked;
     }
 
-    return {entry, issuer: issuer.origin, start, read, exchange, clearCookie: cookie('', 0)};
+    return {entry, issuer: issuer.origin, start, read, ready, exchange, clearCookie: cookie('', 0)};
+}
+
+function networkState(sessionSecret: string, development: boolean) {
+    const name = development ? 'melodiajest-dev-network-flow' : '__Host-melodiajest-network-flow';
+    const key = createHmac('sha256', sessionSecret).update('melodiajest-network-flow-v1').digest();
+    const lifetimeSeconds = 300;
+    const cookie = (value: string, age: number) => `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${development ? '' : '; Secure'}`;
+
+    function create(session: string, now: number, automatic: boolean, waiting: Entry[], unavailable: boolean): Attempt {
+        return {id: S.token(), sessionHash: S.sha(session), expiresAt: now + lifetimeSeconds * 1000,
+            automatic, waiting, current: null, choices: [], unavailable};
+    }
+    function write(attempt: Attempt, now: number) {
+        const iv = randomBytes(12);
+        const cipher = createCipheriv('aes-256-gcm', key, iv);
+        const data = Buffer.concat([cipher.update(JSON.stringify(attempt), 'utf8'), cipher.final()]);
+        const value = Buffer.concat([iv, cipher.getAuthTag(), data]).toString('base64url');
+        return cookie(value, Math.max(0, Math.ceil((attempt.expiresAt - now) / 1000)));
+    }
+    function read(header: string | undefined, session: string, now: number): Attempt | null {
+        const matches = String(header || '').split(';').map(part => part.trim()).filter(part => part.startsWith(name + '='));
+        if (matches.length !== 1) return null;
+        const value = matches[0].slice(name.length + 1);
+        if (!/^[A-Za-z0-9_-]{38,3200}$/.test(value)) return null;
+        try {
+            const packed = Buffer.from(value, 'base64url');
+            const decipher = createDecipheriv('aes-256-gcm', key, packed.subarray(0, 12));
+            decipher.setAuthTag(packed.subarray(12, 28));
+            const attempt: Attempt = JSON.parse(Buffer.concat([decipher.update(packed.subarray(28)), decipher.final()]).toString('utf8'));
+            return attempt.expiresAt > now && S.constantEqual(attempt.sessionHash, S.sha(session)) ? attempt : null;
+        } catch { return null; }
+    }
+    return {create, write, read, clearCookie: cookie('', 0)};
 }
 
 async function readIdentity(response: IncomingMessage): Promise<unknown> {
@@ -108,4 +162,4 @@ async function readIdentity(response: IncomingMessage): Promise<unknown> {
     return JSON.parse(Buffer.concat(bytes).toString('utf8'));
 }
 
-module.exports = {configure, productionSocket};
+module.exports = {configure, networkState, productionSocket};

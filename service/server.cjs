@@ -44,20 +44,22 @@ async function createService(input) {
     const options = config(input);
     const store = await openRepository({ filename: path.join(options.dataDir, 'accounts.sqlite'), database: input.database });
     const now = options.now || Date.now;
-    let secret, libreta, praicer, captcha;
+    let secret, libreta, praicer, network, captcha;
     try {
         secret = secretAt(options.dataDir);
         if (options.libreta || options.praicer) {
-            const {configure} = require('./libreta-sso.cts');
+            const {configure, networkState} = require('./libreta-sso.cts');
             libreta = configure(options.libreta, options.origin, options.development, secret);
             praicer = configure(options.praicer, options.origin, options.development, secret, 'praicer');
             S.check(!libreta || !praicer || (libreta.issuer !== praicer.issuer && options.libreta.clientSecret !== options.praicer.clientSecret),
                 500, 'SSO_CONFIG', 'Для каждого способа входа нужны отдельные параметры.');
+            network = networkState(secret, options.development);
         }
         captcha = options.captchaEnabled === true ? createCaptcha({secret, now, claim: store.claimCaptcha}) : null;
     } catch (error) { await store.close(); throw error; }
     const libretaIssuer = libreta?.issuer || 'https://libreta.ru';
     const praicerIssuer = praicer?.issuer || 'https://praicer.ru';
+    const ssoClients = [libreta, praicer].filter(Boolean);
     const contracts = Object.fromEntries(CONTRACT_FILES.map(name => [name, S.sha(fs.readFileSync(path.join(__dirname, '..', name)))]));
     const implementation = Object.fromEntries(IMPLEMENTATION_FILES.map(name => { const bytes = fs.readFileSync(path.join(__dirname, '..', name)); return [name, { bytes: bytes.length, sha256: S.sha(bytes) }]; }));
     const implementationSha256 = S.sha(JSON.stringify(implementation));
@@ -152,7 +154,8 @@ async function createService(input) {
             registration: { kind: 'username-password', recovery: 'one-time-code' },
             captcha: { enabled: Boolean(captcha) },
             sso: { enabled: Boolean(libreta), linked: methods.libreta === true, linking: 'explicit-authenticated-link',
-                ...(praicer ? {praicer: {enabled: true, linked: methods.praicer === true}} : {}) },
+                ...(praicer ? {praicer: {enabled: true, linked: methods.praicer === true}} : {}),
+                ...(network ? {network: {enabled: true}} : {}) },
             personalProgress: 'database-and-versioned-browser-history' };
     }
     async function rotate(req, res, user, oldRaw, extra = {}, expectedPasswordHash) {
@@ -170,38 +173,105 @@ async function createService(input) {
         const space = options.diskFreeBytes ? options.diskFreeBytes() : (() => { const stat = fs.statfsSync(options.dataDir); return stat.bavail * stat.bsize; })();
         S.check(space >= 512 * 1024 * 1024, 503, 'DISK_RESERVE', 'Сохранение временно приостановлено: сервису нужно место для безопасной копии. Текущие данные сохранены.');
     }
-    function ssoReturn(res, entry, result, cookies = []) {
-        return sendBytes(res, 303, Buffer.alloc(0), {Location: '/account.html?' + entry + '=' + result,
+    function ssoRedirect(res, location, cookies = []) {
+        return sendBytes(res, 303, Buffer.alloc(0), {Location: location,
             ...(cookies.length ? {'Set-Cookie': cookies} : {})});
+    }
+    function ssoReturn(res, entry, result, cookies = []) { return ssoRedirect(res, '/account.html?' + entry + '=' + result, cookies); }
+    function ssoAlias(profile) {
+        return profile.libretaSubject ? {issuer: libretaIssuer, subject: profile.libretaSubject} : null;
+    }
+    async function authorizeSso(req, client, code, flow) {
+        requireWritable();
+        await rate(req, client.entry + '-callback', 30, 600);
+        S.check(ssoJobs < 4, 503, 'AUTH_BUSY', 'Вход временно занят. Повтори через несколько секунд.');
+        ssoJobs++;
+        try { return await client.exchange(code, flow); }
+        finally { ssoJobs--; }
+    }
+    async function completeSso(profile, entry, auth) {
+        requireWritable();
+        const raw = S.token();
+        await store.completeSso(profile, ssoAlias(profile), entry, auth.raw, auth.user?.id || null, raw, options.registrationEnabled !== false, now());
+        return cookie(raw);
+    }
+    function ssoFailure(error) {
+        if (error.code === 'SSO_LINKED') return 'conflict';
+        if (error.code === 'SSO_SESSION') return 'expired';
+        if (error.code === 'REGISTRATION_NOT_OPEN') return 'closed';
+        if (!(error instanceof S.ServiceError)) options.onError?.({code: 'SSO_UNAVAILABLE', name: error.name});
+        return 'unavailable';
+    }
+    function nextNetworkProbe(attempt, raw) {
+        attempt.current = attempt.waiting.shift() || null;
+        if (!attempt.current) return null;
+        const client = ssoClients.find(provider => provider.entry === attempt.current);
+        const flow = client.start(raw, now(), {mode: 'login', network: attempt.id});
+        return {url: flow.url, cookies: [flow.cookie, network.write(attempt, now())]};
+    }
+    async function automaticChoice(attempt) {
+        if (attempt.choices.some(choice => !choice.profile)) return null;
+        const compatible = [];
+        for (const choice of attempt.choices) {
+            const alias = ssoAlias(choice.profile);
+            const owners = new Set((await store.identityOwners(alias ? [choice.profile, alias] : [choice.profile])).filter(Boolean));
+            if (owners.size > 1) return null;
+            compatible.push({choice, owner: owners.values().next().value});
+        }
+        const [first, second] = compatible;
+        if (!second) return first.owner || !attempt.automatic ? first.choice : null;
+        if (first.owner && second.owner && first.owner !== second.owner) return null;
+        const praicer = compatible.find(item => item.choice.entry === 'praicer');
+        const libreta = compatible.find(item => item.choice.entry === 'libreta');
+        const sameAlias = praicer?.choice.profile.libretaSubject === libreta?.choice.profile.subject && !!libreta;
+        if (!sameAlias && (!first.owner || first.owner !== second.owner)) return null;
+        if (attempt.automatic && !first.owner && !second.owner) return null;
+        return sameAlias ? praicer.choice : first.choice;
+    }
+    async function networkCallback(req, res, parameters, client, auth, flow) {
+        const attempt = network.read(req.headers.cookie, auth.raw, now());
+        if (!attempt || auth.user || attempt.id !== flow.network || attempt.current !== client.entry)
+            return ssoReturn(res, 'network', 'expired');
+        const cookies = [client.clearCookie];
+        const error = parameters.getAll('error').length === 1 && !parameters.has('code') ? parameters.get('error') : null;
+        if (error === 'consent_required') attempt.choices.push({entry: client.entry});
+        else if (error !== 'login_required') {
+            try {
+                S.check(parameters.getAll('code').length === 1 && !parameters.has('error'), 400, 'SSO_CODE', 'Начни вход заново.');
+                const profile = await authorizeSso(req, client, parameters.get('code'), flow);
+                attempt.choices.push({entry: client.entry, profile});
+            } catch { attempt.unavailable = true; }
+        }
+        const next = nextNetworkProbe(attempt, auth.raw);
+        if (next) return ssoRedirect(res, next.url, [...cookies, ...next.cookies]);
+        cookies.push(network.clearCookie);
+        if (!attempt.choices.length) return ssoReturn(res, 'network', attempt.unavailable ? 'unavailable' : 'no-session', cookies);
+        try {
+            const choice = await automaticChoice(attempt);
+            if (choice) return ssoReturn(res, 'network', 'signed-in', [...cookies, await completeSso(choice.profile, choice.entry, auth)]);
+            if (attempt.choices.length === 1 && !attempt.choices[0].profile) {
+                const issuer = ssoClients.find(provider => provider.entry === attempt.choices[0].entry);
+                const confirmation = issuer.start(auth.raw, now(), {mode: 'login'});
+                return ssoRedirect(res, confirmation.url, [...cookies, confirmation.cookie]);
+            }
+            cookies.pop();
+            return ssoReturn(res, 'network', 'choose', [...cookies, network.write(attempt, now())]);
+        } catch (failure) { return ssoReturn(res, 'network', ssoFailure(failure), cookies); }
     }
     async function ssoCallback(req, res, parameters, client) {
         const auth = await authenticate(req);
         const flow = auth.session && client.read(req.headers.cookie, parameters, auth.raw, now());
         const {entry} = client;
         if (!flow) return ssoReturn(res, entry, 'expired');
+        if (flow.network) return networkCallback(req, res, parameters, client, auth, flow);
         const cookies = [client.clearCookie];
         if (parameters.getAll('error').length === 1 && parameters.get('error') === 'access_denied' && !parameters.has('code'))
             return ssoReturn(res, entry, 'cancelled', cookies);
         if (parameters.getAll('code').length !== 1 || parameters.has('error')) return ssoReturn(res, entry, 'expired', cookies);
         try {
-            requireWritable();
-            await rate(req, entry + '-callback', 30, 600);
-            S.check(ssoJobs < 4, 503, 'AUTH_BUSY', 'Вход временно занят. Повтори через несколько секунд.');
-            ssoJobs++;
-            try {
-                const profile = await client.exchange(parameters.get('code'), flow);
-                const alias = profile.libretaSubject ? {issuer: libretaIssuer, subject: profile.libretaSubject} : null;
-                const raw = S.token();
-                await store.completeSso(profile, alias, entry, auth.raw, auth.user?.id || null, raw, options.registrationEnabled !== false, now());
-                return ssoReturn(res, entry, auth.user ? 'linked' : 'signed-in', [...cookies, cookie(raw)]);
-            } finally { ssoJobs--; }
-        } catch (error) {
-            if (error.code === 'SSO_LINKED') return ssoReturn(res, entry, 'conflict', cookies);
-            if (error.code === 'SSO_SESSION') return ssoReturn(res, entry, 'expired', cookies);
-            if (error.code === 'REGISTRATION_NOT_OPEN') return ssoReturn(res, entry, 'closed', cookies);
-            if (!(error instanceof S.ServiceError)) options.onError?.({code: 'SSO_UNAVAILABLE', name: error.name});
-            return ssoReturn(res, entry, 'unavailable', cookies);
-        }
+            const profile = await authorizeSso(req, client, parameters.get('code'), flow);
+            return ssoReturn(res, entry, auth.user ? 'linked' : 'signed-in', [...cookies, await completeSso(profile, entry, auth)]);
+        } catch (error) { return ssoReturn(res, entry, ssoFailure(error), cookies); }
     }
     async function body(req, maxBytes = 8192) {
         S.check(bodyJobs < 2, 503, 'BODY_BUSY', 'Сервис занят сохранением. Повтори через несколько секунд.');
@@ -294,6 +364,38 @@ async function createService(input) {
         let match;
         if (req.method === 'GET' && (match = route.match(new RegExp('^/publications/(' + ID + ')$'))))
             return send(res, 200, (await store.publicMelody(match[1])));
+        if (network && route === '/auth/network/start' && req.method === 'POST') {
+            const auth = await authenticate(req, {mutation: true});
+            S.check(!auth.user, 409, 'ACCOUNT_CHANGED', 'Ты уже вошёл в аккаунт.');
+            const input = await body(req);
+            S.exactFields(input, ['automatic']);
+            S.check(typeof input.automatic === 'boolean', 400, 'FIELDS', 'Укажи способ проверки сеанса.');
+            await rate(req, 'network-start', 20, 600);
+            const ready = await Promise.all(ssoClients.map(async client => await client.ready() ? client.entry : null));
+            const entries = ready.filter(Boolean);
+            const attempt = network.create(auth.raw, now(), input.automatic, entries, entries.length < ready.length);
+            const next = nextNetworkProbe(attempt, auth.raw);
+            return next ? send(res, 200, {url: next.url}, {'Set-Cookie': next.cookies}) :
+                send(res, 200, {outcome: 'unavailable'}, {'Set-Cookie': network.clearCookie});
+        }
+        if (network && route === '/auth/network/choice' && ['GET', 'POST'].includes(req.method)) {
+            const auth = await authenticate(req, {mutation: req.method === 'POST'});
+            const attempt = auth.session && !auth.user && network.read(req.headers.cookie, auth.raw, now());
+            S.check(attempt && !attempt.current && !attempt.waiting.length && attempt.choices.length > 0, 409, 'SSO_SESSION', 'Проверка устарела. Начни вход заново.');
+            if (req.method === 'GET') return send(res, 200, {choices: attempt.choices.map(({entry, profile}) => ({entry, name: profile?.displayName || ''}))});
+            const input = await body(req);
+            S.exactFields(input, ['entry']);
+            const choice = attempt.choices.find(item => item.entry === input.entry);
+            S.check(choice, 400, 'SSO_CHOICE', 'Выбери один из найденных сеансов.');
+            await rate(req, 'network-choice', 20, 600);
+            if (choice.profile) {
+                const session = await completeSso(choice.profile, choice.entry, auth);
+                return send(res, 200, {url: '/account.html?network=signed-in'}, {'Set-Cookie': [network.clearCookie, session]});
+            }
+            const issuer = ssoClients.find(provider => provider.entry === choice.entry);
+            const confirmation = issuer.start(auth.raw, now(), {mode: 'login'});
+            return send(res, 200, {url: confirmation.url}, {'Set-Cookie': [network.clearCookie, confirmation.cookie]});
+        }
         const sso = route === '/auth/libreta/start' ? libreta : route === '/auth/praicer/start' ? praicer : null;
         if (req.method === 'POST' && sso) {
             const auth = await authenticate(req, {mutation: true});

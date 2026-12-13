@@ -33,24 +33,25 @@
         <p class="auth-lead" id="auth-lead">Продолжи уроки и открой свои мелодии.</p>
         <p id="auth-status" class="status auth-status" role="status" aria-live="polite" tabindex="-1"></p>
         <div class="auth-providers" id="portal-login" hidden>
-          <div class="auth-portals" role="group" aria-label="Единый вход">
-            <button class="primary auth-libreta" id="libreta-sign-in" type="button" data-libreta-mode="login" hidden>
-              <span class="auth-provider-mark" aria-hidden="true">l</span>
-              <span data-label>Войти через libreta (SSO)</span><svg class="sticker auth-provider-arrow" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#next"></use></svg>
-            </button>
-            <button class="auth-praicer with-sticker" id="praicer-sign-in" type="button" data-praicer-mode="login" hidden>
-              <svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#login"></use></svg><span data-label>Войти через praicer</span>
-            </button>
-          </div>
-          <div class="auth-social" id="libreta-social" role="group" aria-label="Другие способы входа через libreta" hidden>
-            <button type="button" data-libreta-mode="login" data-provider="google">
-              <span class="auth-social-mark google" aria-hidden="true">G</span><span data-label>Войти через Google</span>
-            </button>
-            <button type="button" data-libreta-mode="login" data-provider="yandex">
-              <span class="auth-social-mark yandex" aria-hidden="true">Я</span><span data-label>Войти через Яндекс</span>
-            </button>
-          </div>
-          <p id="libreta-social-hint" hidden>Google и Яндекс используют тот же аккаунт libreta.</p>
+          <button class="primary auth-sso" id="network-sign-in" type="button" hidden>
+            <svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#login"></use></svg>
+            <span>Войти через SSO</span>
+            <svg class="sticker auth-provider-arrow" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#next"></use></svg>
+          </button>
+          <div class="auth-choices" id="network-choices" aria-label="Найденные сеансы" hidden></div>
+          <details class="auth-alternatives" id="auth-alternatives">
+            <summary>Другие способы входа</summary>
+            <div class="auth-social">
+              <button id="libreta-sign-in" type="button" data-libreta-mode="login" hidden><span data-label>libreta</span></button>
+              <button id="praicer-sign-in" type="button" data-praicer-mode="login" hidden><span data-label>praicer</span></button>
+              <button id="google-sign-in" type="button" data-libreta-mode="login" data-provider="google" hidden>
+                <span class="auth-social-mark google" aria-hidden="true">G</span><span data-label>Войти через Google</span>
+              </button>
+              <button id="yandex-sign-in" type="button" data-libreta-mode="login" data-provider="yandex" hidden>
+                <span class="auth-social-mark yandex" aria-hidden="true">Я</span><span data-label>Войти через Яндекс</span>
+              </button>
+            </div>
+          </details>
         </div>
         <div class="auth-divider" id="auth-divider" hidden>или по логину</div>
         <form id="auth-form" class="auth-form">

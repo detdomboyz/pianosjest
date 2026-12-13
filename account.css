@@ -68,17 +68,7 @@
   display: grid;
   gap: 8px;
 }
-.auth-portals {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 8px;
-}
-.auth-portals > button {
-  min-width: 0;
-  min-height: 50px;
-  font-size: .9375rem;
-}
-.auth-libreta {
+.auth-sso {
   display: grid;
   grid-template-columns: 24px 1fr 24px;
   align-items: center;
@@ -87,20 +77,25 @@
   background: #8ce2d8;
   color: #0c2024;
   font-weight: 700;
+  font-size: .9375rem;
 }
-.auth-libreta:hover {
+.auth-sso:hover {
   background: #a4ede4;
 }
-.auth-praicer {
-  justify-content: center;
-  background: var(--surface);
-  font-weight: 700;
+.auth-choices {
+  display: grid;
+  gap: 8px;
 }
-.auth-provider-mark {
-  color: #e8fafa;
-  background: #193644;
-  border-radius: 5px;
-  font: 700 18px/23px Georgia, serif;
+.auth-choices button {
+  justify-content: start;
+  text-align: start;
+  min-height: 44px;
+}
+.auth-alternatives summary {
+  cursor: pointer;
+  padding: 8px 0;
+  color: var(--text);
+  font-size: .875rem;
 }
 .auth-provider-arrow {
   --sticker-size: 19px;

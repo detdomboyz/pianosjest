@@ -76,6 +76,8 @@ test('service export builds its course hub and trainer from their canonical sour
   const account=fs.readFileSync(path.join(OUT,'account.html'),'utf8');
   assert.match(account,/<button id="show-login"[^>]*>Войти<\/button>/);
   assert.match(account,/<button id="show-register"[^>]*>Вступить<\/button>/);
+  assert.match(account,/id="network-sign-in"[^>]*>[\s\S]*?<span>Войти через SSO<\/span>/);
+  assert.match(account,/<details[^>]*id="auth-alternatives">\s*<summary>Другие способы входа<\/summary>/);
   assert.match(account,/id="libreta-sign-in"[^>]*data-libreta-mode="login"/);
   assert.match(account,/id="praicer-sign-in"[^>]*data-praicer-mode="login"/);
   assert.match(account,/id="praicer-link"[^>]*data-praicer-mode="link"/);

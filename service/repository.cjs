@@ -99,16 +99,21 @@ async function newSession(raw, userId, now) {
 
 async function revokeSession(raw) { if (raw)
     (await statement('DELETE FROM sessions WHERE token_hash=?').run(sha(raw))); }
+async function identityOwners(identities) {
+    const owners = [];
+    for (const {issuer, subject} of identities) {
+        const row = await statement('SELECT user_id FROM identities WHERE issuer=? AND subject=?').get(issuer, subject);
+        owners.push(row?.user_id || null);
+    }
+    return owners;
+}
 async function completeSso(identity, alias, entry, previousSession, expectedUser, nextSession, mayRegister, now) {
     return atomic(async () => {
         const identities = alias ? [identity, alias] : [identity];
-        const links = [];
-        for (const {issuer, subject} of identities) {
-            links.push(await statement('SELECT user_id FROM identities WHERE issuer=? AND subject=?').get(issuer, subject));
-        }
-        let owner = expectedUser || links.find(Boolean)?.user_id;
+        const owners = await identityOwners(identities);
+        let owner = expectedUser || owners.find(Boolean);
         const conflict = 'Этот аккаунт уже связан с другим профилем.';
-        check(links.every(link => !link || link.user_id === owner), 409, 'SSO_LINKED', conflict);
+        check(owners.every(link => !link || link === owner), 409, 'SSO_LINKED', conflict);
         if (owner) await adapter.lock(owner);
         const forUpdate = adapter.kind === 'postgres' ? ' FOR UPDATE' : '';
         const sessionRow = await statement('SELECT * FROM sessions WHERE token_hash=?' + forUpdate).get(sha(previousSession));
@@ -128,7 +133,7 @@ async function completeSso(identity, alias, entry, previousSession, expectedUser
             await statement('INSERT INTO users VALUES(?,?,?,?)').run(owner, username, identity.displayName, now);
         }
         for (const [index, {issuer, subject}] of identities.entries()) {
-            if (!links[index]) await statement('INSERT INTO identities VALUES(?,?,?,?)').run(issuer, subject, owner, now);
+            if (!owners[index]) await statement('INSERT INTO identities VALUES(?,?,?,?)').run(issuer, subject, owner, now);
         }
         await revokeSession(previousSession);
         await newSession(nextSession, owner, now);
@@ -241,6 +246,6 @@ async function createFeedback(owner, title, body, target, now, operation) {
 }
 async function feedbackList(owner) { return (await statement('SELECT id,title,body,target,status,created_at AS createdAt FROM feedback WHERE owner_id=? ORDER BY created_at DESC,id LIMIT 100').all(owner)); }
 
-return {db:adapter.native,filename:adapter.filename,_database:adapter,statement,atomic,rate,claimCaptcha,getUser,credentials,accountMethods,register,session,newSession,revokeSession,completeSso,resetPassword,getObject,putObject,melody,listMelodies,createMelody,updateMelody,publish,unpublish,publicMelody,publicList,createFeedback,feedbackList,health:async()=>{await statement('SELECT 1').get();return {engine:adapter.kind,databaseSchemaVersion:2};},close:()=>adapter.close(),backup:target=>adapter.legacy?.backup(target)};
+return {db:adapter.native,filename:adapter.filename,_database:adapter,statement,atomic,rate,claimCaptcha,getUser,credentials,accountMethods,register,session,newSession,revokeSession,identityOwners,completeSso,resetPassword,getObject,putObject,melody,listMelodies,createMelody,updateMelody,publish,unpublish,publicMelody,publicList,createFeedback,feedbackList,health:async()=>{await statement('SELECT 1').get();return {engine:adapter.kind,databaseSchemaVersion:2};},close:()=>adapter.close(),backup:target=>adapter.legacy?.backup(target)};
 }
 module.exports={openRepository};

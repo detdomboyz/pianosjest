@@ -3,6 +3,8 @@
   const $=id=>document.getElementById(id);
   window.MelodiaNavigation?.mount('account');
   const accountSections=['profile','library','preferences','security','feedback'];
+  const autoSsoKey='melodiajest-auto-sso-v1';
+  const ssoLaunchKey='melodiajest-sso-launch-v1';
   const items=new Map();let authKind='login',editing=null,draftEntry=null,imported=null,publishItem=null,dirty=false,recoveryCode='',publicOffset=0,preferenceBase=null,profileBase=null,publicLoaded=false,publicLoading=false,loadedAccount=null,workspaceReady=false,melodyOperation=crypto.randomUUID(),feedbackOperation=crypto.randomUUID();
   const authViews={
     login:{title:'Войти в melodiajest',lead:'Продолжи уроки и открой свои мелодии.',action:'Войти по логину',icon:'login'},
@@ -44,11 +46,61 @@
     const guest=authKind!=='recover'&&!state.user&&!state.locked;
     const libreta=guest&&state.sso.enabled,praicer=guest&&state.sso.praicer?.enabled;
     const visible=libreta||praicer;
-    $('libreta-sign-in').hidden=$('libreta-social').hidden=$('libreta-social-hint').hidden=!libreta;
+    $('network-sign-in').hidden=!visible||!state.sso.network?.enabled||$('network-choices').childElementCount>0;
+    $('network-choices').hidden=!visible||$('network-choices').childElementCount===0;
+    $('libreta-sign-in').hidden=$('google-sign-in').hidden=$('yandex-sign-in').hidden=!libreta;
     $('praicer-sign-in').hidden=!praicer;
     $('portal-login').hidden=$('auth-divider').hidden=!visible;
     $('portal-link-hint').hidden=!visible||authKind!=='login';
     $('auth').dataset.providers=visible?'available':'hidden';
+  }
+  function autoSsoAllowed(){
+    try {
+      const last=localStorage.getItem(autoSsoKey);
+      const elapsed=Date.now()-Number(last);
+      return last!=='signed-out'&&(elapsed<0||elapsed>=5*60*1000);
+    }catch{return false;}
+  }
+  function rememberSso(automatic){
+    try {
+      localStorage.setItem(autoSsoKey,String(Date.now()));
+      sessionStorage.setItem(ssoLaunchKey,automatic?'automatic':'manual');
+    }catch{}
+  }
+  function manualSsoNavigation(){
+    try{return sessionStorage.getItem(ssoLaunchKey)==='manual';}catch{return false;}
+  }
+  async function launchNetwork(automatic){
+    const button=$('network-sign-in');
+    if(button.disabled||dirty)return;
+    button.disabled=true;
+    rememberSso(automatic);
+    if(!automatic)message('Проверяем действующий сеанс…');
+    try {
+      const result=await client.beginNetwork(automatic);
+      if(automatic&&(authKind!=='login'||document.activeElement?.closest('#auth-form')||$('username').value||$('password').value))return;
+      if(result.url){window.location.assign(result.url);return;}
+      if(!automatic){
+        $('auth-alternatives').open=true;
+        message('Сейчас не удалось проверить сеанс. Выбери способ входа.');
+      }
+    }catch(error){if(!automatic)errorMessage(error);}
+    finally{button.disabled=false;}
+  }
+  async function showNetworkChoices(){
+    const panel=$('network-choices'),{choices}=await client.networkChoices();
+    panel.replaceChildren();
+    for(const choice of choices){
+      const label=choice.name&&choice.name!=='Музыкант'?choice.name+' · '+choice.entry:'Продолжить через '+choice.entry;
+      const button=stickerControl('button',label,'login',{type:'button'});
+      button.addEventListener('click',()=>void busy(panel,async()=>{
+        const destination=await client.chooseNetwork(choice.entry);
+        window.location.assign(destination.url);
+      }));
+      panel.append(button);
+    }
+    providerVisibility(client.status());
+    message(choices.length>1?'Найдено несколько сеансов. Выбери свой профиль.':'Подтверди вход в найденный профиль.').focus();
   }
   function resetCaptcha(){
     captchaRevision++;captchaMode='';captchaProof='';captchaWidget=null;
@@ -237,6 +289,7 @@
   for(const kind of ['login','register','recover'])$('show-'+kind).addEventListener('click',()=>{if(kind!==authKind)setAuth(kind,{navigate:true});});
   $('toggle-password').addEventListener('click',()=>setPasswordVisible($('password').type==='password'));
   $('auth-form').addEventListener('focusin',()=>loadCaptcha());
+  $('network-sign-in').addEventListener('click',()=>void launchNetwork(false));
   const providerButtons=[...document.querySelectorAll('[data-libreta-mode],[data-praicer-mode]')];
   const providerLabels=providerButtons.map(button=>button.querySelector('[data-label]').textContent);
   function resetProviderButtons(){
@@ -272,6 +325,7 @@
   });});
   const logout=()=>void busy($('auth-form'),async()=>{
     if(dirty)throw Error('Сначала сохрани или скачай черновик мелодии.');await client.logout();recoveryCode='';$('recovery-result').hidden=true;$('recovery-code').value='';clearEditor();$('composer').hidden=true;await workspace();setAuth('login',{navigate:true});message('Вы вышли из аккаунта.');
+    try{localStorage.setItem(autoSsoKey,'signed-out');}catch{}
   });
   $('logout').addEventListener('click',logout);$('workspace-logout').addEventListener('click',logout);
   $('download-recovery').addEventListener('click',()=>download('melodiajest-recovery.txt','melodiajest\nЛогин: '+client.status().user.username+'\nРезервный код: '+recoveryCode+'\nНе публикуйте этот файл.\n'));
@@ -327,7 +381,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void client.checkSession();});
   window.addEventListener('hashchange',renderWorkspace);
   (async()=>{
-    const address=new URL(window.location.href),entry=address.searchParams.has('praicer')?'praicer':'libreta';
+    const address=new URL(window.location.href),entry=address.searchParams.has('network')?'network':address.searchParams.has('praicer')?'praicer':'libreta';
     const result=address.searchParams.get(entry);
     const mode=address.searchParams.get('mode');
     setAuth(mode==='register'||mode==='recover'?mode:'login');
@@ -340,7 +394,19 @@
     try{
       const state=await client.init();await workspace();
       if(state.user&&(result==='signed-in'||result==='linked'))client.announceSessionChange();
+      if(entry==='network'&&result){
+        if(result==='choose'&&!state.user)await showNetworkChoices();
+        else if(result==='signed-in'&&state.user)message('Вход через SSO выполнен.');
+        else if(result==='no-session'||result==='unavailable'){
+          if(manualSsoNavigation()){
+            $('auth-alternatives').open=true;
+            message(result==='no-session'?'Выбери способ входа.':'Сейчас не удалось проверить сеанс. Выбери способ входа.');
+          }
+        }else if(notices.has(result))message(result==='expired'?'Проверка сеанса устарела. Начни вход заново.':notices.get(result),true);
+        return;
+      }
       if(notices.has(result))message(notices.get(result),!['signed-in','linked','cancelled'].includes(result));
+      if(!result&&!state.user&&!state.locked&&authKind==='login'&&state.sso.network?.enabled&&autoSsoAllowed())void launchNetwork(true);
     }catch(error){$('auth-wait').hidden=true;$('auth').hidden=false;errorMessage(error);}
   })();
 })();
