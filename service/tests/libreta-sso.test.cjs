@@ -214,6 +214,7 @@ test(`Portal login and explicit account linking through HTTP (${fixtureUrl ? 'Po
         return target;
     }
     const noLogin = {approved: false, error: 'login_required'};
+    const needsConsent = {approved: false, error: 'consent_required'};
     await t.test('both authorized sessions with a verified link reopen the existing progress automatically', async () => {
         const guest = await client();
         const next = new URL(await location(guest, callback(await networkStart(guest), {identity: otherSubject})));
@@ -223,6 +224,28 @@ test(`Portal login and explicit account linking through HTTP (${fixtureUrl ? 'Po
             '/account.html?network=signed-in');
         assert.equal((await guest.request('/session')).json.user.id, registered.user.id);
         assert.equal((await guest.request('/preferences')).json.raw, '{"materialMode":"hidden"}');
+    });
+    await t.test('one authorized session opens the existing profile even if the other asks for consent', async () => {
+        const libretaProfile = {identity: otherSubject};
+        const praicerProfile = {identity: praicerSubject, libretaSubject: otherSubject};
+        for (const [first, second] of [[libretaProfile, needsConsent], [needsConsent, praicerProfile]]) {
+            const guest = await client();
+            const next = new URL(await location(guest, callback(await networkStart(guest), first)));
+            assert.equal(await location(guest, callback(next, second)), '/account.html?network=signed-in');
+            assert.equal((await guest.request('/session')).json.user.id, registered.user.id);
+            assert.equal((await guest.request('/preferences')).json.raw, '{"materialMode":"hidden"}');
+        }
+    });
+    await t.test('two sessions awaiting consent continue directly to one confirmation', async () => {
+        const guest = await client();
+        const next = new URL(await location(guest, callback(await networkStart(guest), needsConsent)));
+        const confirmation = new URL(await location(guest, callback(next, needsConsent)), origin);
+        assert.equal(confirmation.origin, issuer);
+        assert.equal(confirmation.searchParams.has('prompt'), false);
+        assert.equal((await guest.request('/session')).json.user, null);
+        assert.equal((await guest.request('/auth/network/choice')).response.status, 409);
+        assert.equal(await location(guest, callback(confirmation, {identity: otherSubject})), '/account.html?libreta=signed-in');
+        assert.equal((await guest.request('/session')).json.user.id, registered.user.id);
     });
     await t.test('independent authorized sessions require an explicit choice', async () => {
         const guest = await client();
@@ -244,7 +267,7 @@ test(`Portal login and explicit account linking through HTTP (${fixtureUrl ? 'Po
         const firstProbe = await networkStart(guest);
         assert.equal(await location(spectator, callback(firstProbe, noLogin)), '/account.html?libreta=expired');
         const next = new URL(await location(guest, callback(firstProbe, noLogin)));
-        const response = new URL(await location(guest, callback(next, {approved: false, error: 'consent_required'})));
+        const response = new URL(await location(guest, callback(next, needsConsent)));
         assert.equal(response.origin, praicerIssuer);
         assert.equal(response.searchParams.has('prompt'), false);
         assert.equal((await guest.request('/session')).json.user, null);
@@ -252,11 +275,21 @@ test(`Portal login and explicit account linking through HTTP (${fixtureUrl ? 'Po
         assert.equal((await guest.request('/session')).json.user.id, registered.user.id);
     });
     await t.test('automatic detection never creates a profile before an explicit action', async () => {
-        const guest = await client();
-        const next = new URL(await location(guest, callback(await networkStart(guest), {identity: randomUUID()})));
-        assert.equal(await location(guest, callback(next, noLogin)), '/account.html?network=choose');
+        for (const second of [noLogin, needsConsent]) {
+            const guest = await client();
+            const next = new URL(await location(guest, callback(await networkStart(guest), {identity: randomUUID()})));
+            assert.equal(await location(guest, callback(next, second)), '/account.html?network=choose');
+            assert.equal((await guest.request('/session')).json.user, null);
+            assert.deepEqual((await guest.request('/auth/network/choice')).json.choices.map(choice => choice.entry), ['libreta']);
+            assert.equal((await service.store.statement('SELECT count(*) AS n FROM users').get()).n, 3);
+        }
+    });
+    await t.test('first sign-in with two verified sessions for one identity asks once', async () => {
+        const guest = await client(), newLibretaSubject = randomUUID();
+        const next = new URL(await location(guest, callback(await networkStart(guest), {identity: newLibretaSubject})));
+        assert.equal(await location(guest, callback(next, {identity: randomUUID(), libretaSubject: newLibretaSubject})), '/account.html?network=choose');
         assert.equal((await guest.request('/session')).json.user, null);
-        assert.deepEqual((await guest.request('/auth/network/choice')).json.choices.map(choice => choice.entry), ['libreta']);
+        assert.deepEqual((await guest.request('/auth/network/choice')).json.choices.map(choice => choice.entry), ['praicer']);
         assert.equal((await service.store.statement('SELECT count(*) AS n FROM users').get()).n, 3);
     });
     await t.test('either provider can sign in independently while the other is down', async () => {

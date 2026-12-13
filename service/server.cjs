@@ -209,24 +209,22 @@ async function createService(input) {
         const flow = client.start(raw, now(), {mode: 'login', network: attempt.id});
         return {url: flow.url, cookies: [flow.cookie, network.write(attempt, now())]};
     }
-    async function automaticChoice(attempt) {
-        if (attempt.choices.some(choice => !choice.profile)) return null;
+    async function matchingNetworkProfile(choices) {
         const compatible = [];
-        for (const choice of attempt.choices) {
+        for (const choice of choices) {
             const alias = ssoAlias(choice.profile);
             const owners = new Set((await store.identityOwners(alias ? [choice.profile, alias] : [choice.profile])).filter(Boolean));
             if (owners.size > 1) return null;
             compatible.push({choice, owner: owners.values().next().value});
         }
         const [first, second] = compatible;
-        if (!second) return first.owner || !attempt.automatic ? first.choice : null;
+        if (!second) return first;
         if (first.owner && second.owner && first.owner !== second.owner) return null;
         const praicer = compatible.find(item => item.choice.entry === 'praicer');
         const libreta = compatible.find(item => item.choice.entry === 'libreta');
         const sameAlias = praicer?.choice.profile.libretaSubject === libreta?.choice.profile.subject && !!libreta;
-        if (!sameAlias && (!first.owner || first.owner !== second.owner)) return null;
-        if (attempt.automatic && !first.owner && !second.owner) return null;
-        return sameAlias ? praicer.choice : first.choice;
+        if (sameAlias) return {choice: praicer.choice, owner: praicer.owner || libreta.owner};
+        return first.owner && first.owner === second.owner ? first : null;
     }
     async function networkCallback(req, res, parameters, client, auth, flow) {
         const attempt = network.read(req.headers.cookie, auth.raw, now());
@@ -246,14 +244,22 @@ async function createService(input) {
         if (next) return ssoRedirect(res, next.url, [...cookies, ...next.cookies]);
         cookies.push(network.clearCookie);
         if (!attempt.choices.length) return ssoReturn(res, 'network', attempt.unavailable ? 'unavailable' : 'no-session', cookies);
+        const verified = attempt.choices.filter(choice => choice.profile);
         try {
-            const choice = await automaticChoice(attempt);
-            if (choice) return ssoReturn(res, 'network', 'signed-in', [...cookies, await completeSso(choice.profile, choice.entry, auth)]);
-            if (attempt.choices.length === 1 && !attempt.choices[0].profile) {
+            if (!verified.length) {
                 const issuer = ssoClients.find(provider => provider.entry === attempt.choices[0].entry);
                 const confirmation = issuer.start(auth.raw, now(), {mode: 'login'});
                 return ssoRedirect(res, confirmation.url, [...cookies, confirmation.cookie]);
             }
+            // A consent prompt carries no identity. Keep an existing profile available
+            // while requiring confirmation before creating one with an unresolved provider.
+            const requireExistingProfile = attempt.automatic || verified.length < attempt.choices.length;
+            const match = await matchingNetworkProfile(verified);
+            if (match && (match.owner || !requireExistingProfile)) {
+                const {profile, entry} = match.choice;
+                return ssoReturn(res, 'network', 'signed-in', [...cookies, await completeSso(profile, entry, auth)]);
+            }
+            attempt.choices = match ? [match.choice] : verified;
             cookies.pop();
             return ssoReturn(res, 'network', 'choose', [...cookies, network.write(attempt, now())]);
         } catch (failure) { return ssoReturn(res, 'network', ssoFailure(failure), cookies); }

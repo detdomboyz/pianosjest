@@ -90,9 +90,11 @@
   }
   async function showNetworkChoices(){
     const panel=$('network-choices'),{choices}=await client.networkChoices();
+    const multiple=choices.length>1;
     panel.replaceChildren();
     for(const choice of choices){
-      const label=choice.name&&choice.name!=='Музыкант'?choice.name+' · '+choice.entry:'Продолжить через '+choice.entry;
+      const name=choice.name&&choice.name!=='Музыкант'?choice.name:'';
+      const label=multiple?[name,choice.entry].filter(Boolean).join(' · '):name?'Продолжить как '+name:'Продолжить';
       const button=stickerControl('button',label,'login',{type:'button'});
       button.addEventListener('click',()=>void busy(panel,async()=>{
         const destination=await client.chooseNetwork(choice.entry);
@@ -101,7 +103,7 @@
       panel.append(button);
     }
     providerVisibility(client.status());
-    message(choices.length>1?'Найдено несколько сеансов. Выбери свой профиль.':'Подтверди вход в найденный профиль.').focus();
+    message(multiple?'Выбери профиль, в который хочешь войти.':'Подтверди вход в найденный профиль.').focus();
   }
   function resetCaptcha(){
     captchaRevision++;captchaMode='';captchaProof='';captchaWidget=null;
@@ -398,8 +400,8 @@
       const state=await client.init();await workspace();
       if(state.user&&(result==='signed-in'||result==='linked'))client.announceSessionChange();
       if(entry==='network'&&result){
+        if(result==='signed-in')return;
         if(result==='choose'&&!state.user)await showNetworkChoices();
-        else if(result==='signed-in'&&state.user)message('Вход через SSO выполнен.');
         else if(result==='no-session'||result==='unavailable'){
           if(manualSsoNavigation()){
             message(result==='no-session'?'Активный сеанс не найден. Выбери способ входа.':'Сейчас не удалось проверить сеанс. Выбери способ входа.');
