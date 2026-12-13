@@ -1,0 +1,92 @@
+{
+  "checkedAt": "2026-12-13T08:53:12.680816+05:00",
+  "version": "23.5.308",
+  "sourceCommit": "046b63c6cac90cd7b15feb120b533197956dc84d",
+  "sourceCommitVerifiedIn": "origin/main",
+  "report": "docs/reports/melodiajest-operations-2026-12-13-release-308.md",
+  "public": {
+    "url": "https://melodiajest.ru/account.html",
+    "versionVerifiedAt": "2026-12-13T08:49:19.838659+05:00",
+    "manifestSha256": "2cc55a4ac79470848c4df80fce232628cf30f5eb24d40456e3468bb646157a85",
+    "publishedAssetHashesVerified": 52,
+    "webUpdateId": "52667c3ca55b4457809251c0abcca87e",
+    "canonicalRedirects": {
+      "httpToHttps": 308,
+      "httpsWwwToRoot": 301
+    },
+    "neighborsHttps": {
+      "libreta.ru": 200,
+      "praicer.ru": 200,
+      "grigorova.libreta.ru": 200
+    },
+    "previousRelease": "23.5.307"
+  },
+  "browser": {
+    "liveLoginVisible": true,
+    "mobileRegistrationViewport": 390,
+    "mobileRegistrationHorizontalOverflow": false,
+    "loginAndJoinSameRowInFormAndNavigation": true,
+    "registrationNavigationActive": true,
+    "captchaWidgetVisible": true,
+    "allThreeSignInButtonsReachLibretaConsentWithExistingSession": true,
+    "realAccountConsentSubmitted": false
+  },
+  "sso": {
+    "issuer": "https://libreta.ru",
+    "issuerVersion": "0.80.405",
+    "dedicatedClient": "melodiajest",
+    "callback": "https://melodiajest.ru/api/service/v1/auth/libreta/callback",
+    "pathways": [
+      "libreta",
+      "google",
+      "yandex"
+    ],
+    "providersAvailable": true,
+    "guestFlowKeepsSelectedProviderAndReturnDestination": true,
+    "dedicatedClientAuthenticatedViaTlsRelay": true,
+    "syntheticUnknownCodeRejected": true,
+    "isolatedSignInCreatesSession": true
+  },
+  "account": {
+    "engine": "PostgreSQL",
+    "schemaVersion": 2,
+    "apiSourceSha256": "6f8c8c1013aedac8961d7c4094a02f6ca6363e47e0006eb63e24c24621d3530d",
+    "courseSha256": "0ea20c881509e2f62c8377138f9217ced382b06f696d9861ce58098ee218d4ed",
+    "isolatedDbRestoreDigestMatchedBeforeAndAfterRelease": true,
+    "freshAccountRestoreAt": "2026-12-13T08:50:38.212907+05:00"
+  },
+  "releaseArchive": {
+    "sha256": "656d067a68c6b221754413f31acba471f4f490e42078dd043bd2b45729002ff4",
+    "bytes": 21296338,
+    "restoreFilesVerified": 1919,
+    "previousArchiveSha256": "fb09aa54c7b9f58afe99965152b8759cf9882f48fc6f5629b2424d26b9753cb7",
+    "durableServerReceipts": "/opt/melodiajest/ops/publication-verified/23.5.308-656d067a68c6"
+  },
+  "checks": {
+    "targetWebPassed": 23,
+    "targetAccountPassed": 23,
+    "webBuildPassed": true,
+    "nativeBackupAndRestoreJobsPassed": 4,
+    "automaticRecoveryVerifiedBeforeRetry": 2
+  },
+  "cleanup": {
+    "vpsAvailableBeforeRetiring306Bytes": 17375412224,
+    "vpsAvailableAfterRetiring306Bytes": 17403289600,
+    "vpsAvailableBeforeStagingCleanupBytes": 17403248640,
+    "vpsAvailableAfterStagingCleanupBytes": 17510203392,
+    "retired306Paths": 3,
+    "retired306MembersVerifiedOnLinux": 95,
+    "retired306ArchiveSha256": "e88494edecfcccd79fd9aa60f1c6bfb7554f5d6b5ef2c4adad017efd94299565",
+    "retired306ArchiveBytes": 22277817,
+    "stageLogicalBytes": 355366945,
+    "pcAvailableBeforeCleanupBytes": 289718693888,
+    "pcAvailableAfterCleanupBytes": 290182094848,
+    "pcScratchDirectoriesRemoved": 3,
+    "serverArchivesObserved": 10,
+    "olderStagingDirectoriesKept": [
+      "release-220-b6930d73978b",
+      "release-266-46d5739151e4",
+      "release-268-971ffbb70827"
+    ]
+  }
+}
