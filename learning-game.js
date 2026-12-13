@@ -201,7 +201,7 @@
   for(const system of R.SYSTEMS)$('rating-system').append(element('option',R.META[system].label,{value:system}));
   for(const button of document.querySelectorAll('[data-close]'))button.onclick=()=>$(button.dataset.close).close();
   $('settings-open').onclick=()=>void showSettings();$('history-open').onclick=()=>void history().catch(error=>message(error.message,true));
-  $('updates-open').onclick=()=>$('updates-dialog').showModal();
+  $('updates-open').onclick=()=>window.MelodiaNavigation?.openNotifications();
   $('leaderboard-period').onchange=()=>void loadPlayerRanks();
   for(const id of ['catalog-filter','catalog-search'])$(id).addEventListener(id==='catalog-search'?'input':'change',()=>{shown=20;renderRoute();});
   $('chapter-select').onchange=event=>{chapter=event.target.value;shown=20;renderRoute();};$('route-more').onclick=()=>{shown+=20;renderRoute();};

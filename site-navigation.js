@@ -51,7 +51,23 @@
     return path + (search ? '?' + search : '') + hash;
   }
 
-  const routes = Object.freeze({trainerPath, trainerQuery, trainerUrl});
+  function portalDestination(address, section) {
+    const path = address.pathname;
+    if (path === '/trainer.html' || trainerPath.test(path)) {
+      const query = trainerQuery(address);
+      if (query.has('privateMelody')) return '/account#library';
+      if (query.has('publication')) return '/account#public-music';
+      return (section || query.get('section')) === 'pieces' ? '/trainer/pieces' : '/trainer/lessons';
+    }
+    if (['/account', '/account/', '/account.html'].includes(path)) {
+      const hash = ['#library', '#preferences', '#public-music'].includes(address.hash) ? address.hash : '#profile';
+      return '/account' + hash;
+    }
+    if (new URLSearchParams(address.search).get('settings') === '1') return '/?settings=1';
+    return ['#course', '#progress', '#ratings', '#community'].includes(address.hash) ? '/' + address.hash : '/';
+  }
+
+  const routes = Object.freeze({trainerPath, trainerQuery, trainerUrl, portalDestination});
   if (typeof module === 'object' && module.exports) {
     module.exports = routes;
     return;
@@ -67,26 +83,20 @@
       {title: 'Сообщество', icon: 'community', href: '/#community'}
     ],
     course: [
-      {title: 'Маршрут курса', icon: 'course', href: '/#course'},
-      {title: 'Тренажёр', icon: 'keyboard', href: '/trainer'},
-      {title: 'Мой прогресс', icon: 'history', href: '/account#profile'},
-      {title: 'Настройки обучения', icon: 'settings', href: '/?settings=1'}
+      {title: 'Маршрут курса', note: 'Главы и список уроков', icon: 'course', href: '/#course'},
+      {title: 'Играть уроки', note: 'Упражнения курса на пианино', icon: 'keyboard', href: '/trainer/lessons'},
+      {title: 'Прогресс курса', note: 'Зачёты и история игры', icon: 'history', href: '/#progress'},
+      {title: 'Настройки курса', note: 'Порядок уроков и шкала оценок', icon: 'settings', href: '/?settings=1', signedIn: true}
     ],
     pieces: [
-      {title: 'Каталог произведений', icon: 'library', href: '/trainer/pieces'},
-      {title: 'Мои мелодии', icon: 'music', href: '/account#library'},
-      {title: 'Мелодии сообщества', icon: 'community', href: '/account#public-music'}
-    ],
-    profile: [
-      {title: 'Профиль', icon: 'user', href: '/account#profile'},
-      {title: 'Настройки игры', icon: 'settings', href: '/account#preferences'},
-      {title: 'Мои мелодии', icon: 'music', href: '/account#library'},
-      {title: 'Вход и безопасность', icon: 'shield', href: '/account#security'}
+      {title: 'Каталог произведений', note: 'Разбор музыки по фрагментам', icon: 'library', href: '/trainer/pieces'},
+      {title: 'Мои мелодии', note: 'Личные записи и черновики', guestNote: 'Войти для доступа к своим записям', icon: 'music', href: '/account#library'},
+      {title: 'Музыка сообщества', note: 'Мелодии, открытые авторами', icon: 'community', href: '/account#public-music'}
     ]
   };
-  const titles = {course: 'Обучение', pieces: 'Произведения', profile: 'Мой аккаунт'};
   const narrow = matchMedia('(max-width: 760px)');
-  let rail, list, identity, toggle, shade, page, user, section, group = 'root';
+  let rail, list, identity, toggle, shade, page, section, destination, notifications;
+  let user = false, group = 'root', currentGroup = 'root';
 
   function node(tag, className) {
     const result = document.createElement(tag);
@@ -97,54 +107,86 @@
   function action(tag, title, icon) {
     const control = node(tag, 'portal-link with-sticker');
     if (tag === 'button') control.type = 'button';
-    control.append(window.MelodiaStickers.create(icon), document.createTextNode(title));
+    const label = node('span', 'portal-link-label');
+    label.textContent = title;
+    control.append(window.MelodiaStickers.create(icon), label);
     return control;
   }
 
-  function matches(href) {
-    const here = new URL(location.href);
-    const there = new URL(href, here);
-    if (page === 'trainer' && trainerPath.test(there.pathname)) {
-      return (section || trainerQuery(here).get('section') || 'learning') === (trainerQuery(there).get('section') || 'learning');
+  function closeForLink(event) {
+    if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) setOpen(false);
+  }
+
+  function navigate(title, icon, href) {
+    const link = action('a', title, icon);
+    link.href = href;
+    link.addEventListener('click', closeForLink);
+    return link;
+  }
+
+  function markIdentity() {
+    let active = destination;
+    if (!user) {
+      active = null;
+      if (page === 'account' && destination !== '/account#public-music') {
+        const registering = new URLSearchParams(location.search).get('mode') === 'register';
+        active = registering ? '/account?mode=register' : '/account';
+      }
     }
-    const path = here.pathname === '/index.html' ? '/' : here.pathname;
-    if (path !== there.pathname) return false;
-    if (there.searchParams.get('settings')) return here.searchParams.get('settings') === '1';
-    if (path === '/account' && !here.hash && there.hash === '#profile') return Boolean(user);
-    if (path === '/account' && !here.hash && !there.hash) return (here.searchParams.get('mode') || 'login') === (there.searchParams.get('mode') || 'login');
-    return here.hash === there.hash && here.search === there.search;
+    for (const link of identity.querySelectorAll('a')) {
+      if (link.getAttribute('href') === active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+  }
+
+  function syncRoute() {
+    const next = portalDestination(location, section);
+    if (next === destination) return;
+    destination = next;
+    currentGroup = ['course', 'pieces'].find(id => groups[id].some(item => item.href === next)) || 'root';
+    group = currentGroup;
+    render();
+    markIdentity();
   }
 
   function render(focusBack = false) {
     list.replaceChildren();
+    const parent = groups.root.find(item => item.group === group);
+    list.setAttribute('aria-label', parent?.title || 'Разделы melodiajest');
     if (group !== 'root') {
-      const back = action('button', 'Назад', 'back');
+      const back = action('button', 'Назад в меню', 'back');
       back.classList.add('portal-back');
       back.addEventListener('click', () => {
         const from = group;
         group = 'root';
         render();
-        (list.querySelector('[data-group="' + from + '"]') || identity.firstElementChild)?.focus();
+        list.querySelector('[data-group="' + from + '"]')?.focus();
       });
       const heading = node('h2', 'portal-group-name');
-      heading.textContent = titles[group];
+      heading.textContent = parent.title;
       list.append(back, heading);
     }
     for (const item of groups[group]) {
-      const link = action(item.href ? 'a' : 'button', item.title, item.icon);
+      if (item.signedIn && !user) continue;
+      const link = item.href ? navigate(item.title, item.icon, item.href) : action('button', item.title, item.icon);
       if (item.href) {
-        link.href = item.href;
-        if (matches(item.href)) link.setAttribute('aria-current', 'page');
-        link.addEventListener('click', () => setOpen(false));
+        if (item.href === destination) link.setAttribute('aria-current', 'page');
+        if (item.note) {
+          const note = node('span', 'portal-link-note');
+          note.id = 'portal-note-' + group + '-' + list.childElementCount;
+          note.textContent = (!user && item.guestNote) || item.note;
+          link.setAttribute('aria-label', item.title);
+          link.setAttribute('aria-describedby', note.id);
+          link.lastElementChild.append(note);
+          link.classList.add('portal-destination');
+        }
       } else {
         link.dataset.group = item.group;
         const arrow = node('span', 'portal-chevron');
         arrow.setAttribute('aria-hidden', 'true');
         arrow.textContent = '›';
         link.append(arrow);
-        const catalog = page === 'trainer' ? (section || trainerQuery(location).get('section') || 'learning') : null;
-        if ((item.group === 'course' && (catalog === 'learning' || location.hash === '#course'))
-            || (item.group === 'pieces' && catalog === 'pieces')) link.setAttribute('aria-current', 'location');
+        if (item.group === currentGroup) link.setAttribute('aria-current', 'location');
         link.addEventListener('click', () => { group = item.group; render(true); });
       }
       list.append(link);
@@ -154,19 +196,52 @@
 
   function renderIdentity() {
     identity.replaceChildren();
+    identity.classList.toggle('portal-identity-signed-in', user);
     if (user) {
-      const profile = action('button', 'Аккаунт', 'user');
-      profile.addEventListener('click', () => { group = 'profile'; render(true); });
-      identity.append(profile);
+      const settings = navigate('Настройки', 'settings', '/account#preferences');
+      const updates = action('button', 'Уведомления', 'bell');
+      updates.setAttribute('aria-haspopup', 'dialog');
+      updates.addEventListener('click', openNotifications);
+      const shortcuts = node('div', 'portal-shortcuts');
+      shortcuts.append(settings, updates);
+      const profile = navigate('Аккаунт', 'user', '/account#profile');
+      profile.classList.add('portal-account');
+      identity.append(shortcuts, profile);
     } else {
-      const login = action('a', 'Войти', 'login');
-      login.href = '/account';
-      const join = action('a', 'Вступить', 'join');
-      join.href = '/account?mode=register';
-      if (matches(join.href)) join.setAttribute('aria-current', 'page');
-      if (matches(login.href)) login.setAttribute('aria-current', 'page');
-      identity.append(login, join);
+      identity.append(navigate('Войти', 'login', '/account'), navigate('Вступить', 'join', '/account?mode=register'));
     }
+    markIdentity();
+  }
+
+  function openNotifications() {
+    if (!notifications) {
+      notifications = node('dialog', 'portal-notifications');
+      const heading = node('h2', 'with-sticker');
+      heading.id = 'portal-notifications-title';
+      heading.append(window.MelodiaStickers.create('bell'), 'Уведомления');
+      notifications.setAttribute('aria-labelledby', heading.id);
+      const close = action('button', 'Закрыть', 'close');
+      close.addEventListener('click', () => notifications.close());
+      const header = node('div', 'portal-notifications-head');
+      header.append(heading, close);
+      const entries = node('ul', 'portal-update-list');
+      for (const [title, detail] of [
+        ['Разделы курса и произведений', 'Пункты меню показывают, куда ведут. Текущее место выделено.'],
+        ['Единый вход', 'Сеанс libreta или praicer открывает связанный профиль с прогрессом.'],
+        ['Виртуальное пианино', 'Переключайся между крупными клавишами и полным диапазоном до 88 клавиш.']
+      ]) {
+        const entry = node('li', 'portal-update');
+        const name = node('strong', '');
+        name.textContent = title;
+        const text = node('p', '');
+        text.textContent = detail;
+        entry.append(name, text);
+        entries.append(entry);
+      }
+      notifications.append(header, entries);
+      document.body.append(notifications);
+    }
+    if (!notifications.open) notifications.showModal();
   }
 
   function setOpen(open, restoreFocus = false) {
@@ -183,12 +258,10 @@
     page = kind;
     rail = node('aside', 'portal-rail');
     rail.id = 'portal-rail';
-    const brand = action('a', 'melodiajest', 'keyboard');
-    brand.href = '/';
+    const brand = navigate('melodiajest', 'keyboard', '/');
     brand.classList.add('portal-brand');
     brand.translate = false;
     list = node('nav', 'portal-nav');
-    list.setAttribute('aria-label', 'Разделы melodiajest');
     identity = node('div', 'portal-identity');
     rail.append(brand, list, identity);
     const bar = node('div', 'portal-menu-bar');
@@ -204,13 +277,13 @@
     document.body.dataset.coral = '';
     document.body.dataset.portalPage = kind;
     document.body.classList.add('portal-ready');
-    render();
+    syncRoute();
     renderIdentity();
     setOpen(false);
     narrow.addEventListener('change', () => setOpen(false));
-    window.addEventListener('hashchange', () => render());
+    window.addEventListener('hashchange', () => { syncRoute(); markIdentity(); });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]') && toggle.getAttribute('aria-expanded') === 'true') {
         event.preventDefault();
         setOpen(false, true);
       }
@@ -219,19 +292,17 @@
 
   function account(value) {
     const signedIn = Boolean(value);
-    if (signedIn === Boolean(user)) return;
+    if (signedIn === user) return;
     user = signedIn;
-    if (!signedIn && group === 'profile') group = 'root';
     if (rail) { render(); renderIdentity(); }
   }
 
   window.MelodiaNavigation = Object.freeze({
-    mount, account,
-    refreshIdentity() { if (rail) renderIdentity(); },
+    mount, account, openNotifications,
+    refreshIdentity() { if (rail) markIdentity(); },
     trainerSection(value) {
-      if (value === section) return;
       section = value;
-      if (rail && page === 'trainer') render();
+      if (rail && page === 'trainer') syncRoute();
     }
   });
 

@@ -2348,7 +2348,6 @@ W - k 6 j s`);
       const url=new URL(location.href),query=trainerQuery(url);
       const view={section:state.contentSection,lesson:state.sectionEmpty?null:state.lesson.id};
       const previousEntryKeys=['privateMelody','publication','challenge','attempt'];
-      if(TRAINER_ROUTES)window.MelodiaNavigation?.trainerSection(view.section);
       if(!TRAINER_ROUTES&&mode==='replace'&&previousEntryKeys.some(key=>query.has(key)))return;
       if(mode==='push'&&!sectionOnly&&lessonNavigationTarget(query)===state.lesson&&sectionOf(state.lesson)===view.section)return;
       if(mode==='push'||!TRAINER_ROUTES){
@@ -2369,6 +2368,7 @@ W - k 6 j s`);
         if(mode==='replace'||url.href!==location.href)history[method](history.state,'',url.href);
       }
     }catch(error){console.warn('Не удалось обновить ссылку на выбранный урок:',error);}
+    finally{if(TRAINER_ROUTES)window.MelodiaNavigation?.trainerSection(state.contentSection);}
   }
   function restoreLessonNavigation(event){
     if(!WEB_RUNTIME||!lessonNavigationReady||serviceAccountInvalidated)return;
@@ -3482,8 +3482,10 @@ W - k 6 j s`);
     document.querySelectorAll('.key').forEach(k=>{ k.onmousedown=(e)=>{e.preventDefault(); const m=Number(k.dataset.midi); state.mouseMidi=m; handleNoteOn(m);}; k.onmouseup=()=>{ if(state.mouseMidi!==null){handleNoteOff(state.mouseMidi);state.mouseMidi=null;} }; k.onmouseleave=()=>{ if(state.mouseMidi===Number(k.dataset.midi)){handleNoteOff(state.mouseMidi);state.mouseMidi=null;} }; });
   }
   function isTypingTarget(target){ return target && ['INPUT','TEXTAREA','SELECT'].includes(target.tagName); }
+  function isPortalTarget(target){return Boolean(target?.closest?.('.portal-rail,.portal-menu-bar,.portal-notifications'));}
   function isUiControlTarget(target){return Boolean(target?.closest?.('button:not([data-midi]),a,summary,.catalog-sidebar .lessons,[role="button"],[contenteditable="true"]'));}
   window.addEventListener('keydown', (e)=>{
+    if(isPortalTarget(e.target)) return;
     if(e.key==='Escape' && state.editor){ e.preventDefault(); closeEditor(); return; }
     if(state.editor || isTypingTarget(e.target) || e.repeat) return;
     if(e.key==='F2'){e.preventDefault(); resetLesson(); return;} if(e.key==='F3'){e.preventDefault(); nextLesson(); return;} if(e.key==='F4'){e.preventDefault(); state.soundOn=!state.soundOn; if(state.soundOn) ensureAudio(); render(); return;}
@@ -3494,7 +3496,7 @@ W - k 6 j s`);
   window.addEventListener('keyup', (e)=>{
     const pressed=state.pcPressedByCode[e.code];
     if(pressed!==undefined){ e.preventDefault(); delete state.pcPressedByCode[e.code]; handleNoteOff(KEY_MAP[pressed]); return; }
-    if(state.editor || isTypingTarget(e.target) || (isUiControlTarget(e.target)&&['Enter',' '].includes(e.key))) return;
+    if(state.editor || isTypingTarget(e.target) || isPortalTarget(e.target) || (isUiControlTarget(e.target)&&['Enter',' '].includes(e.key))) return;
     if(state.midiBridgeConnected && KEY_MAP[e.key]!==undefined){ e.preventDefault(); return; }
     const k=e.key; if(KEY_MAP[k]!==undefined){ e.preventDefault(); handleNoteOff(KEY_MAP[k]); }
   });

@@ -51,9 +51,9 @@
       return html;
     }
     function mount(){
+      const status=client.status();
+      root.MelodiaNavigation?.account(Boolean(status.user&&!status.locked));
       const main=document.querySelector('main.main');if(!main||!course)return;
-      const user=client.status().user;
-      root.MelodiaNavigation?.account(user);
       let bar=document.querySelector('[data-portal-page="trainer"] .portal-menu-bar');
       if(!bar){
         bar=document.getElementById('player-site-head');
@@ -69,7 +69,7 @@
         mount();
         if(catalogVisible)onCatalogOpen?.();
       };
-      const account=document.querySelector('#app > .catalog-save-notice'),status=client.status();if(account)account.hidden=!status.pending&&!status.locked&&(!status.notice||status.notice==='Сохранено в аккаунте');
+      const account=document.querySelector('#app > .catalog-save-notice');if(account)account.hidden=!status.pending&&!status.locked&&(!status.notice||status.notice==='Сохранено в аккаунте');
       let settings=document.getElementById('player-advanced');if(!settings){settings=document.createElement('details');settings.id='player-advanced';settings.className='player-advanced';settings.open=advancedOpen;settings.innerHTML='<summary>Звук, MIDI и внешний вид тренажёра</summary>';settings.ontoggle=()=>{advancedOpen=settings.open;};for(const section of Array.from(main.children).filter(child=>child.matches('section.box')))settings.append(section);(layout||main).append(settings);}
       let node=document.getElementById('game-player-root');if(!node){node=document.createElement('div');node.id='game-player-root';const lessonHeader=main.querySelector('.hero');if(lessonHeader)lessonHeader.after(node);else main.prepend(node);}node.innerHTML=panelHtml();
       // Keep the existing live region and aria-describedby target in the visible
