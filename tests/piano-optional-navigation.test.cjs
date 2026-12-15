@@ -10,6 +10,16 @@ test('piano p9 optional learning skips pieces unavailable in the supplied sectio
 test('optional piano navigation stays in its branch, skips missing destinations and rejects unavailable current items',()=>{
  const p={piano:[{id:'main',stage:'p1'},{id:'a',stage:'p7',branch:'left'},{id:'other',stage:'p7',branch:'right'},{id:'missing',stage:'p7',branch:'left'},{id:'b',stage:'p7',branch:'left'},{id:'later',stage:'p8',branch:'left'}]},ls=['main','a','other','b','later'].map(id=>({id}));assert.equal(C.next(p,'piano',ls,'a')?.id,'b');assert.equal(C.next(p,'piano',ls,'b'),null);assert.equal(C.next(p,'piano',ls.filter(l=>l.id!=='a'),'a'),null);assert.equal(C.next(p,'piano',ls,'other'),null);
 });
+test('previous follows the same available route and stops at the start of each branch',()=>{
+ const entries={piano:[{id:'one',stage:'p1'},{id:'two',stage:'p1'},{id:'a',stage:'p7',branch:'left'},{id:'other',stage:'p7',branch:'right'},{id:'skip',stage:'p7',branch:'left'},{id:'b',stage:'p7',branch:'left'}]};
+ const lessons=['one','two','a','other','b'].map(id=>({id}));
+ assert.equal(C.neighbors(entries,'piano',lessons,'one').previous,null);
+ assert.equal(C.neighbors(entries,'piano',lessons,'two').previous?.id,'one');
+ assert.equal(C.neighbors(entries,'piano',lessons,'a').previous,null);
+ assert.equal(C.neighbors(entries,'piano',lessons,'b').previous?.id,'a');
+ assert.equal(C.neighbors(entries,'piano',lessons,'other').previous,null);
+ assert.equal(C.neighbors(entries,'piano',lessons,'personal').previous,null);
+});
 test('unknown current and empty main routes retain their established fallback behavior',()=>{assert.equal(C.next(plan,'piano',learning,'unknown-personal-id')?.id,before.pianoMainRoute[0]);assert.equal(C.next({piano:[]},'piano',[],'unknown'),null);});
 test('guitar optional fallback and its complete plan stay byte-equivalent in meaning',()=>{const guitar=require('../tools/curriculum-inventory.cjs').loadGuitarCourse(),all=guitar.lessons,route=C.route(plan,'guitar',all),extra=plan.guitar.find(e=>C.stages[e.stage].optional&&all.some(l=>l.id===e.id));assert.ok(extra);assert.equal(C.next(plan,'guitar',all,extra.id)?.id,route[0].id);assert.equal(hash(plan.guitar),before.guitarPlanSha256);});
 test('all707 old musical records,protected route and canonical editions remain exact while later lessons stay appendable',()=>{

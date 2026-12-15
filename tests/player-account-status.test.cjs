@@ -18,18 +18,21 @@ function fixture(options={}){
     querySelector(){return null;}
   }
   const app=new Element('app'),main=new Element(),account=new Element(),status=options.noStatus?null:new Element('service-account-status'),player=new Element('game-player-root'),heading=new Element('test-lesson-heading');
+  const portal=options.savedResult?new Element('portal-practice-game'):null;
   new Element('player-site-head');new Element('player-identity');new Element('player-catalog-toggle');new Element('player-advanced');
   status?.setAttribute('role','status');status?.setAttribute('aria-live','polite');if(status)account.append(status);app.append(account);app.append(main);main.append(player);main.append(heading);
+  if(portal){main.append(portal);portal.append(player);}
   const state={user:options.guest?null:{id:'fixture-owner',displayName:'Fixture'},notice:options.notice||'',pending:false,saving:false,locked:false};
   const trainer={lessonId:'fixture-lesson',fingerprint:'fixture-fingerprint',mode:options.memory?'memory':'practice',completed:false,midiConnected:true};
   const capture={status:()=>({pending:null,ready:false,busy:false}),read(){},releaseOwnership(){}};
   const doc={body:new Element(),getElementById:id=>ids.get(id)||null,querySelector:selector=>selector==='main.main'?main:selector==='#app > .catalog-save-notice'?account:null,createElement:()=>new Element()};
-  const context=vm.createContext({document:doc,location:{search:''},URLSearchParams,MelodiaLearning:{create:()=>capture}});
+  const context=vm.createContext({document:doc,location:{search:portal?'?attempt=11111111-1111-4111-8111-111111111111':''},URLSearchParams,MelodiaLearning:{create:()=>capture}});
   vm.runInContext(fs.readFileSync('piano-game-player.js','utf8'),context,{filename:'piano-game-player.js'});
-  const client={status:()=>({...state}),api:async path=>path==='/course'?{lessons:[{id:trainer.lessonId,gradeFingerprint:trainer.fingerprint,challengeReady:true}]}:{nextLessonId:null}};
-  const ui=context.PianoGamePlayer.create({client,readTrainer:()=>trainer,prepareTrainer(){throw Error('This test must not start an attempt');},render(){}});
+  const client={status:()=>({...state}),api:async path=>path==='/course'?{lessons:[{id:trainer.lessonId,gradeFingerprint:trainer.fingerprint,challengeReady:true}]}:path.startsWith('/learning/attempts/')?{lessonId:trainer.lessonId,result:options.savedResult}:{nextLessonId:null}};
+  const outcomes=[];
+  const ui=context.PianoGamePlayer.create({client,readTrainer:()=>trainer,prepareTrainer(){throw Error('This test must not start an attempt');},onOutcome:value=>outcomes.push(value)});
   const visible=element=>{for(let n=element;n;n=n.parentNode)if(n.hidden)return false;return !!element;};
-  return{ui,state,trainer,status,account,main,player,heading,visible,ids};
+  return{ui,state,trainer,status,account,main,player,heading,visible,ids,outcomes};
 }
 
 test('confirmed account save is visible in main outside the hidden legacy account panel',async()=>{
@@ -57,4 +60,16 @@ test('account status in memory contains no musical hints and treats a notice as 
 });
 test('a page without the account notice keeps the existing player contract',async()=>{
   const f=fixture({noStatus:true});await assert.doesNotReject(f.ui.load());f.ui.mount();assert.equal(f.ids.has('service-account-status'),false);assert.equal(f.main.children[0],f.player);
+});
+test('a saved portal result is delivered to the floating outcome without replacing the challenge panel',async()=>{
+  const result={lessonId:'fixture-lesson',passed:false,xp:{earned:0,bestForGoal:0},metrics:{notes:92,pulse:89,holds:81},assessment:{reasons:['Нужен повтор']},quality:87};
+  const f=fixture({savedResult:result});
+  await f.ui.load();
+  assert.match(f.player.innerHTML,/Испытание на MIDI/);
+  assert.doesNotMatch(f.player.innerHTML,/game-result-title|92%/);
+  assert.match(f.outcomes.at(-1).details,/92%/);
+  assert.equal(f.outcomes.at(-1).id,result);
+  f.ui.resetLocal();
+  f.ui.mount();
+  assert.equal(f.outcomes.at(-1),null);
 });

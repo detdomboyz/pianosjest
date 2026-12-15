@@ -133,14 +133,14 @@ test('the left rail identifies the specific destination on direct and legacy lin
   assert.equal(portalDestination(new URL('/trainer',origin),'pieces'),'/trainer/pieces');
 });
 
-test('training pages keep distinct views and lesson catalogs start open for ordinary practice',()=>{
+test('training pages keep distinct views and the lesson list starts closed',()=>{
   const {homeView,catalogStartsOpen}=require('../site-navigation.js');
   const origin='https://melodiajest.ru';
   assert.equal(homeView('#course'),'course');
   assert.equal(homeView('#progress'),'progress');
   assert.equal(homeView(''),'home');
-  assert.equal(catalogStartsOpen(new URL('/trainer/lessons',origin),'learning'),true);
-  assert.equal(catalogStartsOpen(new URL('/trainer/lessons/course01-01',origin),'learning'),true);
+  assert.equal(catalogStartsOpen(new URL('/trainer/lessons',origin),'learning'),false);
+  assert.equal(catalogStartsOpen(new URL('/trainer/lessons/course01-01',origin),'learning'),false);
   assert.equal(catalogStartsOpen(new URL('/trainer/lessons/course01-01?challenge=1',origin),'learning'),false);
   assert.equal(catalogStartsOpen(new URL('/trainer/lessons/course01-01?attempt=11111111-1111-1111-1111-111111111111',origin),'learning'),false);
   assert.equal(catalogStartsOpen(new URL('/trainer/pieces',origin),'pieces'),true);

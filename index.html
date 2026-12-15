@@ -151,6 +151,7 @@
   let applicationBrowserStorage;try{applicationBrowserStorage=globalThis.localStorage;}catch{applicationBrowserStorage={getItem(){throw Error('STORAGE_UNAVAILABLE');},setItem(){throw Error('STORAGE_UNAVAILABLE');}};}
   let serviceCatalogReady=false,serviceAccountInvalidated=false;
   let serviceBaseCatalog=null,serviceCatalogRaw=null,serviceCourseOriginal=null,gamePlayer=null;
+  let portalPanel='',portalOutcomeId=null,portalOutcomeNode=null,portalOutcomeHtml='';
   function trainerQuery(address=location){return TRAINER_ROUTES?TRAINER_ROUTES.trainerQuery(address):new URLSearchParams(address.search);}
   function serviceCourseRequested(query){return query.get('challenge')==='1'||/^[a-f0-9-]{36}$/.test(query.get('attempt')||'');}
   const serviceClient=window.PBT_RUNTIME?.serviceVersion===1?window.MelodiaService.create({fetch:window.fetch.bind(window),storage:applicationBrowserStorage,locks:navigator.locks,channelFactory:typeof BroadcastChannel==='function'?()=>new BroadcastChannel('melodiajest-auth-v1'):null,onStatus:status=>{const node=document.getElementById('service-account-status');if(node)node.textContent=status.notice||'';gamePlayer?.mount();},onAccountChange:handleServiceAccountChange}):null;
@@ -2150,7 +2151,7 @@ W - k 6 j s`);
     contentSection:'learning',learningMaterialMode:'compact',sectionSelected:{learning:'',pieces:''},sectionEmpty:false,guidedPath:true, attemptMode:'practice', attemptEvents:[], attemptBpm:0, attemptMidiSource:'', attemptObservationInterrupted:false, attemptAssisted:false, awaitingRelease:false, awaitingEnding:false, endingTimer:null, learningProgress:{}, legacySave:null, assessment:null, preparationSelection:null, preparationAttempt:null, fragmentLog:null, preparationLog:null, preparationPanelOpen:false, preparationExportText:'', preparationExportNotice:'', preparationExportBusy:false, preparationImportText:'', preparationInspection:null, preparationImportPlan:null, preparationImportResult:null, preparationImportBusy:false,
     errors:0,rhythmErrors:0,rhythmCheck:false,rhythmStartAt:0,rhythmBeatMs:0,rhythmLastOffsetMs:0,startAt:0,elapsed:0,timer:null,timeExceeded:false, message:'Нажми первую правильную клавишу, чтобы начать урок. Можно играть MIDI, мышкой или клавиатурой ПК.',messageType:'', matchedChord:new Set(),
     midiStatus:'MIDI не подключен', midiDevices:[], midiAccess:null, selectedInputId:'', selectedInput:null, midiBridgeConnected:false, midiBridgeWindowOpen:false,
-    mode:'score', scoreHeight:'half', keyboardSize:61, keyboardView:'full', keyboardOctave:null, portalNotesOpen:false, showNotes:true, showQwerty:true, showFingers:true, showOctaves:true, showOctaveStart:true,
+    mode:'score', scoreHeight:'half', keyboardSize:61, keyboardView:'full', keyboardOctave:null, showNotes:true, showQwerty:true, showFingers:true, showOctaves:true, showOctaveStart:true,
     labelLayout:'mini', boldMode:'both', keyWidth:28, keyWidthMode:'auto', keyWidthInitialized:false, labelFont:9, fingerLookahead:5, soundOn:false, volume:0.18, lessonFilter:'', pcPressedByCode:{}, mouseMidi:null, controlLock:false, sidebarScroll:0, sidebarFollow:true, sidebarFollowPending:true, scoreScroll:0, scoreScrollLeft:0, scoreFollow:true, scoreFollowPending:true, playbackPlaying:false, playbackVisualActive:false, playbackIndex:0, playbackBpm:0, playbackTimer:null, playbackReleaseTimer:null, playbackRest:false, playbackNextAt:0, playbackActive:new Set(), blindMode:false, blindRestore:null, curriculumAudit:null, fingeringAudit:null, editor:null, contentStatus:'Загрузка каталога…'
   };
   const app=document.getElementById('app'); let audioCtx=null; const activeSounds=new Map(); let midiBridgeEvents=null;
@@ -2327,6 +2328,10 @@ W - k 6 j s`);
   function practiceFragmentHtml(){const r=practiceRange();if(!r.size)return '';return '<section class="practice-fragment"><b>'+(r.partial?'Фрагмент упражнения '+(r.start+1)+'–'+r.end:'Упражнение целиком')+'</b> / '+window.PianoLearningUI.actionCountText(r.total)+'. Короткий фрагмент помогает сначала освоить движение.<br><button data-practice-start="'+Math.max(0,r.start-r.size)+'">Предыдущий фрагмент</button><button data-practice-start="'+(r.end<r.total?r.end:0)+'">'+(r.end<r.total?'Следующий фрагмент':'Первый фрагмент')+'</button><button id="practice-full">Играть целиком</button></section>';}
   function resetLessonState(keepMessage=false){ gamePlayer?.resetLocal();state.preparationAttempt=null;if(state.preparationSelection&&window.PianoPreparationFragment.prepare(state.lesson)?.requirement.key!==state.preparationSelection.requirement.key)state.preparationSelection=null;stopPlayback(false); if(state.timer){clearInterval(state.timer);state.timer=null;} if(state.endingTimer!==null){clearTimeout(state.endingTimer);state.endingTimer=null;} state.awaitingEnding=false;state.stepIndex=practiceRange().start;state.started=false;state.completed=false;state.passed=false;state.attemptEvents=[];state.attemptBpm=0;state.attemptMidiSource='';state.attemptObservationInterrupted=false;state.attemptAssisted=false;state.awaitingRelease=false;state.assessment=null;state.errors=0;state.rhythmErrors=0;state.rhythmStartAt=0;state.rhythmBeatMs=0;state.rhythmLastOffsetMs=0;state.elapsed=0;state.startAt=0;state.timeExceeded=false;state.matchedChord=new Set(); state.playbackIndex=practiceRange().start; state.playbackBpm=lessonBpm(state.lesson); state.scoreScroll=0; state.scoreScrollLeft=0; state.scoreFollowPending=true; state.message=keepMessage?state.message:(state.contentSection==='pieces'?'Фрагмент':'Урок')+' сброшен. Нажми первую правильную клавишу, чтобы стартовать.'; state.messageType=''; if(openResponsePractice()){state.attemptMode='practice';state.rhythmCheck=false;if(!keepMessage)state.message='Свободная практика: сыграй вопрос, выдержи паузу и придумай свой ответ. Сверь его самостоятельно; нажатия не сравниваются с образцом.';} }
   function resetLesson(keepMessage=false){ saveSidebarScroll(); resetLessonState(keepMessage); render(); }
+  function restartTrainerLesson(keepMessage=false){
+    if(PORTAL_SITE&&gamePlayer?.retryResult?.())return;
+    resetLesson(keepMessage);
+  }
   const CATALOG_WORKSPACE_KEY='music-catalog-workspace-piano-v1';
   let lessonNavigationReady=false;
   function lessonNavigationTarget(query){
@@ -2397,7 +2402,27 @@ W - k 6 j s`);
   function selectLesson(id){const lesson=lessons.find(item=>item.id===id);if(lesson)applyLessonSelection(lesson);}
   function catalogNavigationHtml(){const learning=window.MusicCatalog.available('piano','learning',lessons,themes).length,works=window.MusicCatalog.works('piano',lessons,themes).length;return '<nav class="catalog-navigation" aria-label="Разделы приложения" role="tablist"><button class="catalog-tab" role="tab" data-content-section="learning" aria-selected="'+(state.contentSection==='learning')+'"><strong><span class="with-sticker">'+sticker('course')+'Обучение</span></strong><small>Уроки и навыки по шагам · '+learning+' упражнений</small></button><button class="catalog-tab" role="tab" data-content-section="pieces" aria-selected="'+(state.contentSection==='pieces')+'"><strong><span class="with-sticker">'+sticker('library')+'Произведения</span></strong><small>Разбор музыки и отработка исполнения · '+works+' произведений</small></button></nav>';}
   function piecePracticeHtml(){const work=window.MusicCatalog.work('piano',state.lesson,lessons,themes),items=work?.lessons||[],i=items.findIndex(l=>l.id===state.lesson.id);return '<section class="piece-practice"><span class="piece-badge">Работа над произведением</span><h3>'+escapeHtml(work?.title||state.lesson.title)+'</h3><p>Часть '+(i+1)+' из '+items.length+'. Сначала разбери короткий фрагмент медленно, затем соединяй фразы и отрабатывай полное исполнение. Меняй темп и позицию в проигрывателе.</p><p>'+(lessonRhythm()?'В этом фрагменте есть данные ритма. Можно включить проверку вступлений.':'В этом фрагменте записаны ноты без точного ритма. Сверяй длительности с нотами или записью произведения.')+' Автоматический результат пока не подтверждает идеальное исполнение и выбранные пальцы.</p></section>';}
-  function nextLesson(){const current=state.lesson;if(state.sectionEmpty)return;const guided=state.contentSection==='learning'&&state.guidedPath;let next;if(guided)next=window.MusicCurriculum.next(window.MUSIC_CURRICULUM_PLAN,'piano',sectionLessons(),current.id);else{const path=state.contentSection==='pieces'?window.MusicCatalog.work('piano',current,lessons,themes)?.lessons||[]:sectionLessons(),i=path.findIndex(l=>l.id===current.id);next=i>=0?path[i+1]:path[0];}if(next){selectLesson(next.id);return;}const optional=guided&&window.MusicCurriculum.stages[window.MusicCurriculum.entry(window.MUSIC_CURRICULUM_PLAN,'piano',current.id)?.stage]?.optional;state.message=state.contentSection==='pieces'?'Последний фрагмент этого произведения. Повтори целиком или выбери другое произведение.':optional?'Дополнительный раздел завершён. Повтори знакомые упражнения или выбери другую тему.':'Учебный маршрут завершён. Повтори знакомые упражнения или выбери дополнительную тему.';state.messageType='good';render();}
+  function lessonNeighbors(){
+    const current=state.lesson;
+    if(state.contentSection==='learning'&&state.guidedPath)return window.MusicCurriculum.neighbors(window.MUSIC_CURRICULUM_PLAN,'piano',sectionLessons(),current.id);
+    const path=state.contentSection==='pieces'?window.MusicCatalog.work('piano',current,lessons,themes)?.lessons||[]:sectionLessons();
+    const index=path.findIndex(lesson=>lesson.id===current.id);
+    return {previous:index>0?path[index-1]:null,next:path[index+1]||null};
+  }
+  function previousLesson(){
+    if(state.sectionEmpty)return;
+    const {previous}=lessonNeighbors();
+    if(previous)selectLesson(previous.id);
+  }
+  function nextLesson(){
+    if(state.sectionEmpty)return;
+    const {next}=lessonNeighbors();
+    if(next){selectLesson(next.id);return;}
+    const optional=state.guidedPath&&window.MusicCurriculum.stages[curriculumEntry()?.stage]?.optional;
+    state.message=state.contentSection==='pieces'?'Последний фрагмент этого произведения. Повтори целиком или выбери другое произведение.':optional?'Дополнительный раздел завершён. Повтори знакомые упражнения или выбери другую тему.':'Учебный маршрут завершён. Повтори знакомые упражнения или выбери дополнительную тему.';
+    state.messageType='good';
+    renderMessageAndStats();
+  }
   function setBlindMode(enabled){
     if(enabled){
       if(!state.blindMode) state.blindRestore={showNotes:state.showNotes,showQwerty:state.showQwerty,showFingers:state.showFingers,fingerLookahead:state.fingerLookahead};
@@ -2546,7 +2571,7 @@ W - k 6 j s`);
       state.passed=false;state.message='Запись проверяется на сервере. Дождись подтверждения результата и опыта.';state.messageType='warn';
       void gamePlayer.complete({events:finishingEvents,observedAt:performance.now(),interrupted:state.attemptAssisted||state.attemptObservationInterrupted||state.timeExceeded||state.errors>0||practiceRange().partial||state.attemptBpm!==lessonBpm(state.lesson)}).then(saved=>{
         if(saved&&state.lesson===finishingLesson&&state.attemptEvents===finishingEvents){state.passed=saved.passed;state.message=saved.passed?'Чистая попытка сохранена в аккаунте. +'+saved.xp.earned+' XP.':'Результат сохранён. '+(saved.assessment?.reasons||[]).join('. ');state.messageType=saved.passed?'good':'warn';render();}
-      }).catch(error=>{if(state.lesson===finishingLesson&&state.attemptEvents===finishingEvents){state.message=error.message+' Ожидающая запись доступна над нотами.';state.messageType='bad';render();}});
+      }).catch(error=>{if(state.lesson===finishingLesson&&state.attemptEvents===finishingEvents){state.message=error.message+' '+(PORTAL_SITE?'Открой «Режим и MIDI», чтобы восстановить запись.':'Ожидающая запись доступна над нотами.');state.messageType='bad';render();}});
     }
 
   }
@@ -2554,12 +2579,12 @@ W - k 6 j s`);
     const entry=curriculumEntry(),originalStage=entry&&window.MusicCurriculum.stages[entry.stage],stage=entry?.stage==='p9'?{...originalStage,title:'Прикладные учебные этюды',goal:'Сборка учебной фразы из знакомых движений, затем связки и полное упражнение'}:originalStage,eligible=challengeEligible();
     if(openResponsePractice()){
       if(details)return '<section class="lesson-guide"><span class="guide-stage">'+escapeHtml(stage?.title||'Свободная практика')+'</span><h3>'+escapeHtml(stage?.goal||'Свой короткий ответ')+'</h3><p>'+escapeHtml(state.lesson.description)+'</p><p>Образец служит для разбора. MIDI не оценивает свободный ответ; набор нот, окончания, пульс и удобство проверь самостоятельно. Автоматического зачёта, XP и проверки памяти в этом задании нет.</p></section>';
-      return '<div class="practice-toolbar">'+window.PianoLearningUI.controlsHtml(state.learningMaterialMode,state.attemptMode==='memory')+'<span class="practice-summary">Свободный ответ без автоматического зачёта</span></div>';
+      return '<div class="practice-toolbar">'+(PORTAL_SITE?'':window.PianoLearningUI.controlsHtml(state.learningMaterialMode,state.attemptMode==='memory'))+'<span class="practice-summary">Свободный ответ без автоматического зачёта</span></div>';
     }
     const old=(legacyProgressStore.snapshot().pendingCount?legacyProgressStore.confirmedProgress():state.learningProgress)?.[state.lesson.id],fragment=activePreparationFragment(),progress=fragment?fragmentCapture.readiness(fragment.requirement):old?.fingerprint===window.PracticeAssessment.pianoSignature(state.lesson)?old:null;
     const memoryStatus=state.attemptMode==='memory'?'<p id="memory-assistance-status" class="practice-eligibility" role="status" aria-live="polite">'+escapeHtml(window.PianoLearningUI.memoryAssistanceText(state.attemptAssisted))+'</p>':'';
     if(details)return '<section class="lesson-guide"><span class="guide-stage">'+escapeHtml(stage?.title||'Пользовательская практика')+'</span><h3>'+escapeHtml(stage?.goal||'Учебные требования для этого урока ещё не описаны')+'</h3><p>'+(stage?.requires.length?'Сначала: '+stage.requires.map(id=>escapeHtml(window.MusicCurriculum.stages[id].title)).join('; ')+'. ':'')+'Разбери 2–4 действия медленно → послушай и пропой фразу → сыграй целиком → повтори из памяти → вернись завтра. Движение остаётся свободным, без боли и форсирования темпа.</p><p>'+escapeHtml(state.lesson.description)+'</p><p>'+(!eligible?'Материал для практики: нет полного проверяемого начального плана или он изменён. Зачёт исполнения недоступен.':'Челлендж: без ошибок, учебный темп '+lessonBpm(state.lesson)+' BPM, ровные вступления, паузы'+(state.lesson.steps.some(step=>step.type==='chord')?', длительности и одновременные аккорды':' и длительности')+'. Дождись отпускания последнего звука. Подсказки после начала попытки сбрасывают зачёт.')+'</p><p>MIDI не видит пальцы. Экспертиза педагогом для всего каталога ещё не выполнена.</p></section>';
-    return preparationScopeHtml()+'<div class="practice-toolbar"><label for="attempt-mode">Режим <select id="attempt-mode" name="attemptMode"><option value="practice" '+(state.attemptMode==='practice'?'selected':'')+'>Практика с подсказками</option><option value="challenge" '+(state.attemptMode==='challenge'?'selected':'')+' '+(!eligible?'disabled':'')+'>Челлендж по MIDI</option><option value="memory" '+(state.attemptMode==='memory'?'selected':'')+' '+(!eligible?'disabled':'')+'>Из памяти по MIDI</option></select></label>'+window.PianoLearningUI.controlsHtml(state.learningMaterialMode,state.attemptMode==='memory')+'<span class="practice-summary">'+(fragment?'Подготовка: ':'')+'Чистые повторы: '+(progress?.cleanTakes||0)+' / 3 · память: '+(progress?.memory?'есть':'пока нет')+' · через сутки: '+(progress?.retained?'есть':'пока нет')+'</span></div>'+(legacyProgressStore.snapshot().pendingCount&&!fragment?'<p class="practice-eligibility" role="status">Есть несохранённый результат. Счётчик показывает сохранённую историю.</p>':'')+memoryStatus+window.PianoLearningUI.blindPracticeHtml(state.blindMode,state.attemptMode,eligible)+(!eligible?'<p class="practice-eligibility">Практика без зачёта: учебные данные требуют подготовки или редакции.</p>':'');
+    return preparationScopeHtml()+'<div class="practice-toolbar"><label for="attempt-mode">Режим <select id="attempt-mode" name="attemptMode"><option value="practice" '+(state.attemptMode==='practice'?'selected':'')+'>Практика с подсказками</option><option value="challenge" '+(state.attemptMode==='challenge'?'selected':'')+' '+(!eligible?'disabled':'')+'>Челлендж по MIDI</option><option value="memory" '+(state.attemptMode==='memory'?'selected':'')+' '+(!eligible?'disabled':'')+'>Из памяти по MIDI</option></select></label>'+(PORTAL_SITE?'':window.PianoLearningUI.controlsHtml(state.learningMaterialMode,state.attemptMode==='memory'))+'<span class="practice-summary">'+(fragment?'Подготовка: ':'')+'Чистые повторы: '+(progress?.cleanTakes||0)+' / 3 · память: '+(progress?.memory?'есть':'пока нет')+' · через сутки: '+(progress?.retained?'есть':'пока нет')+'</span></div>'+(legacyProgressStore.snapshot().pendingCount&&!fragment?'<p class="practice-eligibility" role="status">Есть несохранённый результат. Счётчик показывает сохранённую историю.</p>':'')+memoryStatus+window.PianoLearningUI.blindPracticeHtml(state.blindMode,state.attemptMode,eligible)+(!eligible?'<p class="practice-eligibility">Практика без зачёта: учебные данные требуют подготовки или редакции.</p>':'');
   }
   function learningMaterialHtml(){
     const fragment=activePreparationFragment();if(fragment)return window.PianoLearningUI.materialHtml({mode:state.learningMaterialMode,memory:state.attemptMode==='memory',preview:fragment.goal+' Начни с двух повторных атак одной высоты.',renderBody:()=>window.PianoLearningUI.preparationHtml(fragment.preparationIds.map(id=>lessons.find(l=>l.id===id)).filter(Boolean).map(l=>({id:l.id,title:l.title})))+'<section class="lesson-guide"><h3>'+escapeHtml(fragment.title)+'</h3><p>'+escapeHtml(fragment.goal)+'</p><ol>'+fragment.practiceSteps.map(t=>'<li>'+escapeHtml(t)+'</li>').join('')+'</ol><h4>Самопроверка</h4><ul>'+fragment.selfCheck.map(t=>'<li>'+escapeHtml(t)+'</li>').join('')+'</ul><p>Цель: три чистые MIDI-попытки, одна из памяти; отсроченный повтор учитывается отдельно. Это правило проекта, не гарантия освоения.</p><p>Техническая адаптация проекта. <a href="https://cml.music.utexas.edu/online-resources/intelligent-music-practice/10-tips-for-effective-practice" target="_blank" rel="noopener noreferrer">Duke / Simmons: небольшая цель и минимальное упрощение</a>. Источник не утверждает наши ноты, темп или допуски.</p></section>'});
@@ -2569,6 +2594,29 @@ W - k 6 j s`);
     return window.PianoLearningUI.materialHtml({mode:state.learningMaterialMode,memory:state.attemptMode==='memory',preview:[lesson.learning?.goalCounting==='checkpoint-only'?'Контроль знакомых навыков.':null,sameGoal?'Повторение навыка «'+sameGoal.title+'».':null,lesson.learning?.goal||lesson.description,lesson.learning?.practiceSteps?.[0]||lesson.guide?.setup].filter(Boolean).join('\n'),renderBody:()=>window.PianoLearningUI.checkpointHtml(lesson.learning?.goalCounting)+window.PianoLearningUI.sameGoalHtml(sameGoal)+window.PianoLearningUI.preparationHtml(preparations.map(id=>lessons.find(item=>item.id===id&&window.MusicCatalog.sectionOf('piano',item,themes)==='learning')).filter(Boolean).map(item=>({id:item.id,title:item.title})))+learningContractHtml(true)+lessonGuideHtml()+window.PianoLearningUI.unwrapMaterial(window.LessonDevelopment.materialHtml(lesson,'piano',escapeHtml))});
   }
   function lessonTitle(){return state.attemptMode==='memory'?'Игра из памяти':activePreparationFragment()?.title||state.lesson.title;}
+  function portalLessonGoal(){
+    if(state.attemptMode==='memory')return 'Сыграй подготовленную фразу из памяти.';
+    return activePreparationFragment()?.goal||state.lesson.learning?.goal||state.lesson.description;
+  }
+  function portalLessonGuideHtml(){
+    if(state.attemptMode==='memory')return '';
+    const lesson=state.lesson,fragment=activePreparationFragment(),material=fragment||lesson.learning;
+    const requirements=fragment?.preparationIds||lesson.learning?.requires;
+    const preparations=(Array.isArray(requirements)?requirements:[]).map(id=>lessons.find(item=>item.id===id)).filter(Boolean);
+    const sameGoal=lessons.find(item=>item.id===lesson.learning?.sameGoalAs&&item.id!==lesson.id&&sectionOf(item)==='learning');
+    const rhythm=lessonRhythm();
+    const list=(items,tag,title)=>Array.isArray(items)&&items.length?
+      '<section class="trainer-guide-section"><h3>'+title+'</h3><'+tag+'>'+items.map(text=>'<li>'+escapeHtml(text)+'</li>').join('')+'</'+tag+'></section>':'';
+    const practice=material?.practiceSteps?.length?material.practiceSteps:['Послушай образец и разбери несколько действий в удобном темпе.','Сыграй фразу целиком, сохраняя ровный пульс.'];
+    const checks=material?.selfCheck;
+    const further=fragment?learningMaterialHtml():lessonGuideHtml()+window.LessonDevelopment.materialHtml(lesson,'piano',escapeHtml)+learningContractHtml(true);
+    return '<div class="trainer-guide-intro"><p>'+escapeHtml(portalLessonGoal()||lessonTitle())+'</p>'+
+      (rhythm?.timeSignature?'<span class="trainer-guide-tempo">'+escapeHtml(lessonBpm(state.lesson))+' BPM · '+escapeHtml(rhythm.timeSignature.numerator)+'/'+escapeHtml(rhythm.timeSignature.denominator)+'</span>':'')+'</div>'+
+      window.PianoLearningUI.checkpointHtml(lesson.learning?.goalCounting)+window.PianoLearningUI.sameGoalHtml(sameGoal)+
+      list(practice,'ol','Как сыграть')+list(checks,'ul','Самопроверка')+
+      window.PianoLearningUI.preparationHtml(preparations.filter(item=>item.id!==sameGoal?.id&&sectionOf(item)==='learning'))+
+      (further?'<details class="trainer-guide-more"><summary>Подробнее о движении, зачёте и источниках</summary>'+further+'</details>':'');
+  }
   function setAttemptMode(value){
     if(openResponsePractice()){clearCatalogNotes();state.attemptMode='practice';resetLessonState();state.rhythmCheck=false;render();return;}
     if(serviceClient&&!serviceClient.status().user&&value!=='practice'){state.message='Войди, чтобы сохранять проверенные результаты и играть из памяти. Пока доступна свободная практика.';state.messageType='';render();return;}
@@ -2619,32 +2667,35 @@ W - k 6 j s`);
     return {checked:true,wrong:true,offsetMs,toleranceMs};
   }
 
-  const CONTROL_RESTART = [36,37,38]; // C2 + C#2 + D2
-  const CONTROL_NEXT = [94,95,96];    // A#6 + B6 + C7
+  const LESSON_CONTROLS = [
+    {id:'previous',title:'Предыдущий',icon:'back',key:'Shift+F3',combo:[91,92,93],run:previousLesson},
+    {id:'reset',title:'Начать заново',icon:'repeat',key:'F2',combo:[36,37,38],run:restartTrainerLesson},
+    {id:'next',title:'Следующий',icon:'next',key:'F3',combo:[94,95,96],run:nextLesson}
+  ];
+  const midiControls=PORTAL_SITE?LESSON_CONTROLS:LESSON_CONTROLS.slice(1);
+  function midiChordLabel(control){return control.combo.map(note=>noteName(note).replace('#','♯')).join(' + ');}
   function hasMidiCombo(combo){ return combo.every(m=>state.active.has(m)); }
-  function checkMidiControlCombo(){
-    if(state.controlLock) return false;
-    if(hasMidiCombo(CONTROL_RESTART)){
-      state.controlLock=true;
-      state.message='MIDI-команда: начать урок заново. Отпусти клавиши C2+C#2+D2, чтобы команда снова стала доступна.';
+  function checkMidiControlCombo(source){
+    if(state.controlLock||PORTAL_SITE&&(source!=='midi'||state.active.size!==3))return false;
+    const control=midiControls.find(item=>hasMidiCombo(item.combo));
+    if(!control)return false;
+    const step=currentStep(),expected=step?stepMidiList(step):[];
+    if(PORTAL_SITE&&!state.completed&&expected.length===3&&control.combo.every(note=>expected.includes(note)))return false;
+    state.controlLock=true;
+    if(control.id==='reset'){
+      state.message='Отпусти '+midiChordLabel(control)+' и сыграй урок сначала.';
       state.messageType='warn';
-      resetLesson(true);
-      return true;
+      control.run(true);
+    }else{
+      control.run();
     }
-    if(hasMidiCombo(CONTROL_NEXT)){
-      state.controlLock=true;
-      state.message='MIDI-команда: следующий урок. Отпусти клавиши A#6+B6+C7, чтобы команда снова стала доступна.';
-      state.messageType='warn';
-      nextLesson();
-      return true;
-    }
-    return false;
+    return true;
   }
   function releaseMidiControlLock(){
-    if(!hasMidiCombo(CONTROL_RESTART) && !hasMidiCombo(CONTROL_NEXT)) state.controlLock=false;
+    if(!midiControls.some(item=>hasMidiCombo(item.combo)))state.controlLock=false;
   }
   function handleCorrect(){ const rhythmResult=checkCurrentRhythm(); startTimer(); saveScoreScroll(); state.matchedChord=new Set(); state.stepIndex++; state.scoreFollowPending=true; if(state.stepIndex>=practiceRange().end){const ending=attemptEndingWindow();if(state.attemptMode!=='practice'||ending.required){state.awaitingRelease=true;state.message='Додержи последний звук и отпусти клавиши.'+(ending.required?' Затем сохрани конечную паузу до завершения фразы.':' Зачёт проверит длительность.');state.messageType='warn';scheduleAttemptEnding();}else completeLesson();} else { const st=currentStep(); if(rhythmResult.wrong){ const direction=rhythmResult.offsetMs<0?'слишком рано':'слишком поздно'; state.message='Клавиши верны, но ритм: '+direction+' на '+Math.abs(Math.round(rhythmResult.offsetMs))+' мс. Дальше: '+stepLabel(st); state.messageType='warn'; } else { state.message = st.type==='chord' ? 'Верно. Дальше аккорд: '+stepLabel(st) : 'Верно. Дальше: '+stepLabel(st)+' = '+noteName(stepMidiList(st)[0]); state.messageType='good'; } } render(); }
-  function handleNoteOn(midi, sourceKey=''){ if(serviceAccountInvalidated||typeof midi!=='number') return; if(openResponsePractice()){if(!Number.isInteger(midi)||midi<0||midi>127)return;if(state.playbackVisualActive)stopPlayback(false);state.active.add(midi);playSound(midi);if(!checkMidiControlCombo())renderKeyboardOnly();return;} maybeCompleteEnding();if(!state.completed&&!state.active.has(midi)){if(!state.attemptBpm){state.attemptBpm=state.playbackBpm||lessonBpm(state.lesson);state.attemptMidiSource=sourceKey;if(activePreparationFragment())state.preparationAttempt=Object.freeze({...activePreparationFragment(),mode:state.attemptMode,bpm:state.attemptBpm});}state.attemptEvents.push({type:'on',midi,at:performance.now(),source:sourceKey.startsWith('midi')?'midi':'manual'});} if(state.playbackVisualActive) stopPlayback(false); state.active.add(midi); playSound(midi); if(checkMidiControlCombo()) return; const st=currentStep(); if(!st || state.completed||state.awaitingRelease){ renderKeyboardOnly(); return; } const expected=stepMidiList(st); if(st.type==='chord'){
+  function handleNoteOn(midi, sourceKey=''){ if(serviceAccountInvalidated||typeof midi!=='number') return; if(openResponsePractice()){if(!Number.isInteger(midi)||midi<0||midi>127)return;if(state.playbackVisualActive)stopPlayback(false);state.active.add(midi);playSound(midi);if(!checkMidiControlCombo(sourceKey))renderKeyboardOnly();return;} maybeCompleteEnding();if(!state.completed&&!state.active.has(midi)){if(!state.attemptBpm){state.attemptBpm=state.playbackBpm||lessonBpm(state.lesson);state.attemptMidiSource=sourceKey;if(activePreparationFragment())state.preparationAttempt=Object.freeze({...activePreparationFragment(),mode:state.attemptMode,bpm:state.attemptBpm});}state.attemptEvents.push({type:'on',midi,at:performance.now(),source:sourceKey.startsWith('midi')?'midi':'manual'});} if(state.playbackVisualActive) stopPlayback(false); state.active.add(midi); playSound(midi); if(checkMidiControlCombo(sourceKey)) return; const st=currentStep(); if(!st || state.completed||state.awaitingRelease){ renderKeyboardOnly(); return; } const expected=stepMidiList(st); if(st.type==='chord'){
       if(expected.includes(midi)){ startTimer(); state.matchedChord.add(midi); const all=expected.every(m=>state.active.has(m)); if(all) handleCorrect(); else { state.message='Аккорд: удерживай ещё '+expected.filter(m=>!state.active.has(m)).map(noteName).join(', '); state.messageType='warn'; renderMessageAndStats(); renderKeyboardOnly(); } }
       else { addError('Лишняя клавиша: '+noteName(midi)+'. Нужно: '+st.raw); render(); }
     } else {
@@ -2874,7 +2925,7 @@ W - k 6 j s`);
   function whiteIndexInRange(midi,start){ let n=0; for(let m=start;m<=midi;m++){ if(WHITE_PCS.has(m%12)) n++; } return n-1; }
   function keyboardHtml(){ const [start,end]=visibleKeyboardRange(); const whiteCount=keyboardWhiteCount(); const width=whiteCount*state.keyWidth; const expected=new Set(expectedMidis()); let html=`<div class="piano" style="width:${width}px">`; for(let m=start;m<=end;m++){ const pc=m%12, isWhite=WHITE_PCS.has(pc), oct=octaveOf(m), keys=MIDI_TO_KEYS[m]||[]; if(isWhite){ const wi=whiteIndexInRange(m,start); const left=wi*state.keyWidth; html+=keyHtml(m, true, left, state.keyWidth, oct, keys, expected.has(m)); }} for(let m=start;m<=end;m++){ const pc=m%12, isWhite=WHITE_PCS.has(pc), oct=octaveOf(m), keys=MIDI_TO_KEYS[m]||[]; if(!isWhite){ const prev=m-1; const wi=whiteIndexInRange(prev,start); const bw=Math.max(PORTAL_SITE?8:14, Math.round(state.keyWidth*.62)); const left=(wi+1)*state.keyWidth - bw/2; html+=keyHtml(m, false, left, bw, oct, keys, expected.has(m)); }} html+='</div>'; return html; }
   function keyHtml(m,isWhite,left,w,oct,keys,expected){
-    const pcAction=GLOBAL_PC_KEYBOARD_ACTIONS.get(m), active=state.active.has(m), demo=state.playbackActive&&state.playbackActive.has(m), name=noteName(m), octClass=state.showOctaves ? ('oct'+(((oct%9)+9)%9)) : '', layout=state.labelLayout, q=keys.length?keys.map(k=>keyLabel(k)).join(' '):(pcAction?pcAction.label:''), titleQ=keys.length?keys.map(k=>keyLabel(k)).join(' '):(pcAction?pcAction.title:'');
+    const pcAction=WEB_RUNTIME?null:GLOBAL_PC_KEYBOARD_ACTIONS.get(m), active=state.active.has(m), demo=state.playbackActive&&state.playbackActive.has(m), name=noteName(m), octClass=state.showOctaves ? ('oct'+(((oct%9)+9)%9)) : '', layout=state.labelLayout, q=keys.length?keys.map(k=>keyLabel(k)).join(' '):(pcAction?pcAction.label:''), titleQ=keys.length?keys.map(k=>keyLabel(k)).join(' '):(pcAction?pcAction.title:'');
     const boldNote=state.boldMode==='notes'||state.boldMode==='both', boldQ=state.boldMode==='qwerty'||state.boldMode==='both', showMarker=state.showOctaveStart && m%12===0;
     const hintIndex=state.playbackVisualActive?scoreProgressIndex():state.stepIndex;
     const hints=state.showFingers?fingerHintsForMidi(m,state.lesson,hintIndex):[],finger=hints[0]||null;
@@ -3105,7 +3156,7 @@ W - k 6 j s`);
   function fallingHtml(){ const progress=scoreProgressIndex(),st=state.lesson.steps[progress], nx=progress+1<visibleStepCount()?state.lesson.steps[progress+1]:null; return `<div class="falling-area ${state.playbackVisualActive?'demo-running':''}"><div class="lane-line"></div>${st?`<div class="fall-note current ${st.type==='chord'?'chord':''}">${escapeHtml(stepLabel(st))}<br><small>${stepMidiList(st).map(noteName).join('+')}</small></div>`:''}${nx?`<div class="fall-note next ${nx.type==='chord'?'chord':''}">${escapeHtml(stepLabel(nx))}</div>`:''}</div>`; }
   function keyboardPanelHtml(){
     const memory=state.attemptMode==='memory';
-    const hints=!PORTAL_SITE&&!memory?`<p class="keyboard-hints">Режим клавиатуры ПК: <span class="hotkey">Tab</span> G1, <span class="hotkey">Alt L</span> G#1, <span class="hotkey">Space</span> A1, <span class="hotkey">Ctrl</span> A#1, <span class="hotkey">⌫</span> B1/C#7, <span class="hotkey">Alt R</span> D7, <span class="hotkey">Enter</span> D#7, <span class="hotkey">88⌨</span> E7 · сочетания: Ctrl+Z и Alt+Tab · MIDI-команды тренажёра: <span class="hotkey">C2+C#2+D2</span> сброс, <span class="hotkey">A#6+B6+C7</span> следующий</p>`:'';
+    const hints=!WEB_RUNTIME&&!memory?`<p class="keyboard-hints">Режим клавиатуры ПК: <span class="hotkey">Tab</span> G1, <span class="hotkey">Alt L</span> G#1, <span class="hotkey">Space</span> A1, <span class="hotkey">Ctrl</span> A#1, <span class="hotkey">⌫</span> B1/C#7, <span class="hotkey">Alt R</span> D7, <span class="hotkey">Enter</span> D#7, <span class="hotkey">88⌨</span> E7 · сочетания: Ctrl+Z и Alt+Tab · MIDI-команды тренажёра: <span class="hotkey">C2+C#2+D2</span> сброс, <span class="hotkey">A#6+B6+C7</span> следующий</p>`:'';
     const keys=memory?'<p>Клавиатура и подсказки скрыты на время попытки из памяти.</p>':keyboardHtml();
     return `<div class="keyboard-panel" role="region" aria-label="Клавиши пианино">${hints}${keyboardToolsHtml()}<div id="keyboard-root" class="piano-scroll">${keys}</div></div>`;
   }
@@ -3209,6 +3260,7 @@ W - k 6 j s`);
     if(state.attemptMode==='memory')return '<aside class="sidebar panel memory-sidebar" aria-label="Попытка из памяти"><h2>Игра из памяти</h2><p>Названия уроков, ноты и пальцы скрыты. Сыграй подготовленную фразу. Для нового разбора вернись к практике — текущая попытка завершится.</p><button class="btn secondary" type="button" id="memory-practice">Вернуться к практике</button></aside>';
     const pieces=state.contentSection==='pieces';
     const title=pieces?'Произведения':'Уроки и темы';
+    const deferResults=PORTAL_SITE&&!pieces&&window.MelodiaNavigation?.catalogIsOpen?.()===false;
     return `<aside class="sidebar panel catalog-sidebar" aria-labelledby="catalog-title">
       <header class="sidebar-head">
         <div class="catalog-heading">
@@ -3219,7 +3271,7 @@ W - k 6 j s`);
           <input id="lesson-search" type="search" aria-label="${pieces?'Поиск произведения или фрагмента':'Поиск урока или темы'}" placeholder="${pieces?'Произведение или фрагмент':'Урок или тема'}" value="${escapeHtml(state.lessonFilter)}">
         </div>
       </header>
-      <div id="catalog-results" class="lessons" role="region" aria-label="${pieces?'Список произведений':'Список уроков'}" tabindex="0">${catalogResultsHtml()}</div>
+      <div id="catalog-results" class="lessons" role="region" aria-label="${pieces?'Список произведений':'Список уроков'}" tabindex="0"${deferResults?' data-deferred':''}>${deferResults?'':catalogResultsHtml()}</div>
       ${catalogOptionsHtml(pieces,serviceCanCustomize())}
     </aside>`;
   }
@@ -3239,6 +3291,7 @@ W - k 6 j s`);
     if(!side){render();return;}
     // Keep the focused input/caret and the current trainer/player DOM alive.
     side.innerHTML=catalogResultsHtml();
+    side.removeAttribute?.('data-deferred');
     const tip=document.querySelector('.drag-tip');if(tip)tip.innerHTML=catalogDragTipHtml();
     bindCatalogResults();
     side.scrollTop=state.sidebarScroll||0;
@@ -3299,6 +3352,80 @@ W - k 6 j s`);
     }
   }
 
+  function lessonActionsHtml(neighbors,withIds=false){
+    return LESSON_CONTROLS.map(control=>{
+      const disabled=control.id!=='reset'&&!neighbors[control.id];
+      const title=control.id==='reset'?control.title:control.title+(state.contentSection==='pieces'?' фрагмент':' урок');
+      const combo=midiChordLabel(control),help=' · MIDI: нажми вместе '+combo;
+      return '<button type="button" class="lesson-action btn '+(control.id==='reset'?'primary':'secondary')+'" '+(withIds?'id="'+control.id+'-btn" ':'')+
+        'data-lesson-action="'+control.id+'" aria-keyshortcuts="'+control.key+'" title="'+escapeHtml(title+' · '+control.key+help)+'"'+(disabled?' disabled':'')+
+        '><span class="with-sticker">'+sticker(control.icon)+escapeHtml(title)+'</span><span class="lesson-action-keys"><kbd>'+control.key+'</kbd>'+
+        '<span aria-label="MIDI: '+escapeHtml(combo)+'">'+escapeHtml(combo)+'</span></span></button>';
+    }).join('');
+  }
+  function portalHeroHtml(){
+    return '<section class="hero portal-lesson-head"><div class="portal-lesson-intro"><h2 class="lesson-name" tabindex="-1">'+escapeHtml(lessonTitle())+'</h2>'+
+      '<p class="portal-lesson-goal">'+escapeHtml(portalLessonGoal())+'</p></div><div class="lesson-actions" aria-label="Управление уроком" role="group">'+
+      lessonActionsHtml(lessonNeighbors(),true)+'</div></section><div class="portal-lesson-tools">'+
+      (state.attemptMode==='memory'?'':'<button type="button" class="btn secondary with-sticker" data-practice-panel="guide" aria-controls="trainer-guide" aria-expanded="false" aria-keyshortcuts="F8">'+sticker('book')+'Разбор и подготовка <kbd>F8</kbd></button>')+
+      '<button type="button" class="btn secondary with-sticker" data-practice-panel="setup" aria-controls="trainer-setup" aria-expanded="false">'+sticker('settings')+'Режим и MIDI</button>'+
+      '<button type="button" class="btn secondary with-sticker" id="sound-btn" aria-keyshortcuts="F4" aria-pressed="'+state.soundOn+'">'+sticker(state.soundOn?'volume':'muted')+'Звук <kbd>F4</kbd></button>'+
+      '<button type="button" class="btn secondary with-sticker" data-practice-panel="outcome" aria-controls="trainer-outcome" aria-expanded="false" hidden>'+sticker('history')+'Результат</button></div>';
+  }
+  function portalSheet(name,title){
+    const sheet=document.createElement('aside');
+    sheet.id='trainer-'+name;
+    sheet.className='trainer-float';
+    sheet.hidden=true;
+    sheet.setAttribute('aria-labelledby',sheet.id+'-title');
+    sheet.innerHTML='<header class="trainer-float-head"><h2 id="'+sheet.id+'-title" tabindex="-1">'+title+'</h2>'+
+      '<button type="button" class="trainer-float-close with-sticker" data-close-practice-panel aria-label="Закрыть '+(name==='guide'?'разбор':'настройки')+'">'+sticker('close')+'</button></header>'+
+      '<div class="trainer-float-body"></div>';
+    return sheet;
+  }
+  function paintPortalPanels(){
+    for(const trigger of app.querySelectorAll('[data-practice-panel]')){
+      const name=trigger.dataset.practicePanel,node=document.getElementById('trainer-'+name);
+      if(node)node.hidden=portalPanel!==name;
+      trigger.setAttribute('aria-expanded',String(portalPanel===name));
+      if(name==='outcome')trigger.hidden=!portalOutcomeId;
+    }
+  }
+  function setPortalPanel(name,moveFocus=true){
+    const previous=portalPanel;
+    portalPanel=name;
+    paintPortalPanels();
+    if(!moveFocus)return;
+    if(name){
+      document.getElementById(name==='outcome'?'game-result-title':'trainer-'+name+'-title')?.focus({preventScroll:true});
+    }else if(previous){
+      app.querySelector('[data-practice-panel="'+previous+'"]')?.focus({preventScroll:true});
+    }
+  }
+  function renderPortalOutcome(server){
+    const node=document.getElementById('trainer-outcome');
+    if(!node)return;
+    const local=state.completed&&state.attemptMode==='practice';
+    const id=server?.id||(local?state.attemptEvents:null);
+    if(id!==portalOutcomeId){
+      portalOutcomeId=id;
+      if(id)portalPanel='outcome';
+      else if(portalPanel==='outcome')portalPanel='';
+    }
+    if(id){
+      const content=server?.details||'<div class="result-summary"><h2 class="result-heading with-sticker" id="game-result-title" tabindex="-1">'+sticker('check')+
+        (state.contentSection==='pieces'?'Фрагмент сыгран':'Практика завершена')+'</h2></div><p class="result-note">'+escapeHtml(state.message)+'</p>';
+      const html='<button type="button" class="trainer-float-close with-sticker" data-close-practice-panel aria-label="Закрыть результат">'+sticker('close')+'</button>'+
+        content+'<div class="lesson-actions result-lesson-actions" role="group" aria-label="Что сыграть дальше">'+lessonActionsHtml(lessonNeighbors())+'</div>'+
+        (server?.links?'<div class="result-actions">'+server.links+'</div>':'');
+      if(node!==portalOutcomeNode||html!==portalOutcomeHtml){
+        node.innerHTML=html;
+        portalOutcomeNode=node;
+        portalOutcomeHtml=html;
+      }
+    }
+    paintPortalPanels();
+  }
   function placePortalPractice(){
     if(!PORTAL_SITE)return;
     const layout=app.querySelector?.('.layout'),main=layout?.querySelector('main.main'),keyboard=main?.querySelector('.keyboard-panel');
@@ -3307,18 +3434,43 @@ W - k 6 j s`);
     const stats=main.querySelector('.stats');
     if(stats){stats.classList.add('portal-practice-stats');layout.append(stats);}
     const supporting=[...main.children].filter(element=>element.matches('#learning-material-slot,.practice-fragment,.piece-practice,.preparation-log'));
-    if(supporting.length){
-      const details=document.createElement('details'),summary=document.createElement('summary');
-      details.className='portal-practice-notes';details.open=state.portalNotesOpen;
-      summary.textContent='Разбор и подготовка';
-      details.ontoggle=()=>{state.portalNotesOpen=details.open;};
-      details.append(summary,...supporting);layout.append(details);
+    if(state.attemptMode!=='memory'){
+      const guide=portalSheet('guide','Разбор и подготовка');
+      guide.classList.add('portal-practice-notes');
+      guide.querySelector('.trainer-float-body').append(...supporting);
+      layout.append(guide);
+    }else{
+      for(const element of supporting)element.remove();
+      if(portalPanel==='guide')portalPanel='';
     }
+    const tools=portalSheet('setup','Режим и MIDI');
+    const body=tools.querySelector('.trainer-float-body');
+    const account=document.createElement('div');
+    account.id='portal-practice-game';
+    const status=app.querySelector('.topbar');
+    const accountNotice=app.querySelector('.catalog-save-notice');
+    const controls=[...main.children].filter(element=>element.matches('#portal-practice-mode,.box'));
+    if(status)body.append(status);
+    body.append(...controls,account);
+    if(accountNotice)body.append(accountNotice);
+    layout.append(tools);
+    const result=document.createElement('aside');
+    result.id='trainer-outcome';result.className='trainer-float game-result';result.hidden=true;
+    result.setAttribute('aria-labelledby','game-result-title');
+    layout.append(result);
   }
   function syncPortalKeyboardHeight(){
     if(!PORTAL_SITE)return;
     const keyboard=app?.querySelector?.('.layout > .keyboard-panel');
-    if(keyboard?.offsetHeight)document.documentElement.style.setProperty('--portal-keyboard-height',keyboard.offsetHeight+'px');
+    const score=app.querySelector?.('#score-view');
+    if(keyboard?.offsetHeight){
+      document.documentElement.style.setProperty('--portal-keyboard-height',keyboard.offsetHeight+'px');
+      if(score){
+        const top=score.getBoundingClientRect().top+(window.scrollY||0);
+        const room=Math.max(108,window.innerHeight-keyboard.offsetHeight-top-12);
+        document.documentElement.style.setProperty('--portal-score-room',room+'px');
+      }
+    }
   }
   function render(){
     if(serviceAccountInvalidated){window.MelodiaNavigation?.trainerCatalog?.(null,state.contentSection);app.innerHTML='<div class="error-screen"><b>Аккаунт или сессия изменились.</b><p>Личные данные этой вкладки не передаются другому пользователю. Войди заново в прежний аккаунт для продолжения.</p><a href="/account">Открыть вход</a></div>';return;}
@@ -3334,14 +3486,14 @@ W - k 6 j s`);
       <div class="topbar"><div class="brand"><h1 translate="no">melodiajest</h1><p>От первого движения к музыке. Пианино, слух и свободная игра.</p></div><div class="status-row"><span class="pill ${state.midiBridgeConnected||state.midiDevices.length?'good':'warn'}">${escapeHtml(state.midiStatus)}</span><span id="soft-fail-pill" class="pill ${isSoftFailed()?'bad':'good'}">${attemptStatusText()}</span>${state.contentSection==='learning'&&state.curriculumAudit?`<span id="curriculum-audit-status" class="pill ${state.curriculumAudit.ok?'good':'bad'}" data-lessons="${state.curriculumAudit.lessonsChecked}" data-notes="${state.curriculumAudit.notesChecked}" data-fingering-notes="${state.curriculumAudit.fingeringNotesChecked}" data-issues="${state.curriculumAudit.issues.length}" title="${escapeHtml(state.curriculumAudit.issues.slice(0,5).join('; '))}">Курс 1–10: ${state.curriculumAudit.ok?'структура корректна':'есть ошибки'}${state.curriculumAudit.fingeringNotesChecked?' · назначений '+state.curriculumAudit.fingeringNotesChecked:''}</span>`:''}<span class="pill">${state.contentSection==='pieces'?'Произведений: '+window.MusicCatalog.works('piano',lessons,themes).length:'Учебных тем: '+new Set(visible.map(l=>l.themeId)).size}</span><span class="pill">${state.contentSection==='pieces'?'Фрагментов':'Упражнений'}: ${visible.length}</span><span id="catalog-save-status" tabindex="-1" class="pill ${contentClass} save-state" title="${serviceClient?'Личный каталог сохраняется в аккаунте после подтверждения сервера. Полные испытания сохраняются в аккаунте; прежняя история устройства остаётся отдельно.':WEB_RUNTIME?'Личные изменения хранятся в этом браузере; экспорт перенесёт их на другое устройство':'Изменения редактора сохраняются рядом с проектом'}">${escapeHtml(state.contentStatus)}</span></div></div>
       <section id="catalog-save-notice" class="catalog-save-notice" aria-label="Сохранение каталога" ${catalogSaveSnapshot().needsUnloadGuard?'':'hidden'}>${catalogSaveNoticeHtml()}</section>
       ${catalogNavigationHtml()}<div class="layout">${sidebarHtml()}<main class="main panel">
-        <section class="hero"><div><h2 class="lesson-name" tabindex="-1">${escapeHtml(lessonTitle())}</h2><p class="description">${state.attemptMode==='memory'?'Воспроизведи подготовленную фразу без нот и подсказок.':state.contentSection==='pieces'?escapeHtml(state.lesson.description):''}</p></div><div class="actions"><button class="with-sticker btn primary" id="reset-btn" title="Горячая клавиша F2">${sticker('repeat')}Начать заново <kbd>F2</kbd></button><button class="with-sticker btn secondary" id="next-btn" title="Горячая клавиша F3">${sticker('next')}${state.contentSection==='pieces'?'Следующий фрагмент':'Следующий урок'} <kbd>F3</kbd></button>${WEB_RUNTIME?'':`<button class="btn secondary" id="midi-keyboard-launch" type="button" title="Windows-режим печати: Ctrl+Z, Alt+Tab, прокручиваемые настройки, сброс параметров и подвижная экранная подсказка">Пианино → клавиатура ПК</button>`}<button class="with-sticker btn secondary" id="edit-current" type="button">${sticker('edit')}${state.contentSection==='pieces'?'Редактировать фрагмент':'Редактировать урок'}</button><button class="with-sticker btn secondary" id="sound-btn" title="Горячая клавиша F4">${sticker(state.soundOn?'volume':'muted')}${state.soundOn?'Выключить звук':'Включить звук'} <kbd>F4</kbd></button></div></section>
-        ${(state.contentSection==='pieces'?piecePracticeHtml():learningContractHtml()+'<div id="learning-material-slot">'+learningMaterialHtml()+'</div>'+practiceFragmentHtml())+preparationLogHtml()}
+        ${PORTAL_SITE?portalHeroHtml():`<section class="hero"><div><h2 class="lesson-name" tabindex="-1">${escapeHtml(lessonTitle())}</h2><p class="description">${state.attemptMode==='memory'?'Воспроизведи подготовленную фразу без нот и подсказок.':state.contentSection==='pieces'?escapeHtml(state.lesson.description):''}</p></div><div class="actions"><button class="with-sticker btn primary" id="reset-btn" title="Горячая клавиша F2">${sticker('repeat')}Начать заново <kbd>F2</kbd></button><button class="with-sticker btn secondary" id="next-btn" title="Горячая клавиша F3">${sticker('next')}${state.contentSection==='pieces'?'Следующий фрагмент':'Следующий урок'} <kbd>F3</kbd></button>${WEB_RUNTIME?'':`<button class="btn secondary" id="midi-keyboard-launch" type="button" title="Windows-режим печати: Ctrl+Z, Alt+Tab, прокручиваемые настройки, сброс параметров и подвижная экранная подсказка">Пианино → клавиатура ПК</button>`}<button class="with-sticker btn secondary" id="edit-current" type="button">${sticker('edit')}${state.contentSection==='pieces'?'Редактировать фрагмент':'Редактировать урок'}</button><button class="with-sticker btn secondary" id="sound-btn" title="Горячая клавиша F4">${sticker(state.soundOn?'volume':'muted')}${state.soundOn?'Выключить звук':'Включить звук'} <kbd>F4</kbd></button></div></section>`}
+        ${(state.contentSection==='pieces'?piecePracticeHtml():(PORTAL_SITE?'<div id="portal-practice-mode">'+learningContractHtml()+'</div>':learningContractHtml())+'<div id="learning-material-slot">'+(PORTAL_SITE?portalLessonGuideHtml():learningMaterialHtml())+'</div>'+practiceFragmentHtml())+preparationLogHtml()}
         ${openResponsePractice()?'':`<section class="stats"><div class="stat"><small>Статус</small><strong id="stat-status">${lessonStatusText()}</strong></div><div class="stat"><small>Время</small><strong id="stat-elapsed">${state.elapsed.toFixed(1)} c</strong></div><div class="stat"><small>Лимит</small><strong>${state.lesson.timeLimit} c</strong></div><div class="stat"><small>Ошибки нот</small><strong id="stat-errors">${state.errors} / ${state.attemptMode==='practice'?state.lesson.maxErrors:0}</strong></div><div class="stat"><small>Ошибки ритма</small><strong id="stat-rhythm">${rhythmAvailable?(state.rhythmCheck?state.rhythmErrors+' / '+rhythmLimit():'выкл.'):'нет данных'}</strong></div><div class="stat"><small>Осталось</small><strong id="stat-left">${Math.max(0,visibleStepCount()-state.stepIndex)}</strong></div></section>`}
         <section class="workbench"><div class="training-top">
           <div class="stage"><div class="stage-head"><div class="mode-tabs"><button data-mode="score" class="${state.mode==='score'?'active':''}">Весь холст</button><button data-mode="falling" class="${state.mode==='falling'?'active':''}">Falling notes</button><button data-mode="cards" class="${state.mode==='cards'?'active':''}">Карточки</button></div><div class="stage-controls">${state.mode==='score'?`<label class="canvas-follow" title="Автоматически прокручивать нотный холст к текущей ноте"><input id="follow-score" type="checkbox" ${state.scoreFollow?'checked':''}> Автослежение нот</label>`:''}<label class="canvas-follow rhythm-toggle ${rhythmAvailable?'':'disabled'}" title="${openResponsePractice()?'Свободный ответ проверяется самостоятельно':rhythmAvailable?'Отдельно считать слишком ранние и слишком поздние нажатия':'В этом старом уроке нет точных временных данных'}"><input id="rhythm-check" type="checkbox" ${state.rhythmCheck?'checked':''} ${rhythmAvailable?'':'disabled'}> Проверять ритм</label><select id="score-height" class="select small"><option value="compact" ${state.scoreHeight==='compact'?'selected':''}>Компактно</option><option value="half" ${state.scoreHeight==='half'?'selected':''}>Половина</option><option value="full" ${state.scoreHeight==='full'?'selected':''}>Большой холст</option></select></div></div>${playerHtml()}<div id="score-view">${scoreViewHtml()}</div></div>
           <aside class="side-card"><h3 class="with-sticker">${sticker('star')}${openResponsePractice()?'Свой ответ':'Текущая цель'}</h3><div id="current-note-content">${currentNoteHtml()}</div><div id="feedback" class="feedback ${state.messageType||''}" role="status" aria-live="polite">${escapeHtml(state.message)}</div><p class="hint">${openResponsePractice()?'Сверь пульс, свой конец и удобство самостоятельно. Приложение не оценивает творческое решение.':'Практика допускает ошибки. Для чистой попытки нужны все ноты без ошибок; при неудаче можно спокойно доиграть фразу.'}</p></aside>
         </div>${keyboardPanelHtml()}</section>
-        <section class="box"><p><b>MIDI и звук.</b> Можно играть через синтезатор по MIDI, мышкой по виртуальному пианино или обычной клавиатурой ПК. ${WEB_RUNTIME?'В веб-версии MIDI подключается прямо к браузеру по твоему нажатию. Дополнение для системной печати будет распространяться отдельно.':'Когда открыта программа «Пианино → клавиатура ПК», она одна владеет MIDI-портом и одновременно передаёт ноты сюда через локальный мост — повторно подключать устройство в браузере не нужно.'} Для управления без ПК-клавиатуры удержи C2+C#2+D2 — начать заново, A#6+B6+C7 — следующий урок.</p><div class="controls"><button id="midi-btn" class="with-sticker btn secondary" ${state.midiBridgeWindowOpen?'disabled':''}>${sticker('midi')}${state.midiBridgeConnected?'MIDI через Windows-мост':state.midiBridgeWindowOpen?'Ожидание Windows MIDI':'Подключить MIDI'}</button>${state.midiDevices.length?`<select id="midi-select" class="select">${state.midiDevices.map(d=>`<option value="${escapeHtml(d.id)}" ${d.id===state.selectedInputId?'selected':''}>${escapeHtml(d.name)}</option>`).join('')}</select>`:''}</div></section>
+        <section class="box"><p><b>MIDI и звук.</b> ${WEB_RUNTIME?'Подключи инструмент по MIDI или сыграй на виртуальном пианино.':'Когда открыта программа «Пианино → клавиатура ПК», она владеет MIDI-портом и передаёт ноты сюда через локальный мост.'} ${PORTAL_SITE?'Чтобы управлять уроком с MIDI-пианино, одновременно нажми три ноты, указанные под нужной кнопкой.':'Для сброса удержи C2 + C♯2 + D2, для перехода дальше удержи A♯6 + B6 + C7.'}</p><div class="controls"><button id="midi-btn" class="with-sticker btn secondary" ${state.midiBridgeWindowOpen?'disabled':''}>${sticker('midi')}${state.midiBridgeConnected?'MIDI через Windows-мост':state.midiBridgeWindowOpen?'Ожидание Windows MIDI':'Подключить MIDI'}</button>${state.midiDevices.length?`<select id="midi-select" class="select" aria-label="Устройство MIDI">${state.midiDevices.map(d=>`<option value="${escapeHtml(d.id)}" ${d.id===state.selectedInputId?'selected':''}>${escapeHtml(d.name)}</option>`).join('')}</select>`:''}${PORTAL_SITE?`<button class="with-sticker btn secondary" id="edit-current" type="button">${sticker('edit')}${state.contentSection==='pieces'?'Редактировать фрагмент':'Редактировать урок'}</button>`:''}</div></section>
         <section class="box keyboard-settings"><p><b>Вид пианино.</b> При первом запуске ширина белых клавиш рассчитывается по реальной ширине блока: выбирается самое большое целое значение, при котором выбранное пианино помещается без горизонтальной прокрутки. После ручного движения ползунка включается твоя фиксированная ширина.</p><div class="controls"><select id="keyboard-size" class="select"><option value="61" ${state.keyboardSize===61?'selected':''}>61 клавиша C2-C7</option><option value="76" ${state.keyboardSize===76?'selected':''}>76 клавиш E1-G7</option><option value="88" ${state.keyboardSize===88?'selected':''}>88 клавиш A0-C8</option></select><label class="range-label">Ширина <input id="key-width" type="range" min="18" max="70" value="${state.keyWidth}"> <output id="key-width-value" for="key-width">${state.keyWidth}px</output></label><button id="keyboard-auto-fit" class="with-sticker keyboard-fit-btn" type="button">${sticker('keyboard')}По ширине блока</button><span id="keyboard-fit-status" class="keyboard-fit-note ${state.keyWidthMode==='auto'?'auto':''}">${state.keyWidthMode==='auto'?'Авто':'Вручную'}: ${state.keyWidth}px</span><label class="range-label">Шрифт <input id="label-font" type="range" min="5" max="16" value="${state.labelFont}"> ${state.labelFont}px</label><select id="label-layout" class="select"><option value="mini" ${state.labelLayout==='mini'?'selected':''}>Мини-бейджи</option><option value="vertical" ${state.labelLayout==='vertical'?'selected':''}>Вертикально</option><option value="normal" ${state.labelLayout==='normal'?'selected':''}>Обычно</option></select><select id="bold-mode" class="select"><option value="both" ${state.boldMode==='both'?'selected':''}>Жирные ноты и QWERTY</option><option value="notes" ${state.boldMode==='notes'?'selected':''}>Жирные только ноты</option><option value="qwerty" ${state.boldMode==='qwerty'?'selected':''}>Жирные только QWERTY</option><option value="none" ${state.boldMode==='none'?'selected':''}>Без жирного</option></select></div></section>
         <section class="box keyboard-settings"><p><b>Что показывать на клавишах.</b> Текущая аппликатура помечается как <b>▶П3</b>, а движение вперёд — как <b>+1П2</b>, <b>+2Л4</b> и далее. Цифра после плюса — через сколько действий понадобится эта клавиша. Если одна клавиша повторяется несколько раз, на ней показывается ближайшее назначение, а остальные видны во всплывающей подсказке.</p><div class="toggles"><label class="toggle"><input id="show-notes" type="checkbox" ${state.showNotes?'checked':''}> Ноты</label><label class="toggle"><input id="show-qwerty" type="checkbox" ${state.showQwerty?'checked':''}> QWERTY</label><label class="toggle"><input id="show-octaves" type="checkbox" ${state.showOctaves?'checked':''}> Цвет октав</label><label class="toggle"><input id="show-octave-start" type="checkbox" ${state.showOctaveStart?'checked':''}> Метки C1/C2/C3</label><label class="toggle"><input id="show-fingers" type="checkbox" ${state.showFingers?'checked':''}> Пальцы</label><label class="toggle">Подсказок вперёд <select id="finger-lookahead" class="select small" ${state.showFingers?'':'disabled'}><option value="1" ${state.fingerLookahead===1?'selected':''}>только текущая</option><option value="3" ${state.fingerLookahead===3?'selected':''}>3 действия</option><option value="5" ${state.fingerLookahead===5?'selected':''}>5 действий</option><option value="8" ${state.fingerLookahead===8?'selected':''}>8 действий</option></select></label><button class="blind-mode-btn ${state.blindMode?'active':''}" type="button" data-blind-mode aria-pressed="${state.blindMode}">${state.blindMode?'✓ Без взгляда':'Без взгляда на руки'}</button><button class="with-sticker fingering-help-btn" id="calculate-current-fingering" type="button">${sticker('settings')}Рассчитать аппликатуру</button><button class="with-sticker fingering-help-btn" id="fingering-help" type="button">${sticker('book')}? Как выбираются пальцы</button></div></section>
       </main></div>${editorModalHtml()}`;
@@ -3349,8 +3501,16 @@ W - k 6 j s`);
     bindAfterRender();
   }
   function bindAfterRender(){
-    if(PORTAL_SITE)window.MelodiaNavigation?.trainerCatalog?.(app.querySelector('.layout > .sidebar'),state.contentSection,restoreSidebarPosition);
+    if(PORTAL_SITE)window.MelodiaNavigation?.trainerCatalog?.(app.querySelector('.layout > .sidebar'),state.contentSection,()=>{
+      if(window.MelodiaNavigation?.catalogIsOpen?.()){
+        if(lessonScrollEl()?.hasAttribute('data-deferred'))renderCatalogResults();
+        restoreSidebarPosition();
+      }
+      syncPortalKeyboardHeight();
+      syncSideCardHeight();
+    });
     gamePlayer?.mount();
+    if(PORTAL_SITE&&!gamePlayer)renderPortalOutcome(null);
     syncPortalKeyboardHeight();
     const catalogOptions=document.querySelector('.catalog-options');
     if(catalogOptions)catalogOptions.ontoggle=()=>{
@@ -3402,8 +3562,10 @@ W - k 6 j s`);
     const attempt=document.getElementById('attempt-mode');if(attempt)attempt.onchange=e=>setAttemptMode(e.target.value);
     const memoryPractice=document.getElementById('memory-practice');if(memoryPractice)memoryPractice.onclick=()=>{setAttemptMode('practice');document.querySelector('.lesson-name')?.focus?.();};
     const memoryCheck=document.getElementById('start-memory-check');if(memoryCheck)memoryCheck.onclick=startMemoryCheck;
-    (document.getElementById('reset-btn')||{}).onclick=()=>resetLesson();
-    (document.getElementById('next-btn')||{}).onclick=()=>nextLesson();
+    if(!PORTAL_SITE){
+      (document.getElementById('reset-btn')||{}).onclick=()=>resetLesson();
+      (document.getElementById('next-btn')||{}).onclick=()=>nextLesson();
+    }
     (document.getElementById('midi-keyboard-launch')||{}).onclick=launchMidiKeyboardProgram;
     (document.getElementById('sound-btn')||{}).onclick=()=>{state.soundOn=!state.soundOn; if(state.soundOn) ensureAudio(); render();};
     (document.getElementById('edit-current')||{}).onclick=()=>openLessonEditor(state.lesson.id);
@@ -3485,11 +3647,30 @@ W - k 6 j s`);
   function isTypingTarget(target){ return target && ['INPUT','TEXTAREA','SELECT'].includes(target.tagName); }
   function isPortalTarget(target){return Boolean(target?.closest?.('.portal-rail,.portal-menu-bar,.portal-notifications'));}
   function isUiControlTarget(target){return Boolean(target?.closest?.('button:not([data-midi]),a,summary,.catalog-sidebar .lessons,[role="button"],[contenteditable="true"]'));}
+  if(PORTAL_SITE)app?.addEventListener?.('click',event=>{
+    const control=event.target.closest('button');
+    if(!control||control.disabled)return;
+    if(control.hasAttribute('data-close-practice-panel')){setPortalPanel('');return;}
+    const name=control.dataset.practicePanel;
+    if(name){setPortalPanel(portalPanel===name?'':name);return;}
+    LESSON_CONTROLS.find(action=>action.id===control.dataset.lessonAction)?.run();
+    if(control.dataset.lessonAction&&control.closest('#trainer-outcome'))document.querySelector('.lesson-name')?.focus({preventScroll:true});
+  });
   window.addEventListener('keydown', (e)=>{
-    if(isPortalTarget(e.target)) return;
+    if(e.defaultPrevented)return;
     if(e.key==='Escape' && state.editor){ e.preventDefault(); closeEditor(); return; }
+    if(PORTAL_SITE&&e.key==='Escape'&&portalPanel){e.preventDefault();setPortalPanel('');return;}
     if(state.editor || isTypingTarget(e.target) || e.repeat) return;
-    if(e.key==='F2'){e.preventDefault(); resetLesson(); return;} if(e.key==='F3'){e.preventDefault(); nextLesson(); return;} if(e.key==='F4'){e.preventDefault(); state.soundOn=!state.soundOn; if(state.soundOn) ensureAudio(); render(); return;}
+    if(WEB_RUNTIME&&(e.altKey||e.ctrlKey||e.metaKey))return;
+    if(PORTAL_SITE&&e.key==='F8'&&state.attemptMode!=='memory'&&!state.sectionEmpty){e.preventDefault();setPortalPanel(portalPanel==='guide'?'':'guide');return;}
+    if(PORTAL_SITE){
+      const control=LESSON_CONTROLS.find(action=>action.key===(e.shiftKey?'Shift+':'')+e.key);
+      if(control){e.preventDefault();control.run();return;}
+    }
+    if(isPortalTarget(e.target))return;
+    if(!PORTAL_SITE&&e.key==='F2'){e.preventDefault();resetLesson();return;}
+    if(!PORTAL_SITE&&e.key==='F3'){e.preventDefault();nextLesson();return;}
+    if(e.key==='F4'){e.preventDefault();state.soundOn=!state.soundOn;if(state.soundOn)ensureAudio();render();return;}
     if(isUiControlTarget(e.target)&&['Enter',' '].includes(e.key))return;
     if(state.midiBridgeConnected && KEY_MAP[e.key]!==undefined){ e.preventDefault(); return; }
     const k=e.key; if(KEY_MAP[k]!==undefined){ e.preventDefault(); state.pcPressedByCode[e.code]=k; handleNoteOn(KEY_MAP[k], k); }
@@ -3498,6 +3679,7 @@ W - k 6 j s`);
     const pressed=state.pcPressedByCode[e.code];
     if(pressed!==undefined){ e.preventDefault(); delete state.pcPressedByCode[e.code]; handleNoteOff(KEY_MAP[pressed]); return; }
     if(state.editor || isTypingTarget(e.target) || isPortalTarget(e.target) || (isUiControlTarget(e.target)&&['Enter',' '].includes(e.key))) return;
+    if(WEB_RUNTIME&&(e.altKey||e.ctrlKey||e.metaKey))return;
     if(state.midiBridgeConnected && KEY_MAP[e.key]!==undefined){ e.preventDefault(); return; }
     const k=e.key; if(KEY_MAP[k]!==undefined){ e.preventDefault(); handleNoteOff(KEY_MAP[k]); }
   });
@@ -3546,9 +3728,9 @@ W - k 6 j s`);
     lessonNavigationReady=true;syncLessonNavigation('replace');
     const initialSidebarFilter=state.lessonFilter;
     if(serviceClient&&window.PBT_RUNTIME?.gameVersion===1&&window.PianoGamePlayer){
-      gamePlayer=window.PianoGamePlayer.create({client:serviceClient,onCatalogOpen:restoreSidebarPosition,
+      gamePlayer=window.PianoGamePlayer.create({client:serviceClient,onCatalogOpen:restoreSidebarPosition,onOutcome:renderPortalOutcome,
         readTrainer:()=>({lessonId:state.lesson.id,fingerprint:window.PracticeAssessment.pianoSignature(state.lesson),mode:state.attemptMode,completed:state.completed,midiConnected:Boolean(state.selectedInput),openResponse:openResponsePractice()}),
-        prepareTrainer:attempt=>{clearCatalogNotes();state.preparationSelection=null;state.preparationAttempt=null;state.rangeFull=true;state.rangeLesson=state.lesson.id;state.rangeStart=0;setAttemptMode(attempt.mode);state.playbackBpm=attempt.bpm;state.message='Серверная попытка открыта. Сыграй фразу на MIDI-пианино.';render();},render});
+        prepareTrainer:attempt=>{clearCatalogNotes();state.preparationSelection=null;state.preparationAttempt=null;state.rangeFull=true;state.rangeLesson=state.lesson.id;state.rangeStart=0;setAttemptMode(attempt.mode);state.playbackBpm=attempt.bpm;state.message='Серверная попытка открыта. Сыграй фразу на MIDI-пианино.';render();}});
       try{await gamePlayer.load();}catch(error){state.message='Маршрут временно недоступен: '+error.message;state.messageType='warn';}
     }
     state.playbackBpm=lessonBpm(state.lesson);

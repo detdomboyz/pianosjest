@@ -23,6 +23,20 @@
   };
   function entry(plan,instrument,id){return plan?.[instrument]?.find(e=>e.id===id)||null;}
   function route(plan,instrument,lessons){const byId=new Map(lessons.map(l=>[l.id,l]));return (plan?.[instrument]||[]).filter(e=>!stages[e.stage]?.optional).map(e=>byId.get(e.id)).filter(Boolean);}
-  function next(plan,instrument,lessons,id){const current=instrument==='piano'?entry(plan,instrument,id):null;let path;if(stages[current?.stage]?.optional){const byId=new Map(lessons.map(l=>[l.id,l]));if(!byId.has(id))return null;path=(plan?.[instrument]||[]).filter(e=>e.stage===current.stage&&(e.branch||'common')===(current.branch||'common')).map(e=>byId.get(e.id)).filter(Boolean);}else path=route(plan,instrument,lessons);const index=path.findIndex(l=>l.id===id);return index>=0?path[index+1]||null:path[0]||null;}
-  return {stages,entry,route,next};
+  function neighbors(plan,instrument,lessons,id){
+    const current=instrument==='piano'?entry(plan,instrument,id):null;
+    let path;
+    if(stages[current?.stage]?.optional){
+      const byId=new Map(lessons.map(lesson=>[lesson.id,lesson]));
+      path=byId.has(id)?(plan?.[instrument]||[])
+        .filter(row=>row.stage===current.stage&&(row.branch||'common')===(current.branch||'common'))
+        .map(row=>byId.get(row.id)).filter(Boolean):[];
+    }else{
+      path=route(plan,instrument,lessons);
+    }
+    const index=path.findIndex(lesson=>lesson.id===id);
+    return {previous:index>0?path[index-1]:null,next:path[index+1]||null};
+  }
+  function next(plan,instrument,lessons,id){return neighbors(plan,instrument,lessons,id).next;}
+  return {stages,entry,route,next,neighbors};
 });

@@ -74,8 +74,8 @@
 
   function catalogStartsOpen(address, section) {
     const query = trainerQuery(address);
-    return query.get('challenge') !== '1' && !/^[a-f0-9-]{36}$/.test(query.get('attempt') || '') &&
-      (section !== 'pieces' || !query.has('lesson'));
+    return section === 'pieces' && !query.has('lesson') &&
+      query.get('challenge') !== '1' && !/^[a-f0-9-]{36}$/.test(query.get('attempt') || '');
   }
 
   const routes = Object.freeze({trainerPath, trainerQuery, trainerUrl, portalDestination, homeView, catalogStartsOpen});
@@ -107,7 +107,7 @@
   };
   const narrow = matchMedia('(max-width: 760px)');
   let rail, list, identity, toggle, shade, page, section, destination, notifications;
-  let catalogSlot, catalogToggle, onCatalogOpen;
+  let catalogSlot, catalogToggle, onTrainerLayout;
   let user = false, group = 'root', currentGroup = 'root', railOpen = false, catalogMounted = false;
 
   function node(tag, className) {
@@ -226,6 +226,7 @@
     const available = Boolean(catalogSlot.firstElementChild);
     const visible = available && railOpen && group === 'catalog';
     catalogSlot.hidden = !visible;
+    rail.classList.toggle('portal-rail-catalog', visible);
     catalogToggle.hidden = !available;
     catalogToggle.setAttribute('aria-expanded', String(visible));
     const title = section === 'pieces' ? (visible ? 'Скрыть каталог' : 'Каталог') : (visible ? 'Скрыть уроки' : 'Уроки');
@@ -236,16 +237,15 @@
     group = 'catalog';
     render();
     setOpen(true);
-    onCatalogOpen?.();
     (catalogSlot.querySelector('#lesson-search') || list.querySelector('.portal-back'))?.focus({preventScroll: true});
   }
 
-  function trainerCatalog(sidebar, value, onOpen) {
+  function trainerCatalog(sidebar, value, onLayout) {
     if (!catalogSlot) return;
     section = value;
     syncRoute();
     catalogSlot.replaceChildren(...(sidebar ? [sidebar] : []));
-    onCatalogOpen = onOpen;
+    onTrainerLayout = onLayout;
     if (!sidebar && group === 'catalog') {
       group = currentGroup;
       render();
@@ -256,9 +256,11 @@
         group = 'catalog';
         render();
         setOpen(true);
+        return;
       }
     }
     renderCatalogVisibility();
+    if (!catalogSlot.hidden && sidebar) onTrainerLayout?.();
   }
 
   function renderIdentity() {
@@ -318,6 +320,7 @@
     shade.hidden = !open || page === 'trainer';
     rail.inert = (narrow.matches || page === 'trainer') && !open;
     renderCatalogVisibility();
+    onTrainerLayout?.();
     if (open && moveFocus) (rail.querySelector('.portal-back') || list.querySelector('.portal-link'))?.focus();
     if (!open && moveFocus) toggle.focus();
   }
@@ -351,7 +354,10 @@
       catalogToggle.setAttribute('aria-controls', catalogSlot.id);
       catalogToggle.addEventListener('click', () => {
         if (catalogSlot.hidden) openCatalog();
-        else setOpen(false);
+        else {
+          setOpen(false);
+          document.querySelector('.lesson-name')?.focus({preventScroll: true});
+        }
       });
       bar.append(catalogToggle);
     }
@@ -365,7 +371,7 @@
     narrow.addEventListener('change', () => setOpen(page === 'trainer' && railOpen));
     window.addEventListener('hashchange', () => { syncRoute(); markIdentity(); });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && !document.querySelector('dialog[open]') && toggle.getAttribute('aria-expanded') === 'true') {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open], .trainer-float:not([hidden])') && toggle.getAttribute('aria-expanded') === 'true') {
         event.preventDefault();
         setOpen(false, true);
       }
@@ -381,6 +387,7 @@
 
   window.MelodiaNavigation = Object.freeze({
     mount, account, openNotifications, trainerCatalog,
+    catalogIsOpen: () => Boolean(catalogSlot && !catalogSlot.hidden),
     refreshIdentity() { if (rail) markIdentity(); },
     trainerSection(value) {
       section = value;
