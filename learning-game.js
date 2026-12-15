@@ -1,18 +1,26 @@
 (function(){
   'use strict';
-  const {trainerUrl}=window.MelodiaRoutes;
+  const {trainerUrl,homeView}=window.MelodiaRoutes;
   const query=new URLSearchParams(location.search);
   if(window.PBT_RUNTIME?.serviceVersion!==1||['privateMelody','publication','section','lesson'].some(key=>query.has(key))){location.replace(trainerUrl(query,location.hash));return;}
   const $=id=>document.getElementById(id),R=window.LessonRating;
   window.MelodiaNavigation?.mount('home');
-  let course=null,learning=null,chapter='',shown=20,selected=null,myRating=null,detailRequest=0,ratingRequest=0;
+  let course=null,learning=null,chapter='',shown=20,selected=null,myRating=null,detailRequest=0,ratingRequest=0,historyRequest=0;
   let lessonsById=new Map(),routeOrder=new Map();
   const commentPages=new Map();
   function element(tag,text,attributes={}){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;for(const [key,value]of Object.entries(attributes))node.setAttribute(key,String(value));return node;}
   function message(text,bad=false){$('page-status').textContent=text;$('page-status').style.color=bad?'var(--coral)':'var(--mint)';}
   const client=window.MelodiaService.create({fetch:window.fetch.bind(window),storage:window.localStorage,locks:navigator.locks,
     channelFactory:typeof BroadcastChannel==='function'?()=>new BroadcastChannel('melodiajest-auth-v1'):null,
-    onAccountChange(){learning=null;for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();renderProgress();renderRoute();message('Аккаунт изменился. Перезагрузи страницу, чтобы продолжить в новом аккаунте.',true);}});
+    onAccountChange(){
+      learning=null;
+      historyRequest++;
+      $('history-list').replaceChildren();
+      for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();
+      renderProgress();renderRoute();
+      if(homeView(location.hash)==='progress')void loadHistory();
+      message('Аккаунт изменился. Перезагрузи страницу, чтобы продолжить в новом аккаунте.',true);
+    }});
   const signedIn=()=>Boolean(client.status().user&&!client.status().locked);
   const row=id=>lessonsById.get(id);
   const progressFor=item=>learning?.progress.find(value=>value.lessonId===item.id&&value.musicVersion===item.musicVersion);
@@ -50,7 +58,6 @@
       $('continue-link-label').textContent=signedIn()?(learning&&!learning.nextLessonId?'Повторить курс':'Продолжить урок'):'Открыть первый урок';
       $('hero-foot').textContent=next.title+' · '+(next.bpm||'—')+' BPM';
     }
-    $('history-open').disabled=!signedIn();
   }
   function matchingLessons(){
     const search=$('catalog-search').value.trim().toLocaleLowerCase('ru-RU');
@@ -140,10 +147,38 @@
     await client.api('/comments',{method:'POST',data:{scope,lessonId,parentId:null,body:text,operationId:crypto.randomUUID()}});if(input.value===text)input.value='';await loadComments(scope,lessonId,true);
     if(scope==='lesson')$('lesson-social-status').textContent='Комментарий опубликован.';else $('global-comment-note').textContent='Комментарий опубликован.';
   }
-  async function history(){
-    if(!signedIn())return;const result=await client.api('/learning/history');$('history-list').replaceChildren();for(const item of result.items){const card=element('article',undefined,{class:'history-item'});card.append(element('h3',row(item.lessonId)?.title||item.lessonId),element('p',new Date(item.startedAt).toLocaleString('ru-RU')+' · '+(item.result?.cancelled?'Отменена':item.status==='passed'?'Чистая попытка':item.status==='issued'?'Не завершена':'Нужен повтор')));
-      if(item.result?.metrics){const metrics=item.result.metrics;card.append(element('p','Ноты '+metrics.notes+'% · пульс '+metrics.pulse+'% · удержания '+metrics.holds+'%'));}if(item.result?.xp){card.append(element('span','+'+item.result.xp.earned+' XP',{class:'earned'}),element('a','Открыть результат ↗',{class:'text-link',href:trainerUrl({lesson:item.lessonId,attempt:item.id})}));}$('history-list').append(card);}
-    if(!result.items.length)$('history-list').append(element('p','Твоя первая попытка ещё впереди.',{class:'form-note'}));$('history-dialog').showModal();
+  async function loadHistory(){
+    const request=++historyRequest,list=$('history-list'),status=$('history-status'),retry=$('history-retry');
+    const authenticated=signedIn();
+    list.replaceChildren();retry.hidden=true;
+    $('history-guest').hidden=authenticated;
+    status.hidden=!authenticated;
+    if(!authenticated)return;
+    status.textContent='Загружаем историю…';
+    try{
+      const {items}=await client.api('/learning/history');
+      if(request!==historyRequest||!signedIn())return;
+      status.hidden=items.length>0;
+      if(!items.length)status.textContent='Пока нет попыток. Открой первый урок, чтобы начать.';
+      for(const item of items){
+        const card=element('article',undefined,{class:'history-item'});
+        const outcome=item.result?.cancelled?'Отменена':item.status==='passed'?'Чистая попытка':item.status==='issued'?'Не завершена':'Нужен повтор';
+        card.append(element('h3',row(item.lessonId)?.title||item.lessonId),element('p',new Date(item.startedAt).toLocaleString('ru-RU')+' · '+outcome));
+        if(item.result?.metrics){
+          const metrics=item.result.metrics;
+          card.append(element('p','Ноты '+metrics.notes+'% · пульс '+metrics.pulse+'% · удержания '+metrics.holds+'%'));
+        }
+        if(item.result?.xp){
+          card.append(element('span','+'+item.result.xp.earned+' XP',{class:'earned'}),
+            element('a','Открыть результат',{class:'text-link',href:trainerUrl({lesson:item.lessonId,attempt:item.id})}));
+        }
+        list.append(card);
+      }
+    }catch{
+      if(request!==historyRequest||!signedIn())return;
+      status.textContent='Не удалось загрузить историю. Попробуй ещё раз.';
+      retry.hidden=false;
+    }
   }
   function renderRankedLessons(){
     const list=$('lesson-ranks');
@@ -185,22 +220,31 @@
       if(!result.items.length)list.append(element('li','Рейтинг появится после первых отметок «Нравится».'));
     }catch{list.replaceChildren(element('li','Публикации пока не удалось загрузить.'));}
   }
-  function setSection(){
-    const hash=location.hash,community=hash==='#community',ratings=hash==='#ratings';
+  function setSection(load=true){
+    const view=homeView(location.hash),home=view==='home',coursePage=view==='course',progress=view==='progress';
+    const community=view==='community',ratings=view==='ratings';
     $('course-view').hidden=community||ratings;$('community-view').hidden=!community;$('ratings-view').hidden=!ratings;
+    $('home-intro').hidden=!home;
+    $('course').hidden=!(home||coursePage);$('course-heading').hidden=!coursePage;
+    $('progress').hidden=!(home||progress);$('progress-heading').hidden=$('progress-history').hidden=!progress;
+    $('history-open').hidden=progress;
     for(const [id,active]of [['nav-course',!community&&!ratings],['nav-community',community]]){
       if(active)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');
     }
-    if(community)void loadComments('global','',true).catch(error=>message(error.message,true));
-    if(ratings){renderRankedLessons();void loadPlayerRanks();void loadPublicationRanks();}
-    if(['#community','#ratings','#course','#progress'].includes(hash)){
-      const id=community?'community-view':hash.slice(1);
+    if(!progress)historyRequest++;
+    if(load){
+      if(progress)void loadHistory();
+      if(community)void loadComments('global','',true).catch(error=>message(error.message,true));
+      if(ratings){renderRankedLessons();void loadPlayerRanks();void loadPublicationRanks();}
+    }
+    if(!home){
+      const id=community?'community-view':view;
       requestAnimationFrame(()=>$(id)?.scrollIntoView({block:'start'}));
     }
   }
   for(const system of R.SYSTEMS)$('rating-system').append(element('option',R.META[system].label,{value:system}));
   for(const button of document.querySelectorAll('[data-close]'))button.onclick=()=>$(button.dataset.close).close();
-  $('settings-open').onclick=()=>void showSettings();$('history-open').onclick=()=>void history().catch(error=>message(error.message,true));
+  $('settings-open').onclick=()=>void showSettings();$('history-retry').onclick=()=>void loadHistory();
   $('updates-open').onclick=()=>window.MelodiaNavigation?.openNotifications();
   $('leaderboard-period').onchange=()=>void loadPlayerRanks();
   for(const id of ['catalog-filter','catalog-search'])$(id).addEventListener(id==='catalog-search'?'input':'change',()=>{shown=20;renderRoute();});
@@ -209,6 +253,7 @@
   $('rating-form').onsubmit=event=>{event.preventDefault();void busy(event.currentTarget,()=>saveRating(false),'lesson-social-status');};$('rating-remove').onclick=()=>void busy($('rating-form'),()=>saveRating(true),'lesson-social-status');
   $('global-comment-form').onsubmit=event=>{event.preventDefault();void busy(event.currentTarget,()=>postComment('global'));};$('lesson-comment-form').onsubmit=event=>{event.preventDefault();void busy(event.currentTarget,()=>postComment('lesson'),'lesson-social-status');};
   $('global-more').onclick=()=>void loadComments('global').catch(error=>message(error.message,true));$('lesson-comments-more').onclick=()=>void loadComments('lesson',selected.id).catch(error=>{$('lesson-social-status').textContent=error.message;});
-  window.addEventListener('hashchange',setSection);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void client.checkSession();});
+  window.addEventListener('hashchange',()=>setSection());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void client.checkSession();});
+  setSection(false);
   void refresh().then(()=>{$('global-comment-form').hidden=!signedIn();$('global-comment-note').textContent=signedIn()?'Публичный комментарий от '+client.status().user.displayName+'.':'Для комментария нужно войти в аккаунт.';setSection();const discussion=row(query.get('lessonDiscussion'));if(discussion)void openLesson(discussion);if(query.get('settings')==='1')void showSettings();}).catch(error=>{message(error.message+' Обнови страницу, чтобы повторить загрузку.',true);setSection();});
 })();

@@ -54,21 +54,23 @@
       const status=client.status();
       root.MelodiaNavigation?.account(Boolean(status.user&&!status.locked));
       const main=document.querySelector('main.main');if(!main||!course)return;
-      let bar=document.querySelector('[data-portal-page="trainer"] .portal-menu-bar');
-      if(!bar){
-        bar=document.getElementById('player-site-head');
+      const layout=document.querySelector('.layout');
+      if(!document.querySelector('[data-portal-page="trainer"] .portal-menu-bar')){
+        let bar=document.getElementById('player-site-head');
         if(!bar){bar=document.createElement('header');bar.id='player-site-head';bar.className='site-head';
           bar.innerHTML='<a href="/" class="melodia-brand" translate="no">melodiajest</a><a href="/#course">Маршрут</a><a href="/account">Мой аккаунт</a>';
           document.body.prepend(bar);}
+        const sidebar=document.querySelector('.sidebar');
+        if(sidebar){sidebar.id='player-catalog';sidebar.hidden=!catalogVisible;}
+        layout?.classList.toggle('catalog-closed',!catalogVisible);
+        let toggle=document.getElementById('player-catalog-toggle');
+        if(!toggle){toggle=document.createElement('button');toggle.type='button';toggle.id='player-catalog-toggle';toggle.className='quiet-action with-sticker portal-link';toggle.setAttribute('aria-controls','player-catalog');toggle.innerHTML=sticker('book')+'Каталог';bar.append(toggle);}
+        toggle.setAttribute('aria-expanded',String(catalogVisible));toggle.onclick=()=>{
+          catalogVisible=!catalogVisible;
+          mount();
+          if(catalogVisible)onCatalogOpen?.();
+        };
       }
-      const sidebar=document.querySelector('.sidebar');if(sidebar){sidebar.id='player-catalog';sidebar.hidden=!catalogVisible;}const layout=document.querySelector('.layout');layout?.classList.toggle('catalog-closed',!catalogVisible);
-      let toggle=document.getElementById('player-catalog-toggle');
-      if(!toggle){toggle=document.createElement('button');toggle.type='button';toggle.id='player-catalog-toggle';toggle.className='quiet-action with-sticker portal-link';toggle.setAttribute('aria-controls','player-catalog');toggle.innerHTML=sticker('book')+'Каталог';bar.append(toggle);}
-      toggle.setAttribute('aria-expanded',String(catalogVisible));toggle.onclick=()=>{
-        catalogVisible=!catalogVisible;
-        mount();
-        if(catalogVisible)onCatalogOpen?.();
-      };
       const account=document.querySelector('#app > .catalog-save-notice');if(account)account.hidden=!status.pending&&!status.locked&&(!status.notice||status.notice==='Сохранено в аккаунте');
       let settings=document.getElementById('player-advanced');if(!settings){settings=document.createElement('details');settings.id='player-advanced';settings.className='player-advanced';settings.open=advancedOpen;settings.innerHTML='<summary>Звук, MIDI и внешний вид тренажёра</summary>';settings.ontoggle=()=>{advancedOpen=settings.open;};for(const section of Array.from(main.children).filter(child=>child.matches('section.box')))settings.append(section);(layout||main).append(settings);}
       let node=document.getElementById('game-player-root');if(!node){node=document.createElement('div');node.id='game-player-root';const lessonHeader=main.querySelector('.hero');if(lessonHeader)lessonHeader.after(node);else main.prepend(node);}node.innerHTML=panelHtml();

@@ -3321,7 +3321,7 @@ W - k 6 j s`);
     if(keyboard?.offsetHeight)document.documentElement.style.setProperty('--portal-keyboard-height',keyboard.offsetHeight+'px');
   }
   function render(){
-    if(serviceAccountInvalidated){app.innerHTML='<div class="error-screen"><b>Аккаунт или сессия изменились.</b><p>Личные данные этой вкладки не передаются другому пользователю. Войди заново в прежний аккаунт для продолжения.</p><a href="/account">Открыть вход</a></div>';return;}
+    if(serviceAccountInvalidated){window.MelodiaNavigation?.trainerCatalog?.(null,state.contentSection);app.innerHTML='<div class="error-screen"><b>Аккаунт или сессия изменились.</b><p>Личные данные этой вкладки не передаются другому пользователю. Войди заново в прежний аккаунт для продолжения.</p><a href="/account">Открыть вход</a></div>';return;}
     const visible=sectionLessons();state.sectionEmpty=!visible.length&&state.lesson!==serviceCourseOriginal;if(!state.sectionEmpty&&!visible.some(l=>l.id===state.lesson.id)&&state.lesson!==serviceCourseOriginal)restoreCatalogSelection();
     if(state.sectionEmpty){app.innerHTML=catalogNavigationHtml()+'<div class="layout">'+sidebarHtml()+'<main class="main panel"><div class="catalog-empty"><h2>'+(state.contentSection==='pieces'?'Пока нет произведений':'Пока нет упражнений')+'</h2><p>Добавь материал в этот раздел или переключись в другой. Ноты и результаты остальных разделов сохранены.</p></div></main></div>'+editorModalHtml();bindAfterRender();return;}
     if(state.attemptMode==='memory'&&!state.completed)state.message='Играй из памяти; оценка появится после фразы.';
@@ -3349,6 +3349,7 @@ W - k 6 j s`);
     bindAfterRender();
   }
   function bindAfterRender(){
+    if(PORTAL_SITE)window.MelodiaNavigation?.trainerCatalog?.(app.querySelector('.layout > .sidebar'),state.contentSection,restoreSidebarPosition);
     gamePlayer?.mount();
     syncPortalKeyboardHeight();
     const catalogOptions=document.querySelector('.catalog-options');

@@ -64,10 +64,21 @@
       return '/account' + hash;
     }
     if (new URLSearchParams(address.search).get('settings') === '1') return '/?settings=1';
-    return ['#course', '#progress', '#ratings', '#community'].includes(address.hash) ? '/' + address.hash : '/';
+    const view = homeView(address.hash);
+    return view === 'home' ? '/' : '/#' + view;
   }
 
-  const routes = Object.freeze({trainerPath, trainerQuery, trainerUrl, portalDestination});
+  function homeView(hash) {
+    return ['#course', '#progress', '#ratings', '#community'].includes(hash) ? hash.slice(1) : 'home';
+  }
+
+  function catalogStartsOpen(address, section) {
+    const query = trainerQuery(address);
+    return query.get('challenge') !== '1' && !/^[a-f0-9-]{36}$/.test(query.get('attempt') || '') &&
+      (section !== 'pieces' || !query.has('lesson'));
+  }
+
+  const routes = Object.freeze({trainerPath, trainerQuery, trainerUrl, portalDestination, homeView, catalogStartsOpen});
   if (typeof module === 'object' && module.exports) {
     module.exports = routes;
     return;
@@ -84,7 +95,7 @@
     ],
     course: [
       {title: 'Маршрут курса', note: 'Главы и список уроков', icon: 'course', href: '/#course'},
-      {title: 'Играть уроки', note: 'Упражнения курса на пианино', icon: 'keyboard', href: '/trainer/lessons'},
+      {title: 'Уроки', note: 'Каталог упражнений и тренажёр', icon: 'keyboard', href: '/trainer/lessons'},
       {title: 'Прогресс курса', note: 'Зачёты и история игры', icon: 'history', href: '/#progress'},
       {title: 'Настройки курса', note: 'Порядок уроков и шкала оценок', icon: 'settings', href: '/?settings=1', signedIn: true}
     ],
@@ -96,7 +107,8 @@
   };
   const narrow = matchMedia('(max-width: 760px)');
   let rail, list, identity, toggle, shade, page, section, destination, notifications;
-  let user = false, group = 'root', currentGroup = 'root';
+  let catalogSlot, catalogToggle, onCatalogOpen;
+  let user = false, group = 'root', currentGroup = 'root', railOpen = false, catalogMounted = false;
 
   function node(tag, className) {
     const result = document.createElement(tag);
@@ -114,7 +126,14 @@
   }
 
   function closeForLink(event) {
-    if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) setOpen(false);
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const target = event.currentTarget.getAttribute('href');
+    if (catalogSlot?.firstElementChild && target === catalogHref() && target === destination) {
+      event.preventDefault();
+      openCatalog();
+      return;
+    }
+    setOpen(false);
   }
 
   function navigate(title, icon, href) {
@@ -144,29 +163,32 @@
     if (next === destination) return;
     destination = next;
     currentGroup = ['course', 'pieces'].find(id => groups[id].some(item => item.href === next)) || 'root';
-    group = currentGroup;
+    if (group !== 'catalog') group = currentGroup;
     render();
     markIdentity();
   }
 
   function render(focusBack = false) {
     list.replaceChildren();
-    const parent = groups.root.find(item => item.group === group);
-    list.setAttribute('aria-label', parent?.title || 'Разделы melodiajest');
+    const parentGroup = group === 'catalog' ? (section === 'pieces' ? 'pieces' : 'course') : group;
+    const parent = groups.root.find(item => item.group === parentGroup);
+    const catalogTitle = section === 'pieces' ? 'Каталог' : 'Уроки';
+    list.setAttribute('aria-label', group === 'catalog' ? parent.title + ' / ' + catalogTitle : parent?.title || 'Разделы melodiajest');
     if (group !== 'root') {
-      const back = action('button', 'Назад в меню', 'back');
+      const back = action('button', group === 'catalog' ? (parentGroup === 'course' ? 'К обучению' : 'К произведениям') : 'Назад в меню', 'back');
       back.classList.add('portal-back');
       back.addEventListener('click', () => {
         const from = group;
-        group = 'root';
+        group = from === 'catalog' ? parentGroup : 'root';
         render();
-        list.querySelector('[data-group="' + from + '"]')?.focus();
+        const previous = from === 'catalog' ? list.querySelector('[href="' + catalogHref() + '"]') : list.querySelector('[data-group="' + from + '"]');
+        previous?.focus();
       });
       const heading = node('h2', 'portal-group-name');
-      heading.textContent = parent.title;
+      heading.textContent = group === 'catalog' ? parent.title + ' / ' + catalogTitle : parent.title;
       list.append(back, heading);
     }
-    for (const item of groups[group]) {
+    for (const item of groups[group] || []) {
       if (item.signedIn && !user) continue;
       const link = item.href ? navigate(item.title, item.icon, item.href) : action('button', item.title, item.icon);
       if (item.href) {
@@ -191,7 +213,52 @@
       }
       list.append(link);
     }
+    renderCatalogVisibility();
     if (focusBack) list.querySelector('.portal-back')?.focus();
+  }
+
+  function catalogHref() {
+    return section === 'pieces' ? '/trainer/pieces' : '/trainer/lessons';
+  }
+
+  function renderCatalogVisibility() {
+    if (!catalogSlot) return;
+    const available = Boolean(catalogSlot.firstElementChild);
+    const visible = available && railOpen && group === 'catalog';
+    catalogSlot.hidden = !visible;
+    catalogToggle.hidden = !available;
+    catalogToggle.setAttribute('aria-expanded', String(visible));
+    const title = section === 'pieces' ? (visible ? 'Скрыть каталог' : 'Каталог') : (visible ? 'Скрыть уроки' : 'Уроки');
+    catalogToggle.lastElementChild.textContent = title;
+  }
+
+  function openCatalog() {
+    group = 'catalog';
+    render();
+    setOpen(true);
+    onCatalogOpen?.();
+    (catalogSlot.querySelector('#lesson-search') || list.querySelector('.portal-back'))?.focus({preventScroll: true});
+  }
+
+  function trainerCatalog(sidebar, value, onOpen) {
+    if (!catalogSlot) return;
+    section = value;
+    syncRoute();
+    catalogSlot.replaceChildren(...(sidebar ? [sidebar] : []));
+    onCatalogOpen = onOpen;
+    if (!sidebar && group === 'catalog') {
+      group = currentGroup;
+      render();
+    }
+    if (sidebar && !catalogMounted) {
+      catalogMounted = true;
+      if (catalogStartsOpen(location, section)) {
+        group = 'catalog';
+        render();
+        setOpen(true);
+      }
+    }
+    renderCatalogVisibility();
   }
 
   function renderIdentity() {
@@ -244,13 +311,15 @@
     if (!notifications.open) notifications.showModal();
   }
 
-  function setOpen(open, restoreFocus = false) {
+  function setOpen(open, moveFocus = false) {
+    railOpen = open;
     document.body.classList.toggle('portal-menu-open', open);
     toggle.setAttribute('aria-expanded', String(open));
-    shade.hidden = !open;
+    shade.hidden = !open || page === 'trainer';
     rail.inert = (narrow.matches || page === 'trainer') && !open;
-    if (open) (rail.querySelector('.portal-back') || list.querySelector('.portal-link'))?.focus();
-    if (restoreFocus) toggle.focus();
+    renderCatalogVisibility();
+    if (open && moveFocus) (rail.querySelector('.portal-back') || list.querySelector('.portal-link'))?.focus();
+    if (!open && moveFocus) toggle.focus();
   }
 
   function mount(kind) {
@@ -271,8 +340,21 @@
     shade.hidden = true;
     shade.setAttribute('aria-hidden', 'true');
     shade.addEventListener('click', () => setOpen(false, true));
-    toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true', toggle.getAttribute('aria-expanded') === 'true'));
     bar.append(toggle);
+    toggle.addEventListener('click', () => setOpen(!railOpen, true));
+    if (kind === 'trainer') {
+      catalogSlot = node('div', 'portal-catalog');
+      catalogSlot.id = 'player-catalog';
+      rail.insertBefore(catalogSlot, identity);
+      catalogToggle = action('button', 'Уроки', 'book');
+      catalogToggle.id = 'player-catalog-toggle';
+      catalogToggle.setAttribute('aria-controls', catalogSlot.id);
+      catalogToggle.addEventListener('click', () => {
+        if (catalogSlot.hidden) openCatalog();
+        else setOpen(false);
+      });
+      bar.append(catalogToggle);
+    }
     document.body.prepend(bar, rail, shade);
     document.body.dataset.coral = '';
     document.body.dataset.portalPage = kind;
@@ -280,7 +362,7 @@
     syncRoute();
     renderIdentity();
     setOpen(false);
-    narrow.addEventListener('change', () => setOpen(false));
+    narrow.addEventListener('change', () => setOpen(page === 'trainer' && railOpen));
     window.addEventListener('hashchange', () => { syncRoute(); markIdentity(); });
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && !document.querySelector('dialog[open]') && toggle.getAttribute('aria-expanded') === 'true') {
@@ -298,7 +380,7 @@
   }
 
   window.MelodiaNavigation = Object.freeze({
-    mount, account, openNotifications,
+    mount, account, openNotifications, trainerCatalog,
     refreshIdentity() { if (rail) markIdentity(); },
     trainerSection(value) {
       section = value;

@@ -138,6 +138,9 @@ body[data-coral] {
 .portal-update { padding: 11px 0; border-top: 1px solid var(--line); }
 .portal-update p { margin: 3px 0 0; color: var(--muted); font-size: .875rem; line-height: 1.45; }
 
+[data-portal-page="trainer"] {
+  --trainer-rail-width: clamp(256px, 24vw, 320px);
+}
 [data-portal-page="trainer"] .portal-menu-bar {
   position: sticky;
   top: 0;
@@ -148,24 +151,21 @@ body[data-coral] {
   border-bottom: 1px solid var(--line);
 }
 [data-portal-page="trainer"] .portal-menu-bar .portal-link { width: auto; min-height: 38px; }
-[data-portal-page="trainer"]:not(.portal-menu-open) .portal-rail { visibility: hidden; }
+[data-portal-page="trainer"]:not(.portal-menu-open) .portal-rail { display: none; }
 [data-portal-page="trainer"] #app { max-width: none; width: auto; margin: 0; padding: 10px clamp(8px, 1.2vw, 18px); }
-[data-portal-page="trainer"] :is(.layout > .main, .layout > .sidebar) { min-width: 0; }
+[data-portal-page="trainer"].portal-ready .layout { grid-template-columns: minmax(0, 1fr); }
+[data-portal-page="trainer"] .layout > .main { min-width: 0; }
 [data-portal-page="trainer"] .topbar .brand p { display: none; }
 [data-portal-page="trainer"] .layout > .keyboard-panel { grid-column: 1 / -1; min-width: 0; background: var(--surface); }
 [data-portal-page="trainer"] :is(.topbar,.panel,.sidebar,.side-card,.stage,.autoplayer,.box) { background-color: var(--surface); border-color: var(--line); }
 [data-portal-page="trainer"] .layout > :is(.player-advanced,.portal-practice-notes,.portal-practice-stats) { grid-column: 1 / -1; min-width: 0; }
 [data-portal-page="trainer"] .layout > .portal-practice-notes { margin: 0; padding: 8px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; }
-[data-portal-page="trainer"] .catalog-sidebar {
-  height: min(680px, calc(100dvh - 64px));
-  max-height: none;
-  top: auto;
-}
-@media (max-width: 760px) {
-  [data-portal-page="trainer"] .catalog-sidebar { height: min(440px, calc(100dvh - 64px)); }
-}
-@media (min-width: 1121px) {
-  [data-portal-page="trainer"] .catalog-sidebar { top: 56px; }
+.portal-catalog { display: flex; flex: 1 1 0; min-height: 170px; }
+.portal-catalog .sidebar { position: static; flex: 1; height: auto; min-height: 0; max-height: none; }
+[data-portal-page="trainer"] .portal-rail { gap: 9px; padding-block: 10px; }
+@media (min-width: 761px) {
+  [data-portal-page="trainer"] .portal-rail { width: var(--trainer-rail-width); }
+  [data-portal-page="trainer"].portal-menu-open :is(#app,.portal-menu-bar) { margin-inline-start: var(--trainer-rail-width); }
 }
 [data-portal-page="trainer"] .keyboard-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 5px; }
 [data-portal-page="trainer"] .keyboard-tools .btn {
@@ -199,8 +199,8 @@ body[data-coral] {
 
 @media(min-width: 761px) and (min-height: 560px) {
   [data-portal-page="trainer"].portal-ready { --piano-key-height: clamp(104px, 20dvh, 204px); }
-  [data-portal-page="trainer"].portal-ready .layout:has(.keyboard-panel .piano) .catalog-sidebar {
-    height: min(680px, calc(100dvh - var(--portal-keyboard-height, calc(var(--piano-key-height) + 52px)) - 64px));
+  [data-portal-page="trainer"].portal-ready:has(.layout > .keyboard-panel .piano) .portal-rail {
+    inset-block-end: var(--portal-keyboard-height, calc(var(--piano-key-height) + 52px));
   }
   [data-portal-page="trainer"].portal-ready .layout:has(.keyboard-panel .piano) {
     padding-bottom: calc(var(--portal-keyboard-height, calc(var(--piano-key-height) + 52px)) + 12px);
@@ -358,6 +358,12 @@ body[data-coral] {
 .campus[data-coral] .journey-strip { padding: 15px 0; }
 .campus[data-coral] .journey-strip p { color: var(--muted); }
 .campus[data-coral] :is(#course, #ratings, #progress) { scroll-margin-top: 55px; }
+.training-page-heading { padding-block: 0 12px; }
+.training-page-heading h1 { margin: 0; }
+.training-page-heading:not([hidden]) + .course-layout { padding-top: 19px; }
+.progress-history { max-width: 820px; margin-block: 26px 12px; }
+.progress-history h2 { margin: 0 0 14px; }
+.progress-history .history-item { padding-block: 14px; }
 .ranking-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .ranking-grid article { min-width: 0; border-top: 1px solid var(--line); padding: 14px 0; }
 .ranking-list { margin: 0; padding: 0; list-style: none; }
@@ -376,6 +382,16 @@ body[data-coral] {
 @media(max-width: 760px) {
   .portal-ready > :is(main,.site-foot) { margin-inline: 0; }
   .portal-rail { width: min(250px, 87vw); }
+  [data-portal-page="trainer"] .portal-rail {
+    position: relative;
+    inset: auto;
+    z-index: auto;
+    width: auto;
+    max-width: none;
+    height: min(66dvh, 550px);
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
   .portal-ready:not(.portal-menu-open) .portal-rail { visibility: hidden; }
   .portal-menu-bar { position: sticky; top: 0; z-index: 18; display: flex; background: #111114; border-bottom: 1px solid var(--line); padding: 4px 11px; }
   .portal-menu-bar .portal-link { width: auto; min-height: 39px; }

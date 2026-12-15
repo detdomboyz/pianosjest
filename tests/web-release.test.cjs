@@ -133,6 +133,20 @@ test('the left rail identifies the specific destination on direct and legacy lin
   assert.equal(portalDestination(new URL('/trainer',origin),'pieces'),'/trainer/pieces');
 });
 
+test('training pages keep distinct views and lesson catalogs start open for ordinary practice',()=>{
+  const {homeView,catalogStartsOpen}=require('../site-navigation.js');
+  const origin='https://melodiajest.ru';
+  assert.equal(homeView('#course'),'course');
+  assert.equal(homeView('#progress'),'progress');
+  assert.equal(homeView(''),'home');
+  assert.equal(catalogStartsOpen(new URL('/trainer/lessons',origin),'learning'),true);
+  assert.equal(catalogStartsOpen(new URL('/trainer/lessons/course01-01',origin),'learning'),true);
+  assert.equal(catalogStartsOpen(new URL('/trainer/lessons/course01-01?challenge=1',origin),'learning'),false);
+  assert.equal(catalogStartsOpen(new URL('/trainer/lessons/course01-01?attempt=11111111-1111-1111-1111-111111111111',origin),'learning'),false);
+  assert.equal(catalogStartsOpen(new URL('/trainer/pieces',origin),'pieces'),true);
+  assert.equal(catalogStartsOpen(new URL('/trainer/pieces/mel201',origin),'pieces'),false);
+});
+
 test('service export builds its course hub and trainer from their canonical sources without a second music algorithm',()=>{
   const exported=buildWeb({outDir:OUT,service:true});assert.equal(exported.gameVersion,1);assert.equal(exported.personalProgress,'database-and-versioned-browser-history');assert.deepEqual(exported.sourceEntries,{'index.html':'learn.html','trainer.html':'index.html'});
   const {version,webVersion=version}=require('../package.json');

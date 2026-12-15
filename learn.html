@@ -25,6 +25,7 @@
 <main id="main">
   <p id="page-status" class="page-status" role="status" aria-live="polite"></p>
   <section id="course-view" aria-label="Мой курс">
+    <div id="home-intro">
     <section class="phone-course-intro" aria-labelledby="phone-course-title">
       <h1 id="phone-course-title">Курс игры на пианино</h1>
       <p>Посмотри маршрут от первых нот до игры двумя руками. На компьютере можно разбирать произведения, менять темп и проверять исполнение с MIDI-пианино.</p>
@@ -57,13 +58,27 @@
         <button id="updates-open" type="button" class="quiet-action with-sticker" aria-haspopup="dialog"><svg class="sticker" width="24" height="24" aria-hidden="true"><use href="stickers.svg#bell"></use></svg>Что нового</button>
       </div>
     </section>
-    <section class="journey-strip" id="progress" aria-label="Прогресс обучения">
+    </div>
+    <section id="progress" aria-label="Прогресс обучения">
+      <header class="training-page-heading" id="progress-heading" hidden><h1>Прогресс курса</h1></header>
+      <div class="journey-strip">
       <div class="level-seal"><span id="level-kind">XP</span><svg id="music-level-sticker" class="sticker sticker-accent" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#music"></use></svg><strong id="music-level" hidden></strong></div>
       <div class="experience-block"><div class="experience-label"><strong id="xp-heading">Твоя музыкальная история</strong><span id="xp-total">Войди, чтобы сохранять шаги</span></div><progress id="xp-progress" max="100" value="0" aria-label="Опыт до следующего уровня"></progress><p id="xp-caption">Прогресс и опыт будут храниться в аккаунте.</p></div>
-      <div class="journey-count"><strong id="completed-count">—</strong><span id="completed-caption">шагов пройдено</span></div><button type="button" class="icon-action with-sticker" id="history-open" aria-label="Открыть историю попыток" title="История попыток"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#history"></use></svg><span class="history-label">История игры</span></button>
+      <div class="journey-count"><strong id="completed-count">—</strong><span id="completed-caption">шагов пройдено</span></div>
+      <a class="icon-action with-sticker" id="history-open" href="/#progress" aria-label="Открыть прогресс и историю попыток" title="История попыток"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#history"></use></svg><span class="history-label">История игры</span></a>
+      </div>
+      <section id="progress-history" class="progress-history" aria-labelledby="history-heading" hidden>
+        <h2 id="history-heading">История игры</h2>
+        <p id="history-guest" hidden>Войди, чтобы сохранять зачёты и историю попыток. <a href="/account">Войти в аккаунт</a></p>
+        <p id="history-status" class="form-note" role="status" hidden></p>
+        <button id="history-retry" type="button" class="quiet-action with-sticker" hidden><svg class="sticker" width="24" height="24" aria-hidden="true"><use href="stickers.svg#repeat"></use></svg>Повторить</button>
+        <div id="history-list"></div>
+      </section>
     </section>
-    <div class="course-layout" id="course">
-      <aside class="course-index"><h2>Маршрут курса</h2><p id="mode-description">По порядку: каждый шаг готовит следующий.</p><label class="field-label" for="chapter-select">Глава курса</label><select id="chapter-select" aria-controls="route-list"><option>Загружаем маршрут…</option></select><div class="course-facts"><span id="course-count">Проверяем каталог</span><p>XP начисляется за подтверждённое исполнение. Скорость сверх цели не даёт бонуса.</p></div><a class="with-sticker text-link" href="/trainer"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#keyboard"></use></svg>Открыть тренажёр</a></aside>
+    <section id="course" aria-label="Маршрут курса">
+      <header class="training-page-heading" id="course-heading" hidden><h1>Маршрут курса</h1></header>
+      <div class="course-layout">
+      <aside class="course-index"><h2>Главы курса</h2><p id="mode-description">По порядку: каждый шаг готовит следующий.</p><label class="field-label" for="chapter-select">Глава курса</label><select id="chapter-select" aria-controls="route-list"><option>Загружаем маршрут…</option></select><div class="course-facts"><span id="course-count">Проверяем каталог</span><p>XP начисляется за подтверждённое исполнение. Скорость сверх цели не даёт бонуса.</p></div><a class="with-sticker text-link" href="/trainer/lessons"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#keyboard"></use></svg>Открыть уроки в тренажёре</a></aside>
       <section class="route-section" aria-labelledby="chapter-title">
         <div class="section-top"><div><p class="eyebrow" id="chapter-number"></p><h2 id="chapter-title">Ориентиры и первые звуки</h2></div></div>
         <div class="route-filters">
@@ -73,7 +88,8 @@
         <ol id="route-list" class="music-route" aria-label="Уроки"></ol>
         <button type="button" id="route-more" class="with-sticker quiet-action" hidden><svg class="sticker" width="24" height="24" aria-hidden="true"><use href="stickers.svg#more"></use></svg>Показать ещё уроки</button>
       </section>
-    </div>
+      </div>
+    </section>
   </section>
   <section id="ratings-view" hidden aria-labelledby="ratings-title">
     <header id="ratings"><h1 id="ratings-title">Рейтинги</h1><p class="hero-lead">Выбери урок по отзывам или сравни свой музыкальный опыт с другими учениками.</p></header>
@@ -93,5 +109,4 @@
 <footer class="site-foot"><a class="melodia-wordmark" href="/" translate="no">melodiajest</a><a class="sticker-credit" href="sticker-notices.txt">Иконки Solar Bold Duotone</a><a href="/account">Мой аккаунт</a></footer>
 <dialog id="settings-dialog" class="melodia-dialog"><div class="dialog-head"><h2 class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#settings"></use></svg>В своём ритме</h2><button type="button" data-close="settings-dialog" class="close-action" aria-label="Закрыть настройки"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#close"></use></svg></button></div><form id="settings-form"><fieldset><legend>Порядок обучения</legend><label class="choice-row"><input type="radio" name="courseMode" value="sequential" checked><span><strong>Шаг за шагом</strong><small>Стандартный режим. Следующий урок открывается после прохождения предыдущего.</small></span></label><label class="choice-row"><input type="radio" name="courseMode" value="free"><span><strong>Свободный маршрут</strong><small>Самостоятельно выбирай подготовленные испытания и возвращайся к нужным навыкам.</small></span></label></fieldset><label class="field-label" for="rating-system">Твоя шкала оценок уроков</label><select id="rating-system" name="ratingSystem"></select><p class="form-note">Средняя оценка урока всегда показывается с дробью по шкале 0–10. Смена шкалы сохраняет твою исходную оценку.</p><p id="settings-status" role="status"></p><button type="submit" class="with-sticker primary-action"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#save"></use></svg>Сохранить настройки</button></form></dialog>
 <dialog id="lesson-dialog" class="melodia-dialog lesson-dialog"><div class="dialog-head"><p class="eyebrow">КАРТОЧКА УРОКА</p><button type="button" data-close="lesson-dialog" class="close-action" aria-label="Закрыть урок"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#close"></use></svg></button></div><h2 id="detail-title"></h2><p id="detail-goal"></p><div class="detail-actions"><a id="detail-play" class="with-sticker primary-action" href="/trainer"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#play"></use></svg>Играть</a><p id="detail-state"></p></div><section class="rating-section" aria-labelledby="rating-title"><div><h3 id="rating-title">Как тебе урок?</h3><p id="detail-average"></p></div><form id="rating-form"><label for="rating-value">Твоя оценка</label><span id="rating-input-wrap"></span><div class="small-actions"><button type="submit" class="with-sticker small-action"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#star"></use></svg>Сохранить оценку</button><button type="button" id="rating-remove" class="quiet-action">Убрать оценку</button></div></form></section><p id="lesson-social-status" role="status"></p><h3>Обсуждение урока</h3><div id="lesson-comments" class="comments-list"></div><button type="button" id="lesson-comments-more" class="quiet-action with-sticker" hidden><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#more"></use></svg> Ещё комментарии</button><form id="lesson-comment-form" class="comment-form"><label for="lesson-comment-body">Твой комментарий</label><textarea id="lesson-comment-body" maxlength="4000" rows="3" required></textarea><button type="submit" class="with-sticker small-action"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#send"></use></svg>Отправить</button></form></dialog>
-<dialog id="history-dialog" class="melodia-dialog"><div class="dialog-head"><h2 class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#history"></use></svg>История игры</h2><button type="button" data-close="history-dialog" class="close-action" aria-label="Закрыть историю"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#close"></use></svg></button></div><p class="form-note">Последние 50 попыток. Результаты прежних музыкальных редакций сохраняются отдельно.</p><div id="history-list"></div></dialog>
 </body></html>
