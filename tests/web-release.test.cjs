@@ -147,6 +147,11 @@ test('training pages keep distinct views and the lesson list starts closed',()=>
   assert.equal(catalogStartsOpen(new URL('/trainer/pieces/mel201',origin),'pieces'),false);
 });
 
+test('the result can re-open without taking space in the lesson toolbar',()=>{
+  const css=fs.readFileSync(path.join(ROOT,'site-theme.css'),'utf8');
+  assert.match(css,/\.portal-lesson-tools \[data-practice-panel="outcome"\]\s*\{[^}]*position:\s*fixed\s*;/);
+});
+
 test('service export builds its course hub and trainer from their canonical sources without a second music algorithm',()=>{
   const exported=buildWeb({outDir:OUT,service:true});assert.equal(exported.gameVersion,1);assert.equal(exported.personalProgress,'database-and-versioned-browser-history');assert.deepEqual(exported.sourceEntries,{'index.html':'learn.html','trainer.html':'index.html'});
   const {version,webVersion=version}=require('../package.json');
