@@ -316,6 +316,38 @@ body[data-coral] {
 [data-portal-page="trainer"] .autoplayer input { min-width: 0; }
 [data-portal-page="trainer"] .autoplayer .mini-btn { min-height: 34px; padding: 5px 8px; font-size: .8rem; }
 [data-portal-page="trainer"] .scorebox { scrollbar-gutter: stable; overscroll-behavior: contain; }
+.rhythm-hold-track {
+  position: absolute;
+  inset: auto 5px 5px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #748a9e44;
+}
+.rhythm-hold-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--hold-color, #85dbc9);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+.rhythm-event.passed[data-score-hold] { opacity: .9; filter: none; }
+.rhythm-event.passed[data-score-hold="good"] { opacity: .67; }
+.rhythm-event:is([data-score-hold="short"],[data-score-hold="long"]) {
+  --hold-color: #ff918c;
+  border-color: #d66e6b;
+}
+.rhythm-hold-alert {
+  position: absolute;
+  inset: auto 3px 11px;
+  overflow: hidden;
+  color: #ffb6af;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+}
 
 .trainer-float {
   position: fixed;
