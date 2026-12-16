@@ -270,9 +270,10 @@ body[data-coral] {
 .lesson-action-keys > span { white-space: nowrap; }
 .portal-lesson-toolbar { container: lesson-toolbar / inline-size; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .portal-lesson-tools { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
-.portal-practice-stats {
+.portal-lesson-toolbar .portal-practice-stats {
   flex: 1 1 35rem;
   min-width: 0;
+  margin: 0;
   grid-template-columns: minmax(0,10.25rem) repeat(2,minmax(0,1fr)) minmax(0,1.15fr) minmax(0,1.35fr) minmax(0,1fr);
   gap: 0;
   border: 1px solid var(--line);
@@ -290,14 +291,14 @@ body[data-coral] {
   overflow-wrap: anywhere;
 }
 .portal-practice-stats .stat + .stat { border-inline-start: 1px solid var(--line); }
-.portal-practice-stats small { margin: 0; font-size: .72rem; }
-.portal-practice-stats strong { font-size: .84rem; font-variant-numeric: tabular-nums; }
+.portal-practice-stats .stat small { margin: 0; font-size: .72rem; }
+.portal-practice-stats .stat strong { font-family: inherit; font-size: .84rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 [data-portal-page="trainer"] .portal-lesson-tools .btn { padding: 5px 9px; min-height: 36px; margin: 0; font-size: .81rem; }
 [data-portal-page="trainer"] .portal-lesson-tools .btn .sticker { --sticker-size: 16px; }
 [data-portal-page="trainer"] .portal-lesson-tools .btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 @container lesson-toolbar (width < 35rem) {
   [data-portal-page="trainer"] .portal-lesson-tools .btn { padding-inline: 6px; }
-  .portal-practice-stats { grid-template-columns: minmax(0,1.4fr) repeat(2,minmax(0,1fr)); }
+  .portal-lesson-toolbar .portal-practice-stats { grid-template-columns: minmax(0,1.4fr) repeat(2,minmax(0,1fr)); }
   .portal-practice-stats .stat:nth-child(4) { border-inline-start: 0; }
   .portal-practice-stats .stat:nth-child(n+4) { border-block-start: 1px solid var(--line); }
 }

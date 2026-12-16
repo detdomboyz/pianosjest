@@ -160,6 +160,8 @@ test('lesson controls include the live counters and omit them for an unscored re
   const toolbar=app.portalHeroHtml(true).split('<div class="portal-lesson-toolbar">')[1];
   assert.ok(toolbar);
   assert.match(toolbar,/<section class="stats portal-practice-stats" aria-label="Ход занятия">/);
+  const css=fs.readFileSync(path.join(ROOT,'site-theme.css'),'utf8');
+  assert.match(css,/\.portal-lesson-toolbar \.portal-practice-stats\s*\{[^}]*margin:\s*0\s*;/);
   const counters=[...toolbar.matchAll(/<strong id="(stat-[^"]+)">([^<]+)<\/strong>/g)]
     .map(([,id,value])=>[id,value]);
   assert.deepEqual(counters,[
