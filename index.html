@@ -3121,6 +3121,7 @@ W - k 6 j s`);
     if(!changed)return false;
     // A keyboard resize must preserve the focused search/player and catalog DOM.
     renderKeyboardOnly();
+    syncPortalKeyboardHeight();
     syncSideCardHeight();
     return true;
   }

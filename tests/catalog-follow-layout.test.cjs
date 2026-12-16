@@ -75,3 +75,25 @@ test('automatic keyboard fitting preserves the catalog/search DOM and updates it
  assert.equal(saved.at(-1).data.keyWidth,app.state.keyWidth,'The saved fit must contain the actual fitted width');
  assert.equal(app.autoFitKeyboardWidth(false),false);assert.equal(keyboardWrites,1);assert.equal(rootWrites,0);
 });
+
+test('fitting the pinned piano to the viewport gives the score back the scrollbar height',()=>{
+ const sizes=new Map([['--portal-keyboard-height','185px'],['--portal-score-room','291px']]);
+ let fitted=false;
+ const keyboard={clientWidth:1524,set innerHTML(value){assert.match(value,/class="piano"/);fitted=true;}};
+ const panel={get offsetHeight(){return fitted?170:185;}};
+ const score={getBoundingClientRect:()=>({top:302})};
+ const root={querySelector(selector){return {'.layout > .keyboard-panel':panel,'#score-view':score}[selector]||null;}};
+ const document={
+  documentElement:{style:{setProperty:(name,value)=>sizes.set(name,value)}},
+  getElementById:id=>({app:root,'keyboard-root':keyboard}[id]||null),
+  querySelector:()=>null,
+  querySelectorAll:()=>[],
+  addEventListener(){},
+ };
+ const serviceClient={storage:{getItem:()=>null,setItem(){}}};
+ const app=loadApp({document,serviceClient,viewport:{width:1560,height:790}});
+ app.state.keyWidth=60;
+ assert.equal(app.autoFitKeyboardWidth(false),true);
+ assert.equal(sizes.get('--portal-keyboard-height'),'170px');
+ assert.equal(sizes.get('--portal-score-room'),'306px');
+});
