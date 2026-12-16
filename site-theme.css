@@ -455,7 +455,8 @@ body[data-coral][data-portal-page="trainer"] { background: var(--surface); }
 @container trainer-workspace (width < 450px) {
   .portal-workspace .autoplayer { grid-template-columns: minmax(0,1fr); }
 }
-.rhythm-hold-track {
+.rhythm-hold-track,
+.rhythm-rest-track {
   position: absolute;
   inset: auto 5px 5px;
   height: 4px;
@@ -463,7 +464,8 @@ body[data-coral][data-portal-page="trainer"] { background: var(--surface); }
   border-radius: 2px;
   background: #748a9e44;
 }
-.rhythm-hold-fill {
+.rhythm-hold-fill,
+.rhythm-rest-fill {
   position: absolute;
   inset: 0;
   border-radius: inherit;
@@ -486,6 +488,24 @@ body[data-coral][data-portal-page="trainer"] { background: var(--surface); }
   font-weight: 650;
   line-height: 1;
   white-space: nowrap;
+}
+.rhythm-rest-track { inset: auto 2px 0; height: 3px; background: #e7bf6140; }
+.rhythm-rest-fill { background: currentColor; }
+.rhythm-rest[data-score-rest-status="counting"] { background: #513916; }
+.rhythm-rest:is([data-score-rest-status="ready"],[data-score-rest-status="good"]) {
+  color: #b7f5d9;
+  background: #1d4035;
+  border-color: #85dbc9;
+}
+.rhythm-rest:is([data-score-rest-status="early"],[data-score-rest-status="late"],[data-score-rest-status="sound"]) {
+  color: #ffd1cd;
+  background: #542a2a;
+  border-color: #ff918c;
+}
+.portal-workspace .rhythm-event.current.waiting-for-rest {
+  background: #232d39;
+  color: #c9c4cf;
+  border-color: var(--line);
 }
 
 .trainer-float {

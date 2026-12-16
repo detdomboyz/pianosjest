@@ -39,6 +39,7 @@ function loadApp(options={}) {
     catalogExportText,importCatalogText,legacyProgressStore,preparationCapture,fragmentCapture,setPreparationScope,activePreparationFragment,visibleStepCount,preparationScopeHtml,preparationLogHtml,preparePreparationExport,canExposePreparationExport,inspectPreparationImport,preparationInspectionHtml,preparationInspectionText,preparationImportStore,comparePreparationImport,applyPreparationImport,restorePreparationImportSource,canApplyPreparationImport,preparationImportResultText,
     lessonTitle,sidebarHtml,bindAfterRender,handleServiceAccountChange,setAttemptMode,setBlindMode,startMemoryCheck,currentNoteHtml,keyboardPanelHtml,portalHeroHtml,practiceWorkbenchHtml,startPlayback,stopPlayback,pausePlayback,playbackTick,playbackDurations,playPreviewMidi,renderPlaybackOnly,scoreViewHtml,changePracticeBpm,attemptEndingWindow,maybeCompleteEnding,lessonStatusText,
     scoreHoldTiming,scoreHoldView,scoreHoldAt:(index,now)=>scoreHolds.has(index)?scoreHoldView(scoreHolds.get(index),now):null,
+    scoreRestAt:(index,now)=>scoreRests.has(index)?scoreRestView(scoreRests.get(index),now):null,
     setTestLesson:lesson=>{state.lesson=lesson;resetLessonState();}
   };`;
   // The explicit marker makes unexpected startup changes fail loudly.

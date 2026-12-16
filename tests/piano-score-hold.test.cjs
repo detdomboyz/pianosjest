@@ -25,6 +25,7 @@ function practice(lessonId='course01-01'){
     serviceClient:{storage:{getItem(){return null;}}}});
   const lesson=app.lessons.find(item=>item.id===lessonId);
   app.setTestLesson(lesson);
+  app.state.scoreFollow=false;
   function advance(ms){
     const end=clock.now+ms;
     for(;;){
@@ -37,8 +38,117 @@ function practice(lessonId='course01-01'){
     }
     clock.now=end;
   }
-  return {app,lesson,advance,listeners,view:(step=0)=>app.scoreHoldAt(step,clock.now)};
+  return {app,lesson,advance,listeners,view:(step=0)=>app.scoreHoldAt(step,clock.now),rest:(step=4)=>app.scoreRestAt(step,clock.now)};
 }
+
+function playLeftToRest({app,advance},{rhythmCheck=true,release=true}={}){
+  app.state.rhythmCheck=rhythmCheck;
+  const beat=60000/54;
+  for(let i=0;i<4;i++){
+    app.handleNoteOn(48,'midi');
+    advance(beat);
+    if(i<3||release)app.handleNoteOff(48);
+  }
+  return beat;
+}
+
+test('the first beat of bar two fills during silence and cues the next note at the existing tempo',()=>{
+  const session=practice('course01-02');
+  const {app,advance,rest}=session;
+  assert.match(app.scoreViewHtml(),/data-rest-step="4" data-rest-offset="0" data-rest-span="1"/);
+  assert.equal(rest(),null);
+  const beat=playLeftToRest(session);
+  advance(beat/2);
+  assert.equal(rest().status,'counting');
+  assert.ok(Math.abs(rest().elapsedMs-beat/2)<.01);
+  advance(beat/2+.01);
+  assert.equal(rest().status,'ready');
+  assert.equal(app.state.rhythmErrors,0);
+  app.handleNoteOn(48,'midi');
+  assert.equal(rest().status,'good');
+  assert.equal(app.state.stepIndex,5);
+  assert.equal(app.state.rhythmErrors,0);
+  advance(1510);
+  assert.equal(rest(),null);
+});
+
+test('early, late and noisy entries mark each pause once while the lesson keeps accepting notes',()=>{
+  for(const [kind,status] of [['early','early'],['late','late'],['extra','sound'],['held','sound']]){
+    const session=practice('course01-02');
+    const {app,advance,rest}=session;
+    const beat=playLeftToRest(session,{release:kind!=='held'});
+    if(kind==='early')advance(beat*.4);
+    if(kind==='late')advance(beat*1.5);
+    if(kind==='extra'||kind==='held'){
+      advance(beat/2);
+      if(kind==='extra'){app.handleNoteOn(49,'midi');app.handleNoteOff(49);}
+      else app.handleNoteOff(48);
+      assert.equal(rest().status,'sound');
+      advance(beat/2+.01);
+    }
+    app.handleNoteOn(48,'midi');
+    assert.equal(rest().status,status,kind);
+    assert.equal(app.state.stepIndex,5,kind);
+    assert.equal(app.state.rhythmErrors,1,kind);
+  }
+});
+
+test('pauses still give visual feedback with rhythm checking off and reset with the attempt',()=>{
+  const session=practice('course01-02');
+  const {app,advance,rest}=session;
+  const beat=playLeftToRest(session,{rhythmCheck:false});
+  advance(beat*.4);
+  app.handleNoteOn(48,'midi');
+  assert.equal(rest().status,'early');
+  assert.equal(app.state.rhythmErrors,0);
+  app.resetLessonState();
+  advance(beat*3);
+  assert.equal(rest(),null);
+  assert.equal(app.state.stepIndex,0);
+});
+
+test('a rest crossing barlines uses a single clock and fills its pieces in order',()=>{
+  const {app,lesson,advance,rest}=practice('course01-02');
+  app.setTestLesson({...lesson,steps:lesson.steps.slice(0,2),rhythm:{
+    ...lesson.rhythm,bpm:60,practiceBpm:60,timeSignature:{numerator:3,denominator:4},
+    steps:[
+      {startBeat:0,durationBeats:2.5,measure:1,beatInMeasure:0,restBeforeBeats:0},
+      {startBeat:6.5,durationBeats:1,measure:3,beatInMeasure:.5,restBeforeBeats:4}
+    ]
+  }});
+  const parts=[...app.scoreViewHtml().matchAll(/data-rest-step="1" data-rest-offset="([\d.]+)" data-rest-span="([\d.]+)"/g)]
+    .map(([,offset,span])=>[Number(offset),Number(span)]);
+  assert.deepEqual(parts,[[0,.5],[.5,3],[3.5,.5]]);
+  app.handleNoteOn(48,'midi');
+  advance(2500);
+  app.handleNoteOff(48);
+  advance(3700);
+  assert.equal(rest(1).elapsedMs,3700);
+  assert.equal(rest(1).status,'counting');
+  advance(300);
+  assert.equal(rest(1).status,'ready');
+  app.handleNoteOn(48,'midi');
+  assert.equal(rest(1).status,'good');
+});
+
+test('the MIDI challenge grades the same quarter rest by entry, release and unwanted notes',()=>{
+  const row=course.lessons.find(item=>item.id==='course01-02');
+  const beat=60000/row.bpm;
+  function take(kind){
+    const events=row.steps.flatMap((step,index)=>{
+      const start=step.startBeat-(kind==='early'&&index===4?.65:0);
+      const end=start+step.durationBeats+(kind==='held'&&index===3?.65:0);
+      return [{type:'on',midi:48,at:start*beat,source:'midi'},{type:'off',midi:48,at:end*beat,source:'midi'}];
+    });
+    if(kind==='extra')events.push({type:'on',midi:49,at:beat*4.4,source:'midi'},{type:'off',midi:49,at:beat*4.6,source:'midi'});
+    events.sort((a,b)=>a.at-b.at);
+    return grade(row,events,'challenge',events.at(-1).at,false);
+  }
+  const correct=take('correct');
+  assert.equal(correct.assessment.clean,true);
+  assert.equal(correct.metrics.pulse,100);
+  for(const kind of ['early','held','extra'])assert.equal(take(kind).assessment.clean,false,kind);
+});
 
 test('the played card measures a short release as the next card becomes the target',()=>{
   const {app,advance,view}=practice();
