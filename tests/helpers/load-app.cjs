@@ -12,7 +12,7 @@ function loadApp(options={}) {
   const context = vm.createContext({
     console:options.console||console, URL, URLSearchParams, TextEncoder, setTimeout:options.timers?.setTimeout||setTimeout, clearTimeout:options.timers?.clearTimeout||clearTimeout, setInterval:options.timers?.setInterval||setInterval, clearInterval:options.timers?.clearInterval||clearInterval,
     performance:{now:()=>options.clock?.now??Date.now()},requestAnimationFrame:options.requestAnimationFrame,
-    location: options.location||{ search: options.search||'', protocol:'http:' }, navigator: {locks:options.locks}, fetch:options.fetch, EventSource:options.EventSource,
+    location: options.location||{ search: options.search||'', protocol:'http:' }, navigator: {locks:options.locks,requestMIDIAccess:options.requestMIDIAccess}, fetch:options.fetch, EventSource:options.EventSource,
     document: options.document||{ getElementById: id => options.elements?.[id]||{}, querySelector: selector => options.selectors?.[selector]||null, addEventListener() {} },
     localStorage: options.storage||{ getItem: () => null, setItem() { throw new Error('Tests must not write user storage'); } },
     window: { addEventListener:options.onWindowEvent||(()=>{}), history:options.history, innerWidth:options.viewport?.width, innerHeight:options.viewport?.height, PBT_RUNTIME:options.serviceClient?{mode:'web',serviceVersion:1,...(options.gamePlayer?{gameVersion:1}:{})}:options.web?{mode:'web'}:undefined, PianoGamePlayer:options.gamePlayer, MelodiaService:{create:()=>options.serviceClient},fetch:options.fetch||(()=>{throw Error('Unexpected network request');}), EventSource:options.EventSource, AudioContext:options.AudioContext }
@@ -34,7 +34,7 @@ function loadApp(options={}) {
     resetLessonState, practiceRange, setPracticeRange, practiceFragmentHtml, checkCurrentRhythm, loadLearningProgress, learningContractHtml, filteredCatalog, nextLesson,previewSoundDurationMs,openLessonEditor,
     setContentSection,selectLesson,sectionLessons,loadCatalogWorkspace,restoreCatalogSelection,catalogNavigationHtml,piecePracticeHtml,rememberCatalogSelection,
     loadUiPreferences,saveUiPreferences,learningMaterialHtml,setLearningMaterialMode,bindLearningMaterialControls,restoreSidebarPosition,autoFitKeyboardWidth,
-    loadCatalog,saveCatalog,connectMidiBridgeEvents,launchMidiKeyboardProgram,selectMidiInput,refreshMidiDevices,
+    loadCatalog,saveCatalog,connectMidi,connectMidiBridgeEvents,launchMidiKeyboardProgram,selectMidiInput,refreshMidiDevices,portalMidiSettingsHtml,portalGuideControlsHtml,
     catalogSaveSnapshot,retryCatalogSave,catalogSaveNoticeHtml,persistBrowserCatalog,
     catalogExportText,importCatalogText,legacyProgressStore,preparationCapture,fragmentCapture,setPreparationScope,activePreparationFragment,visibleStepCount,preparationScopeHtml,preparationLogHtml,preparePreparationExport,canExposePreparationExport,inspectPreparationImport,preparationInspectionHtml,preparationInspectionText,preparationImportStore,comparePreparationImport,applyPreparationImport,restorePreparationImportSource,canApplyPreparationImport,preparationImportResultText,
     lessonTitle,sidebarHtml,bindAfterRender,handleServiceAccountChange,setAttemptMode,setBlindMode,startMemoryCheck,currentNoteHtml,keyboardPanelHtml,portalHeroHtml,practiceWorkbenchHtml,startPlayback,stopPlayback,pausePlayback,playbackTick,playbackDurations,playPreviewMidi,renderPlaybackOnly,scoreViewHtml,changePracticeBpm,attemptEndingWindow,maybeCompleteEnding,lessonStatusText,

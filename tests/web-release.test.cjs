@@ -173,6 +173,91 @@ test('lesson controls include the live counters and omit them for an unscored re
   assert.doesNotMatch(app.portalHeroHtml(false),/portal-practice-stats|stat-elapsed/);
 });
 
+function midiPortalFixture(){
+  const guide={hidden:true},guideBody={scrollTop:0,clientHeight:250};
+  const trigger={dataset:{practicePanel:'guide'},focus(){},setAttribute(){}};
+  const root={querySelectorAll:()=>[trigger],querySelector:()=>trigger,addEventListener(){}};
+  const document={
+    getElementById:id=>({app:root,'trainer-guide':guide}[id]||null),
+    querySelector:selector=>selector==='#trainer-guide .trainer-float-body'?guideBody:null,
+    addEventListener(){},
+  };
+  const casio={id:'casio',name:'CASIO USB-MIDI',state:'connected',connection:'open'};
+  const access={inputs:new Map([[casio.id,casio]])};
+  const pending=new Map();
+  let nextTimer=0;
+  const timers={
+    setTimeout(fn){pending.set(++nextTimer,fn);return nextTimer;},
+    clearTimeout(id){pending.delete(id);},
+    setInterval(){return 1;},clearInterval(){},
+  };
+  const serviceClient={storage:{getItem:()=>null}};
+  const app=loadApp({document,events:true,serviceClient,timers,requestMIDIAccess:async()=>access});
+  app.setTestLesson(app.lessons.find(lesson=>lesson.id==='course01-01'));
+  const send=(status,midi,velocity)=>casio.onmidimessage({data:[status,midi,velocity]});
+  const press=midi=>send(0x90,midi,76),release=midi=>send(0x90,midi,0);
+  const chord=[41,42,43];
+  return {app,guide,guideBody,casio,access,press,release,chord,flush(){
+    const callbacks=[...pending.values()];
+    pending.clear();
+    callbacks.forEach(callback=>callback());
+  }};
+}
+
+test('the guide chord opens and closes silently and MIDI scroll moves only the guide',async()=>{
+  const {app,guide,guideBody,press,release,chord,flush}=midiPortalFixture();
+  await app.connectMidi();
+  assert.match(app.portalHeroHtml(true),/F2 \+ F♯2 \+ G2/);
+  assert.match(app.portalGuideControlsHtml(),/Вверх <kbd>C3<\/kbd>.*Вниз <kbd>D3<\/kbd>/);
+  chord.forEach(press);
+  assert.equal(guide.hidden,false);
+  release(chord[0]);
+  press(chord[0]);
+  assert.equal(guide.hidden,false,'a chord cannot toggle again before its keys are released');
+  chord.forEach(release);
+  press(50);
+  press(50);
+  release(50);
+  assert.equal(guideBody.scrollTop,200);
+  press(48);
+  release(48);
+  assert.equal(guideBody.scrollTop,0);
+  chord.forEach(press);
+  chord.forEach(release);
+  flush();
+  assert.equal(guide.hidden,true);
+  assert.equal(app.state.started,false);
+  assert.equal(app.state.errors,0);
+  assert.equal(app.state.attemptEvents.length,0);
+});
+
+test('ordinary MIDI notes are played and the connect action comes back after unplugging',async()=>{
+  const {app,casio,access,press,release,flush}=midiPortalFixture();
+  assert.match(app.portalHeroHtml(true),/id="midi-btn"/);
+  await app.connectMidi();
+  assert.doesNotMatch(app.portalHeroHtml(true),/id="midi-btn"/);
+  assert.match(app.portalMidiSettingsHtml(),/CASIO USB-MIDI/);
+  const key=Object.keys(app.KEY_MAP).find(key=>app.KEY_MAP[key]===41);
+  app.setTestLesson(app.makeLesson('low-f','test','Низкая F','',key+key));
+  press(41);
+  assert.equal(app.state.stepIndex,1,'an expected F2 is played immediately');
+  release(41);
+  press(42);
+  assert.equal(app.state.errors,0);
+  flush();
+  assert.equal(app.state.errors,1,'an incomplete guide chord returns to normal note handling');
+  casio.state='disconnected';
+  access.inputs.delete(casio.id);
+  access.onstatechange();
+  assert.equal(casio.onmidimessage,null);
+  assert.equal(app.state.active.size,0);
+  assert.match(app.portalHeroHtml(false),/id="midi-btn"/);
+  casio.state='connected';
+  access.inputs.set(casio.id,casio);
+  access.onstatechange();
+  assert.doesNotMatch(app.portalHeroHtml(true),/id="midi-btn"/);
+});
+
 test('the portal puts the score in one work area and keeps the current target accessible',()=>{
   const serviceClient={storage:{getItem(){return null;}}};
   const portal=loadApp({serviceClient,events:true});
