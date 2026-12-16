@@ -62,8 +62,8 @@
     "pauseOriginNotEstablished": false
   },
   "release": {
-    "version": "23.5.330",
-    "artifact": "D:\\MelodiaJest-private\\host-maintenance\\archives\\melodiajest-23.5.330-20261216-trainer-workspace-resize.tar.gz",
+    "version": "23.5.331",
+    "artifact": "D:\\MelodiaJest-private\\host-maintenance\\archives\\melodiajest-23.5.331-20261217-midi-guide-settings.tar.gz",
     "build": "npm run build:web",
     "preview": "npm run preview:web",
     "startFile": "START-WEB.cmd",
@@ -89,9 +89,9 @@
       "nextStep": "First release is live. Later releases must use the namespaced service, preserve browser data, verify asset hashes/HTTPS/neighbor sites, and keep canonical Caddy blocks.",
       "caddyConfigured": true
     },
-    "lastTestedUrlNote": "В Edge проверены компоновка до клавиатуры, каталог, подсказка цели, удержание ноты и сброс урока.",
+    "lastTestedUrlNote": "В Edge проверены MIDI-команды разбора, видимость подключения, повторное подключение и сохранение прокрутки и фокуса настроек.",
     "ownedQaClosed": true,
-    "lastBrowserReport": "docs/reports/melodiajest-operations-2026-12-16-release-330.md",
+    "lastBrowserReport": "docs/reports/melodiajest-operations-2026-12-17-release-331.md",
     "domainRegisteredByUserOn": "2026-11-06",
     "serverPrepared": true,
     "publicRoutingConfigured": true,
@@ -99,8 +99,8 @@
     "deploymentStatus": "deployed-and-verified",
     "serverDeployment": {
       "server": "135.106.217.27",
-      "releasePath": "/opt/melodiajest/releases/23.5.330-79a6f83b8dbf",
-      "currentSymlink": "releases/23.5.330-79a6f83b8dbf",
+      "releasePath": "/opt/melodiajest/releases/23.5.331-9358f6c233da",
+      "currentSymlink": "releases/23.5.331-9358f6c233da",
       "container": "melodiajest-web-1",
       "service": "melodiajest-static",
       "healthy": true,
@@ -111,7 +111,7 @@
         "melodiajest-web"
       ],
       "publicPorts": false,
-      "archiveSha256": "d9c0595e717ac9cbecf8e8ef72b3bda1a97dd6153cd78f9152ec95eeb538d129",
+      "archiveSha256": "c4a8bd003a643a9bed1cc347cd8729b330480797a509a20772e9d965d0b9d0ee",
       "caddyBackup": "/opt/melodiajest/ops/Caddyfile.before-20261106T191930Z",
       "caddyCanonicalSourceUpdated": true,
       "neighborChecks": {
@@ -184,8 +184,8 @@
           ]
         }
       ],
-      "report": "docs/reports/melodiajest-operations-2026-12-16-release-330.md",
-      "publicVerifiedAt": "2026-12-16T21:02:44.357516+05:00",
+      "report": "docs/reports/melodiajest-operations-2026-12-17-release-331.md",
+      "publicVerifiedAt": "2026-12-17T00:12:59.755702+05:00",
       "assetHashesVerified": true,
       "publicRedirectStatus": {
         "httpToHttps": 308,
@@ -201,16 +201,16 @@
           "expires": "Feb  4 18:24:23 2027 GMT"
         }
       },
-      "previousSymlink": "releases/23.5.329-c5bed5701b9a",
-      "webManifestSha256": "79a6f83b8dbfe1fc9be517d579832a345242ff86678201c5c67c30a0064b4266",
+      "previousSymlink": "releases/23.5.330-79a6f83b8dbf",
+      "webManifestSha256": "9358f6c233dabe5aec5781d66cc8facfb65c929c75746ff72dc9d1bd278e8206",
       "publicFilesVerified": 52,
-      "updateId": "ef1685a461274261b7e6d7119c4e5ef1",
+      "updateId": "a9456d95fc4c4284927366817165283c",
       "updaterTransactionPhase": "committed",
-      "retainedArchive": "/opt/melodiajest/ops/artifacts/d9c0595e717ac9cbecf8e8ef72b3bda1a97dd6153cd78f9152ec95eeb538d129.tar.gz",
-      "manifestSha256": "79a6f83b8dbfe1fc9be517d579832a345242ff86678201c5c67c30a0064b4266",
-      "previousManifestSha256": "c5bed5701b9aa276d1b3dc461f355fbd233e93babe9cb1f43d78b08824596778",
-      "sourceSnapshotFiles": 1881,
-      "transactionId": "ef1685a461274261b7e6d7119c4e5ef1",
+      "retainedArchive": "/opt/melodiajest/ops/artifacts/c4a8bd003a643a9bed1cc347cd8729b330480797a509a20772e9d965d0b9d0ee.tar.gz",
+      "manifestSha256": "9358f6c233dabe5aec5781d66cc8facfb65c929c75746ff72dc9d1bd278e8206",
+      "previousManifestSha256": "79a6f83b8dbfe1fc9be517d579832a345242ff86678201c5c67c30a0064b4266",
+      "sourceSnapshotFiles": 1882,
+      "transactionId": "a9456d95fc4c4284927366817165283c",
       "nginxConfigurationRevision": {
         "sha256": "cafc6800274f58fd4b13f31e47f507d75d5a4b02fd9efac93c84660b7d77ce80",
         "appliedAt": "2026-12-13T12:42:20.120999+05:00",
@@ -221,26 +221,26 @@
         "previousSha256": "b70fef9f7a925500818505b5f3febbb2915c6e7f41faa5fbc4eb0e6ea0a81593"
       },
       "previousDeploymentRecord": {
-        "version": "23.5.329",
-        "releasePath": "/opt/melodiajest/releases/23.5.329-c5bed5701b9a",
-        "currentSymlink": "releases/23.5.329-c5bed5701b9a",
-        "archiveSha256": "21ca9896a2350d774007f67819fde5cab7e13177fd78a94caa0dfe8bb0199997",
-        "webManifestSha256": "c5bed5701b9aa276d1b3dc461f355fbd233e93babe9cb1f43d78b08824596778",
-        "publicVerifiedAt": "2026-12-16T20:57:23.559715+05:00",
+        "releasePath": "/opt/melodiajest/releases/23.5.330-79a6f83b8dbf",
+        "currentSymlink": "releases/23.5.330-79a6f83b8dbf",
+        "archiveSha256": "d9c0595e717ac9cbecf8e8ef72b3bda1a97dd6153cd78f9152ec95eeb538d129",
+        "webManifestSha256": "79a6f83b8dbfe1fc9be517d579832a345242ff86678201c5c67c30a0064b4266",
+        "publicVerifiedAt": "2026-12-16T21:02:44.357516+05:00",
         "publicFilesVerified": 52,
-        "retainedArchive": "/opt/melodiajest/ops/artifacts/21ca9896a2350d774007f67819fde5cab7e13177fd78a94caa0dfe8bb0199997.tar.gz",
-        "report": "docs/reports/melodiajest-operations-2026-12-16-release-330.md"
+        "retainedArchive": "/opt/melodiajest/ops/artifacts/d9c0595e717ac9cbecf8e8ef72b3bda1a97dd6153cd78f9152ec95eeb538d129.tar.gz",
+        "report": "docs/reports/melodiajest-operations-2026-12-16-release-330.md",
+        "version": "23.5.330"
       }
     },
-    "deployedVersion": "23.5.330",
+    "deployedVersion": "23.5.331",
     "offlineBuild": "npm run build:web:offline",
     "offlineStartFile": "START-WEB.cmd",
     "publicDeliverableTabRetained": false,
-    "candidateVersion": "23.5.330",
-    "candidateBrowserReport": "docs/reports/melodiajest-operations-2026-12-16-release-330.md",
-    "actualServerVersionObserved": "23.5.330",
+    "candidateVersion": "23.5.331",
+    "candidateBrowserReport": "docs/reports/melodiajest-operations-2026-12-17-release-331.md",
+    "actualServerVersionObserved": "23.5.331",
     "candidateDeployedPublicBrowserPending": false,
-    "candidateArtifact": "D:\\MelodiaJest-private\\host-maintenance\\archives\\melodiajest-23.5.330-20261216-trainer-workspace-resize.tar.gz",
+    "candidateArtifact": "D:\\MelodiaJest-private\\host-maintenance\\archives\\melodiajest-23.5.331-20261217-midi-guide-settings.tar.gz",
     "candidateSourceSha256": "cfc8f23337490f8d3d423b616da68a17ba9529bcb03a59f175bb62a6cd3af1e7",
     "candidateCourseSha256": "0ea20c881509e2f62c8377138f9217ced382b06f696d9861ce58098ee218d4ed",
     "candidateChecksStatus": "deployed-and-verified",
@@ -21126,7 +21126,7 @@
     "policyRevision": "2026-11-07-hosting-backups-s3",
     "guide": "docs/MELODIAJEST_OPERATIONS.md",
     "report": "docs/reports/melodiajest-operations-2026-11-15-222.md",
-    "hostingStatus": "current330-previous329-verified",
+    "hostingStatus": "current331-previous330-verified",
     "releaseUpdater": {
       "status": "186-committed-versioned-compatible-reader",
       "firstInstallRunbook": "docs/MELODIAJEST_SELECTEL_SETUP.md",
@@ -194274,8 +194274,8 @@
       "publicationReport": "docs/reports/melodiajest-operations-2026-11-21-release-220.md",
       "sourceCutScope": "Stage 256 committed checkout. Operational reader fix and final release evidence are separate from the immutable release package."
     },
-    "lastReport": "docs/reports/melodiajest-operations-2026-12-16-release-330.md",
-    "lastCheckedAt": "2026-12-16T16:17:02.954714+00:00",
+    "lastReport": "docs/reports/melodiajest-operations-2026-12-17-release-331.md",
+    "lastCheckedAt": "2026-12-16T19:15:23.292900+00:00",
     "pendingExternalStage": null,
     "performanceBaseline": {
       "status": "measured",
@@ -211221,18 +211221,17 @@
       "accountSnapshot": "c13dfb8a8e0911a2b41823711d9aa414ea1547789384e29a7e7db08a46454d54"
     },
     "websiteDevelopmentRelease": {
-      "version": "23.5.330",
-      "report": "docs/reports/melodiajest-operations-2026-12-16-release-330.md",
-      "sourceCommit": "64c1b90713fb958686a43b5405de707ce615d8cc",
-      "publishedAt": "2026-12-16T21:02:44.357516+05:00",
-      "publicBrowserScenarios": 7,
-      "localBrowserScenarios": 8,
-      "targetedTestsPassed": 68,
-      "staticRecoverySnapshot": "9856b3f188ac4462b8af0067040db05a",
+      "version": "23.5.331",
+      "report": "docs/reports/melodiajest-operations-2026-12-17-release-331.md",
+      "sourceCommit": "690eefed66604645ba69038088826c27f9f1df88",
+      "publishedAt": "2026-12-17T00:12:59.755702+05:00",
+      "publicBrowserScenarios": 5,
+      "localBrowserScenarios": 5,
+      "targetedTestsPassed": 70,
+      "staticRecoverySnapshot": "31ff4de23cf64c08b700d3c4b61a54c5",
       "apiActive": "23.5.319",
       "apiPrevious": "23.5.311",
       "storageStatus": "release-scratch-and-old-web-retired",
-      "externalCopyStatus": "manual-send-awaits-authorization",
       "historicalStagesPreserved": [
         "release-220-b6930d73978b",
         "release-266-46d5739151e4",
