@@ -173,6 +173,26 @@ test('lesson controls include the live counters and omit them for an unscored re
   assert.doesNotMatch(app.portalHeroHtml(false),/portal-practice-stats|stat-elapsed/);
 });
 
+test('the portal puts the score in one work area and keeps the current target accessible',()=>{
+  const serviceClient={storage:{getItem(){return null;}}};
+  const portal=loadApp({serviceClient,events:true});
+  portal.setTestLesson(portal.lessons.find(lesson=>lesson.id==='course01-01'));
+  const workspace=portal.practiceWorkbenchHtml(true);
+  assert.match(workspace,/<section class="workbench" aria-label="Практика" data-score-size="half"><div class="stage">/);
+  assert.match(workspace,/value="half" selected>По экрану</);
+  assert.match(workspace,/data-practice-panel="target" aria-controls="trainer-target"[^>]*>.*<strong class="trainer-cue-pitches">C4<\/strong>/);
+  assert.match(workspace,/id="feedback"[^>]*role="status"[^>]*aria-live="polite"/);
+  assert.match(workspace,/class="rhythm-hold-track"/);
+  assert.doesNotMatch(workspace,/training-top|side-card/);
+  portal.state.attemptMode='memory';
+  assert.doesNotMatch(portal.practiceWorkbenchHtml(true),/data-practice-panel="target"|trainer-cue-pitches|data-score-step/);
+
+  const local=loadApp({events:true});
+  const original=local.practiceWorkbenchHtml(true);
+  assert.match(original,/class="training-top"/);
+  assert.match(original,/<aside class="side-card">[\s\S]*id="current-note-content"/);
+});
+
 test('service export builds its course hub and trainer from their canonical sources without a second music algorithm',()=>{
   const exported=buildWeb({outDir:OUT,service:true});assert.equal(exported.gameVersion,1);assert.equal(exported.personalProgress,'database-and-versioned-browser-history');assert.deepEqual(exported.sourceEntries,{'index.html':'learn.html','trainer.html':'index.html'});
   const {version,webVersion=version}=require('../package.json');

@@ -140,7 +140,9 @@ body[data-coral] {
 
 [data-portal-page="trainer"] {
   --trainer-rail-width: clamp(256px, 24vw, 320px);
+  --trainer-gutter: clamp(10px, 1.15vw, 18px);
 }
+body[data-coral][data-portal-page="trainer"] { background: var(--surface); }
 [data-portal-page="trainer"] .portal-menu-bar {
   position: sticky;
   top: 0;
@@ -152,13 +154,13 @@ body[data-coral] {
 }
 [data-portal-page="trainer"] .portal-menu-bar .portal-link { width: auto; min-height: 38px; }
 [data-portal-page="trainer"]:not(.portal-menu-open) .portal-rail { display: none; }
-[data-portal-page="trainer"] #app { min-height: 0; max-width: none; width: auto; margin: 0; padding: 10px clamp(8px, 1.2vw, 18px); }
+[data-portal-page="trainer"] #app { min-height: 0; max-width: none; width: auto; margin: 0; padding: 10px var(--trainer-gutter) 0; }
 [data-portal-page="trainer"] #app > .catalog-navigation { display: none; }
 [data-portal-page="trainer"].portal-ready .layout { grid-template-columns: minmax(0, 1fr); }
 [data-portal-page="trainer"] .layout > .main { min-width: 0; }
 [data-portal-page="trainer"] .topbar .brand p { display: none; }
 [data-portal-page="trainer"] .layout > .keyboard-panel { grid-column: 1 / -1; min-width: 0; background: var(--surface); }
-[data-portal-page="trainer"] :is(.topbar,.panel,.sidebar,.side-card,.stage,.autoplayer,.box) { background-color: var(--surface); border-color: var(--line); }
+[data-portal-page="trainer"] :is(.topbar,.panel,.sidebar,.box) { background-color: var(--surface); border-color: var(--line); }
 [data-portal-page="trainer"] .layout > :is(.player-advanced,.portal-practice-notes) { grid-column: 1 / -1; min-width: 0; }
 .portal-catalog { display: flex; flex: 1 1 0; min-height: 170px; }
 .portal-catalog .sidebar { position: static; flex: 1; height: auto; min-height: 0; max-height: none; }
@@ -226,6 +228,14 @@ body[data-coral] {
 [data-portal-page="trainer"] .player-course-return { display: none; }
 
 [data-portal-page="trainer"] main.main { min-height: 0; padding: clamp(8px,1vw,14px); gap: 7px; }
+[data-portal-page="trainer"] main.portal-workspace {
+  container: trainer-workspace / inline-size;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
 [data-portal-page="trainer"] .portal-lesson-head { display: grid; align-items: center; gap: 6px 12px; margin: 0; padding: 0; }
 .portal-lesson-head .lesson-name { margin-bottom: 4px; font-size: clamp(20px,2vw,29px); }
 .portal-lesson-goal {
@@ -276,9 +286,8 @@ body[data-coral] {
   margin: 0;
   grid-template-columns: minmax(0,10.25rem) repeat(2,minmax(0,1fr)) minmax(0,1.15fr) minmax(0,1.35fr) minmax(0,1fr);
   gap: 0;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface-2);
+  border: 0;
+  background: transparent;
 }
 .portal-practice-stats .stat {
   min-width: 0;
@@ -308,14 +317,132 @@ body[data-coral] {
   inset: auto 12px var(--trainer-panel-bottom, 12px) auto;
   box-shadow: 0 4px 16px #0007;
 }
-[data-portal-page="trainer"] .stage { padding: 8px; border-radius: 10px; }
-[data-portal-page="trainer"] .stage-head { flex-wrap: wrap; margin-bottom: 5px; }
-[data-portal-page="trainer"] .stage-controls { flex: 0 1 auto; gap: 4px; justify-content: flex-start; }
-[data-portal-page="trainer"] #score-height { width: auto; min-height: 31px; padding: 4px 8px; }
-[data-portal-page="trainer"] .autoplayer { padding: 5px 7px; margin-bottom: 5px; border-radius: 9px; gap: 6px; }
-[data-portal-page="trainer"] .autoplayer input { min-width: 0; }
-[data-portal-page="trainer"] .autoplayer .mini-btn { min-height: 34px; padding: 5px 8px; font-size: .8rem; }
-[data-portal-page="trainer"] .scorebox { scrollbar-gutter: stable; overscroll-behavior: contain; }
+.portal-workspace .stage {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.portal-workspace .stage-head {
+  flex-wrap: wrap;
+  margin: 0;
+  padding-block: 4px;
+  border-block-start: 1px solid var(--line);
+}
+.portal-workspace .stage-controls { flex: 0 1 auto; min-width: 0; gap: 4px 9px; justify-content: flex-start; }
+.portal-workspace .canvas-follow { padding-inline: 3px; border: 0; border-radius: 0; background: transparent; }
+.portal-workspace .mode-tabs button {
+  min-height: 34px;
+  padding: 4px 7px;
+  color: var(--muted);
+  border: 0;
+  border-block-end: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+}
+.portal-workspace .mode-tabs button:hover { color: var(--text); }
+.portal-workspace .mode-tabs button.active { color: var(--text); border-block-end-color: var(--accent); }
+.portal-workspace #score-height { width: auto; min-height: 31px; padding: 4px 8px; }
+.portal-workspace .autoplayer {
+  grid-template-columns: auto minmax(0,1fr) auto;
+  margin: 0;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  gap: 5px 10px;
+}
+.portal-workspace .autoplayer input { min-width: 0; }
+.portal-workspace .autoplayer .mini-btn { min-height: 34px; padding: 5px 8px; font-size: .8rem; }
+.trainer-cue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  min-width: 0;
+  border-block-end: 1px solid var(--line);
+}
+.trainer-cue .trainer-cue-button {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 30px;
+  max-width: 48%;
+  margin: 0;
+  padding: 3px 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: .81rem;
+  white-space: nowrap;
+}
+.trainer-cue .trainer-cue-button:is(:hover,[aria-expanded="true"]) { color: var(--accent); border-color: var(--line); }
+.trainer-cue .sticker { --sticker-size: 15px; }
+.trainer-cue-pitches { overflow: hidden; color: var(--text); text-overflow: ellipsis; }
+.trainer-cue .feedback {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: .8rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.portal-workspace :is(.scorebox,.falling-area) {
+  height: var(--portal-score-room, 360px);
+  padding: 8px 0 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.portal-workspace :is(.scorebox.compact,[data-score-size="compact"] .falling-area) { height: 104px; }
+.portal-workspace .scorebox { scrollbar-gutter: stable; overscroll-behavior: contain; }
+.portal-workspace .scorebox:has(.rhythm-score) { display: flex; flex-direction: column; }
+.portal-workspace .scorebox :is(.score-title,.rhythm-legend,.terminal-rest-notice) { flex-shrink: 0; }
+.portal-workspace .rhythm-score {
+  flex: 1 0 auto;
+  align-items: stretch;
+  grid-template-columns: repeat(auto-fit,minmax(min(340px,100%),1fr));
+  column-gap: 12px;
+  padding-inline: 0;
+}
+.portal-workspace .rhythm-measure {
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-inline-start: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+}
+.portal-workspace .measure-head { flex: 0 0 24px; font-size: .74rem; }
+.portal-workspace .measure-lane { flex: 1 0 var(--lane-h, 116px); }
+.portal-workspace .rhythm-measure[data-lanes="1"] .rhythm-event {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: clamp(68px, calc(100% - 45px), 126px);
+  padding-block-end: 23px;
+}
+.portal-workspace .rhythm-event { border-radius: 6px; background: #232d39; box-shadow: none; }
+.portal-workspace .rhythm-event.chord { background: #322e27; }
+.portal-workspace .rhythm-event.current { background: var(--accent); color: #211416; border-color: transparent; }
+.portal-workspace .rhythm-token { font-size: .86rem; }
+.portal-workspace .rhythm-duration { font-size: .68rem; }
+.portal-workspace .note-card-row { min-height: 0; max-height: none; overflow: visible; justify-content: flex-start; }
+@container trainer-workspace (width < 700px) {
+  .portal-workspace .autoplayer { grid-template-columns: minmax(0,1fr) auto; }
+  .portal-workspace .autoplayer-title { grid-column: 1 / -1; }
+  .portal-workspace .autoplayer-title br { display: none; }
+  .portal-workspace .autoplayer-title small { margin-inline-start: 7px; }
+}
+@container trainer-workspace (width < 450px) {
+  .portal-workspace .autoplayer { grid-template-columns: minmax(0,1fr); }
+}
 .rhythm-hold-track {
   position: absolute;
   inset: auto 5px 5px;
@@ -421,14 +548,12 @@ body[data-coral] {
 
 @media(min-width: 1010px) {
   [data-portal-page="trainer"] .portal-lesson-head { grid-template-columns: minmax(0,1fr) minmax(420px,auto); }
-  [data-portal-page="trainer"] .training-top { grid-template-columns: minmax(0,1fr) clamp(172px,22%,265px); }
   [data-portal-page="trainer"].portal-menu-open .portal-lesson-head { grid-template-columns: minmax(0,1fr); }
 }
 [data-portal-page="trainer"].portal-ready { --piano-key-height: clamp(104px, 20dvh, 204px); }
 [data-portal-page="trainer"].portal-ready:has(.layout > .keyboard-panel .piano) {
   --trainer-panel-bottom: calc(var(--portal-keyboard-height, 160px) + 9px);
 }
-[data-portal-page="trainer"].portal-ready .scorebox { max-height: var(--portal-score-room, 360px); }
 @media(min-width: 761px) {
   [data-portal-page="trainer"].portal-ready:has(.layout > .keyboard-panel .piano) .portal-rail {
     inset-block-end: var(--portal-keyboard-height, calc(var(--piano-key-height) + 52px));
@@ -441,9 +566,10 @@ body[data-coral] {
   position: fixed;
   inset: auto 0 0;
   z-index: 15;
-  border-radius: 9px 9px 0 0;
-  padding: 5px clamp(8px, 1.2vw, 18px) 6px;
-  box-shadow: 0 -12px 25px #0005;
+  border: 0;
+  border-block-start: 1px solid var(--line);
+  border-radius: 0;
+  padding: 5px var(--trainer-gutter) 6px;
 }
 [data-portal-page="trainer"] .keyboard-panel:has(.piano) .piano-scroll { padding-bottom: 0; }
 [data-portal-page="trainer"] .keyboard-panel .piano { height: var(--piano-key-height); }
@@ -451,10 +577,6 @@ body[data-coral] {
 [data-portal-page="trainer"] .keyboard-panel .key.black { height: 62%; }
 @media(max-width: 760px) {
   [data-portal-page="trainer"].portal-ready { --piano-key-height: clamp(82px,16dvh,140px); }
-  [data-portal-page="trainer"] .autoplayer { grid-template-columns: minmax(0,1fr) auto; }
-  [data-portal-page="trainer"] .autoplayer-title { grid-column: 1 / -1; }
-  [data-portal-page="trainer"] .autoplayer-title br { display: none; }
-  [data-portal-page="trainer"] .autoplayer-title small { margin-inline-start: 7px; }
 }
 @media(min-height: 820px) {
   .portal-lesson-goal { -webkit-line-clamp: 2; }
@@ -466,10 +588,6 @@ body[data-coral] {
   .lesson-action-keys > span { white-space: normal; }
   .trainer-float-body { padding-inline: 13px; }
 }
-@media(max-width: 450px) {
-  [data-portal-page="trainer"] .autoplayer { grid-template-columns: minmax(0,1fr); }
-}
-
 .trainer-overview {
   max-width: 590px;
   margin: 0 auto;
