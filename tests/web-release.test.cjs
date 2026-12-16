@@ -152,6 +152,25 @@ test('the result can re-open without taking space in the lesson toolbar',()=>{
   assert.match(css,/\.portal-lesson-tools \[data-practice-panel="outcome"\]\s*\{[^}]*position:\s*fixed\s*;/);
 });
 
+test('lesson controls include the live counters and omit them for an unscored response',()=>{
+  const serviceClient={storage:{getItem(){return null;}}};
+  const app=loadApp({serviceClient,events:true});
+  const lesson=app.lessons.find(item=>item.id==='course01-01');
+  app.setTestLesson(lesson);
+  const toolbar=app.portalHeroHtml(true).split('<div class="portal-lesson-toolbar">')[1];
+  assert.ok(toolbar);
+  assert.match(toolbar,/<section class="stats portal-practice-stats" aria-label="Ход занятия">/);
+  const counters=[...toolbar.matchAll(/<strong id="(stat-[^"]+)">([^<]+)<\/strong>/g)]
+    .map(([,id,value])=>[id,value]);
+  assert.deepEqual(counters,[
+    ['stat-status','Ожидание'],['stat-elapsed','0.0 c'],
+    ['stat-errors',`0 / ${lesson.maxErrors}`],['stat-rhythm','выкл.'],['stat-left','8']
+  ]);
+  assert.match(toolbar,/<small>Лимит<\/small><strong>50 c<\/strong>/);
+  app.setTestLesson({...lesson,learning:{...lesson.learning,practiceType:'open-response'}});
+  assert.doesNotMatch(app.portalHeroHtml(false),/portal-practice-stats|stat-elapsed/);
+});
+
 test('service export builds its course hub and trainer from their canonical sources without a second music algorithm',()=>{
   const exported=buildWeb({outDir:OUT,service:true});assert.equal(exported.gameVersion,1);assert.equal(exported.personalProgress,'database-and-versioned-browser-history');assert.deepEqual(exported.sourceEntries,{'index.html':'learn.html','trainer.html':'index.html'});
   const {version,webVersion=version}=require('../package.json');
