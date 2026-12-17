@@ -152,7 +152,7 @@
   'use strict';
   let applicationBrowserStorage;try{applicationBrowserStorage=globalThis.localStorage;}catch{applicationBrowserStorage={getItem(){throw Error('STORAGE_UNAVAILABLE');},setItem(){throw Error('STORAGE_UNAVAILABLE');}};}
   let serviceCatalogReady=false,serviceAccountInvalidated=false;
-  let serviceBaseCatalog=null,serviceCatalogRaw=null,serviceCourseOriginal=null,gamePlayer=null;
+  let serviceBaseCatalog=null,serviceCatalogRaw=null,servicePrivateCatalog=null,serviceCourseOriginal=null,gamePlayer=null;
   let portalPanel='',portalOutcomeId=null,portalOutcomeNode=null,portalOutcomeHtml='';
   function trainerQuery(address=location){return TRAINER_ROUTES?TRAINER_ROUTES.trainerQuery(address):new URLSearchParams(address.search);}
   function serviceCourseRequested(query){return query.get('challenge')==='1'||/^[a-f0-9-]{36}$/.test(query.get('attempt')||'');}
@@ -169,6 +169,15 @@
   }
   function serviceCanCustomize(){const current=serviceClient?.status();return !serviceClient||Boolean(current.user&&!current.locked&&serviceCatalogReady);}
   function serviceRequireCustomization(){if(serviceCanCustomize())return true;state.message='Войди в аккаунт, чтобы менять личный каталог и сохранять настройки.';state.messageType='bad';render();return false;}
+  function canEditCourse(){return !serviceClient||serviceClient.status().permissions?.chiefAdmin===true;}
+  function requireCatalogEditing(section=state.contentSection){
+    if(!serviceRequireCustomization())return false;
+    if(section==='pieces'||canEditCourse())return true;
+    state.message='Редактор курса доступен главному администратору.';
+    state.messageType='warn';
+    render();
+    return false;
+  }
   function serviceAccountHtml(){if(!serviceClient)return '';const current=serviceClient.status();return '<section class="catalog-save-notice" aria-label="Аккаунт"><a class="btn secondary" href="/account">'+(current.user&&!current.locked?'Моя музыка и аккаунт':'Войти / Зарегистрироваться')+'</a> <span>'+(current.user&&!current.locked?escapeHtml(current.user.displayName)+' · музыкальный аккаунт':'Гость · личные изменения доступны после входа')+'</span>'+(serviceCatalogRaw&&state.attemptMode!=='memory'?'<button type="button" class="btn secondary" id="service-personal-export">Скачать личные правки JSON</button>':'')+'<p id="service-account-status" role="status" aria-live="polite">'+escapeHtml(current.notice||'')+'</p></section>';}
   const FULL_DIAGNOSTICS_REQUESTED=new URLSearchParams(location.search).get('diagnostics')==='full';
   const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
@@ -1444,6 +1453,12 @@ W - k 6 j s`);
       try{const current=serviceClient.status();if(current.user&&!current.locked){const saved=await serviceClient.getObject('catalog');serviceCatalogRaw=saved.raw;if(saved.raw){const value=JSON.parse(saved.raw);if(value.kind===window.CatalogPersonalization.KIND){const merged=window.CatalogPersonalization.apply(serviceBaseCatalog,value);if(!merged.ok)throw Error('Личные правки конфликтуют с новой редакцией курса. Они сохранены на сервере; скачай их JSON перед разрешением конфликта.');snapshot=merged.snapshot;}else snapshot=value;loadedFrom='аккаунта';}serviceCatalogReady=true;}}
       catch(error){state.message=error.message;state.messageType='bad';}
       catalogMigrationPending=false;
+      if(snapshot){
+        servicePrivateCatalog=snapshot;
+        if(!canEditCourse()&&Array.isArray(snapshot.lessons)&&Array.isArray(snapshot.themes)){
+          snapshot=window.CatalogPersonalization.withCourse(snapshot,serviceBaseCatalog,serviceBaseCatalog);
+        }
+      }
       if(snapshot&&applyCatalogSnapshot(snapshot))state.contentStatus='Личный каталог загружен из аккаунта';else state.contentStatus='Встроенный каталог';
       state.lesson=lessons.find(lesson=>lesson.id===state.lesson.id)||lessons[0];
       if(catalogMigrationPending&&serviceCanCustomize()){catalogMigrationPending=false;await saveCatalog();}
@@ -1526,7 +1541,7 @@ W - k 6 j s`);
     if(serviceClient){
       const record={serial:++saveSerial,raw,browserResult,browserSaved:browserResult.status==='saved',fileSaved:false,fileStatus:'queued'};catalogSaveRecord=record;
       catalogFileJobs++;updateCatalogSaveFeedback();
-      const job=catalogFileQueue.then(async()=>{record.fileStatus='writing';try{serviceClient.requireUser();const expected=JSON.parse(raw),personal=window.CatalogPersonalization.create(serviceBaseCatalog,expected,{baseRelease:window.PBT_RUNTIME.version});const before=window.CatalogPersonalization.apply(serviceBaseCatalog,personal);if(!before.ok||!window.CatalogPersonalization.equivalent(before.snapshot,expected))throw Error('Личные правки не удалось восстановить без изменений. Скачай полный JSON.');const saved=await serviceClient.saveObject('catalog',JSON.stringify(personal));const readback=window.CatalogPersonalization.apply(serviceBaseCatalog,JSON.parse(saved.raw));if(!readback.ok||!window.CatalogPersonalization.equivalent(readback.snapshot,expected))throw Error('Восстановление каталога после записи не подтверждено. Скачай полный JSON.');serviceCatalogRaw=saved.raw;record.fileSaved=true;record.fileStatus='saved';}catch(error){record.fileStatus='failed';state.message=error.message;state.messageType='bad';}finally{catalogFileJobs--;if(record===catalogSaveRecord)updateCatalogSaveFeedback();}return {status:record.fileSaved?'saved':'unsaved',browserSaved:record.browserSaved,fileSaved:record.fileSaved,browserCode:record.browserResult.code};});
+      const job=catalogFileQueue.then(async()=>{record.fileStatus='writing';try{serviceClient.requireUser();const expected=JSON.parse(raw),personal=window.CatalogPersonalization.create(serviceBaseCatalog,expected,{baseRelease:window.PBT_RUNTIME.version});const before=window.CatalogPersonalization.apply(serviceBaseCatalog,personal);if(!before.ok||!window.CatalogPersonalization.equivalent(before.snapshot,expected))throw Error('Личные правки не удалось восстановить без изменений. Скачай полный JSON.');const saved=await serviceClient.saveObject('catalog',JSON.stringify(personal));const readback=window.CatalogPersonalization.apply(serviceBaseCatalog,JSON.parse(saved.raw));if(!readback.ok||!window.CatalogPersonalization.equivalent(readback.snapshot,expected))throw Error('Восстановление каталога после записи не подтверждено. Скачай полный JSON.');serviceCatalogRaw=saved.raw;servicePrivateCatalog=readback.snapshot;record.fileSaved=true;record.fileStatus='saved';}catch(error){record.fileStatus='failed';state.message=error.message;state.messageType='bad';}finally{catalogFileJobs--;if(record===catalogSaveRecord)updateCatalogSaveFeedback();}return {status:record.fileSaved?'saved':'unsaved',browserSaved:record.browserSaved,fileSaved:record.fileSaved,browserCode:record.browserResult.code};});
       catalogFileQueue=job.catch(()=>{});return job;
     }
     const record={serial:++saveSerial,raw,browserResult,browserSaved:browserResult.status==='saved',fileSaved:false,fileStatus:WEB_RUNTIME?'not-used':'queued'};
@@ -1550,9 +1565,15 @@ W - k 6 j s`);
     });
     catalogFileQueue=job.catch(()=>{});return job;
   }
+  function personalCatalogSnapshot(){
+    const snapshot=catalogSnapshot();
+    return serviceClient&&serviceBaseCatalog&&!canEditCourse()
+      ? window.CatalogPersonalization.withCourse(snapshot,servicePrivateCatalog||serviceBaseCatalog,serviceBaseCatalog)
+      : snapshot;
+  }
   function saveCatalog(){
     if(!serviceRequireCustomization())return Promise.resolve({status:'unsaved',code:'SIGN_IN_REQUIRED'});
-    const job=saveCatalogCandidate(JSON.stringify(catalogSnapshot()));
+    const job=saveCatalogCandidate(JSON.stringify(personalCatalogSnapshot()));
     if(courseAccess)refreshCourseAccess();
     render();return job;
   }
@@ -1563,14 +1584,14 @@ W - k 6 j s`);
     return result;
   }
 
-  function catalogExportText(){return window.CatalogTransfer.write(catalogSnapshot());}
+  function catalogExportText(){return window.CatalogTransfer.write(personalCatalogSnapshot());}
   function downloadCatalog(){
     const url=URL.createObjectURL(new Blob([catalogExportText()],{type:'application/json'}));
     const link=document.createElement('a');link.href=url;link.download='melodiajest-catalog-'+new Date().toISOString().slice(0,10)+'.json';
     document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   async function importCatalogText(text,confirmReplace=snapshot=>confirm('Заменить текущий каталог копией из '+snapshot.lessons.length+' записей? Сначала скачай текущую копию. История прогресса и настройки устройства сохранятся.')){
-    if(!serviceRequireCustomization())return false;
+    if(!requireCatalogEditing('learning'))return false;
     if(catalogSaveSnapshot().needsUnloadGuard||catalogFileJobs){state.message='Сначала дождись подтверждения сохранения текущего каталога. При ошибке повтори сохранение; JSON доступен для резервной копии.';state.messageType='bad';render();return false;}
     let incoming;
     try{incoming=window.CatalogTransfer.read(text,pattern=>parsePattern(pattern).steps.length>0);}catch(error){state.message=error.message;state.messageType='bad';render();return false;}
@@ -1599,6 +1620,7 @@ W - k 6 j s`);
 
   function finishThemeDrag(dragThemeId,targetThemeId,after){
     if(!dragThemeId || !targetThemeId || dragThemeId===targetThemeId) return;
+    if(!requireCatalogEditing('learning'))return;
     const withoutDragged=[...themes].sort((a,b)=>a.order-b.order).filter(theme=>theme.id!==dragThemeId);
     const targetIndex=withoutDragged.findIndex(theme=>theme.id===targetThemeId);
     if(targetIndex<0) return;
@@ -1614,6 +1636,7 @@ W - k 6 j s`);
   function finishLessonDrag(dragLessonId,targetThemeId,targetLessonId=null,after=true){
     const lesson=lessons.find(item=>item.id===dragLessonId);
     if(!lesson || !themeById(targetThemeId)) return;
+    if(!requireCatalogEditing('learning'))return;
     let position;
     if(targetLessonId){
       if(targetLessonId===dragLessonId) return;
@@ -1740,7 +1763,7 @@ W - k 6 j s`);
 
 
   function openMidiConverter(){
-    if(!serviceRequireCustomization())return;
+    if(!requireCatalogEditing())return;
     saveUiScroll();
     state.editor={kind:'midi',fileName:'',mediaType:'',result:'',rhythm:null,progress:0,summary:'Выбери MIDI, MP3 или MP4. MIDI даст точные ноты и ритм; для аудио будет создан распознанный черновик, который можно проверить перед сохранением.',chordWindow:35,octaveShift:0,autoFit:true,audioBpm:90,audioNumerator:4,audioDenominator:4,audioSensitivity:.62,audioPolyphony:4,audioMinimumNoteMs:110};
     render();
@@ -1956,10 +1979,11 @@ W - k 6 j s`);
     render();
   }
 
-  function openThemeEditor(themeId=null){ if(!serviceRequireCustomization())return;saveSidebarScroll(); state.editor={kind:'theme',id:themeId}; render(); }
+  function openThemeEditor(themeId=null){ if(!requireCatalogEditing())return;saveSidebarScroll(); state.editor={kind:'theme',id:themeId}; render(); }
   function openLessonEditor(lessonId=null,themeId=null){
     if(serviceCourseOriginal&&state.lesson===serviceCourseOriginal&&!lessons.includes(state.lesson)){state.message="Это исходная учебная редакция для испытания. Личная версия сохранена: выбери её в каталоге для редактирования.";state.messageType="warn";render();return;}
-    if(!serviceRequireCustomization())return;
+    const lesson=lessonId?lessons.find(item=>item.id===lessonId):null;
+    if(!requireCatalogEditing(lesson?sectionOf(lesson):state.contentSection))return;
     if(serviceTemporaryLessons.has(lessonId)){state.message='Эта мелодия открыта для игры. Её личную редакцию меняют в разделе «Моя музыка». Для опубликованной версии создай собственную копию.';state.messageType='';render();return;}
     if(state.attemptMode==='memory'&&state.started&&!state.completed)state.attemptAssisted=true;
     saveSidebarScroll();
@@ -2013,7 +2037,7 @@ W - k 6 j s`);
   }
 
   function saveThemeFromEditor(){
-    if(!serviceRequireCustomization())return;
+    if(!requireCatalogEditing())return;
     const nameInput=document.getElementById('editor-theme-name');
     const orderInput=document.getElementById('editor-theme-order');
     const name=cleanThemeName(nameInput&&nameInput.value);
@@ -2021,6 +2045,7 @@ W - k 6 j s`);
     const requested=clampPosition(orderInput&&orderInput.value,themes.length+(state.editor.id?0:1));
     let theme=state.editor.id?themeById(state.editor.id):null;
     const contentKind=window.MusicCatalog.validKind(document.getElementById('editor-theme-kind')?.value);
+    if(contentKind!=='piece'&&!requireCatalogEditing('learning'))return;
     if(theme){theme.name=name;theme.contentKind=contentKind;}
     else{ theme={id:uid('theme'),name,order:themes.length+1,contentKind}; themes.push(theme); }
     moveThemeTo(theme.id,requested);
@@ -2031,7 +2056,7 @@ W - k 6 j s`);
   }
 
   function saveLessonFromEditor(){
-    if(!serviceRequireCustomization())return;
+    if(!requireCatalogEditing())return;
     const titleInput=document.getElementById('editor-lesson-title');
     const patternInput=document.getElementById('editor-lesson-pattern');
     const themeInput=document.getElementById('editor-lesson-theme');
@@ -2040,6 +2065,7 @@ W - k 6 j s`);
     const pattern=String(patternInput&&patternInput.value||'').trim();
     let themeId=String(themeInput&&themeInput.value||'');
     const contentKind=window.MusicCatalog.validKind(document.getElementById('editor-lesson-kind')?.value)||(state.contentSection==='pieces'?'piece':'exercise');
+    if(contentKind!=='piece'&&!requireCatalogEditing('learning'))return;
     const parsed=parsePattern(pattern);
     if(!title){ alert('Введите название урока.'); if(titleInput) titleInput.focus(); return; }
     if(themeId!=='__new_work__'&&!themeById(themeId)){ alert('Выберите тему.'); return; }
@@ -2085,6 +2111,7 @@ W - k 6 j s`);
   }
 
   function deleteThemeFromEditor(){
+    if(!requireCatalogEditing())return;
     const theme=themeById(state.editor&&state.editor.id);
     if(!theme) return;
     const themeLessons=lessons.filter(lesson=>lesson.themeId===theme.id);
@@ -2104,7 +2131,7 @@ W - k 6 j s`);
 
   function deleteLessonFromEditor(){
     const lesson=lessons.find(item=>item.id===(state.editor&&state.editor.id));
-    if(!lesson) return;
+    if(!lesson||!requireCatalogEditing(sectionOf(lesson)))return;
     if(lessons.length<=1){ alert('Нельзя удалить последний урок.'); return; }
     if(!confirm('Удалить урок «'+lesson.title+'»?')) return;
     lessons.splice(lessons.indexOf(lesson),1);
@@ -2457,7 +2484,7 @@ W - k 6 j s`);
     try{
       const url=new URL(location.href),query=trainerQuery(url);
       const view={section:state.contentSection,lesson:state.sectionEmpty?null:state.lesson.id};
-      const previousEntryKeys=['privateMelody','publication','challenge','attempt'];
+      const previousEntryKeys=['privateMelody','publication','challenge','attempt','editor'];
       if(!TRAINER_ROUTES&&mode==='replace'&&previousEntryKeys.some(key=>query.has(key)))return;
       if(mode==='push'&&!sectionOnly&&lessonNavigationTarget(query)===state.lesson&&sectionOf(state.lesson)===view.section)return;
       if(mode==='push'||!TRAINER_ROUTES||replaceLesson){
@@ -2513,7 +2540,7 @@ W - k 6 j s`);
   }
   function clearCatalogNotes(){cancelPendingGuideNotes();for(const midi of state.active)stopSound(midi);state.active.clear();state.pcPressedByCode={};state.mouseMidi=null;}
   function setContentSection(section,updateHistory=true){if(!['learning','pieces'].includes(section)||section===state.contentSection)return;rememberCatalogSelection();clearCatalogNotes();state.preparationSelection=null;state.preparationAttempt=null;resetLessonState(true);state.contentSection=section;state.lessonFilter='';state.sidebarScroll=0;state.sidebarFollowPending=true;restoreCatalogSelection();state.playbackBpm=lessonBpm(state.lesson);rememberCatalogSelection();state.message=section==='learning'?'Обучение: выбери упражнение для следующего навыка.':'Произведения: выбери музыку и разбирай её по фрагментам.';render();if(updateHistory)syncLessonNavigation('push',Boolean(TRAINER_ROUTES));}
-  function applyLessonSelection(l,updateHistory=true){if(courseLessonLocked(l))return false;saveSidebarScroll();rememberCatalogSelection();clearCatalogNotes();state.preparationSelection=null;state.preparationAttempt=null;state.lesson=l;state.contentSection=sectionOf(l);state.sectionEmpty=false;state.sidebarFollowPending=true;resetLessonState(true);if(!challengeEligible()||state.contentSection==='pieces')state.attemptMode='practice';rememberCatalogSelection();state.message=openResponsePractice()?'Сыграй знакомый вопрос, выдержи паузу и придумай свой ответ. Сверь его самостоятельно.':(state.contentSection==='pieces'?'Выбран фрагмент: ':'Выбран урок: ')+l.title+'. Нажми первую правильную клавишу.';render();if(updateHistory)syncLessonNavigation();return true;}
+  function applyLessonSelection(l,updateHistory=true,editorial=false){if(courseLessonLocked(l)&&!(editorial&&canEditCourse()))return false;saveSidebarScroll();rememberCatalogSelection();clearCatalogNotes();state.preparationSelection=null;state.preparationAttempt=null;state.lesson=l;state.contentSection=sectionOf(l);state.sectionEmpty=false;state.sidebarFollowPending=true;resetLessonState(true);if(!challengeEligible()||state.contentSection==='pieces')state.attemptMode='practice';rememberCatalogSelection();state.message=openResponsePractice()?'Сыграй знакомый вопрос, выдержи паузу и придумай свой ответ. Сверь его самостоятельно.':(state.contentSection==='pieces'?'Выбран фрагмент: ':'Выбран урок: ')+l.title+'. Нажми первую правильную клавишу.';render();if(updateHistory)syncLessonNavigation();return true;}
   function selectLesson(id){
     const lesson=lessons.find(item=>item.id===id);
     if(lesson&&!applyLessonSelection(lesson)){
@@ -3633,7 +3660,7 @@ W - k 6 j s`);
     return {ok:issues.length===0,lessonsChecked,notesChecked,fingeringNotesChecked,issues};
   }
   function calculateCurrentFingering(){
-    if(!serviceRequireCustomization())return;
+    if(!requireCatalogEditing())return;
     try{
       const plan=buildFingeringPlan(state.lesson); state.lesson.fingeringPlan=plan; state.lesson._autoFingeringPlan=plan;
       state.fingeringAudit=fingeringSelfCheck(state.lesson);
@@ -3811,7 +3838,7 @@ W - k 6 j s`);
       (dragEnabled?'':' Очисти строку поиска, чтобы включить.');
   }
   function catalogResultsHtml(){
-    const groups=filteredCatalog(),pieces=state.contentSection==='pieces',editable=serviceCanCustomize();
+    const groups=filteredCatalog(),pieces=state.contentSection==='pieces',editable=serviceCanCustomize()&&(pieces||canEditCourse());
     const sequential=!pieces&&sequentialCourse(),grouped=state.guidedPath||sequential;
     const showDrag=editable&&!pieces&&!grouped;
     const dragEnabled=showDrag&&!state.lessonFilter.trim();
@@ -3864,9 +3891,11 @@ W - k 6 j s`);
         <summary>Перенос каталога</summary>
         <p>JSON хранит ноты, порядок, аппликатуру и описания.</p>
         <button type="button" id="export-catalog" class="with-sticker">${sticker('download')}Скачать JSON</button>
-        <label for="import-catalog">Открыть копию JSON<input id="import-catalog" type="file" accept=".json,application/json"></label>
+        ${canEditCourse()?'<label for="import-catalog">Открыть копию JSON<input id="import-catalog" type="file" accept=".json,application/json"></label>':''}
       </details>
       ${pieces?'':'<div class="drag-tip">'+catalogDragTipHtml()+'</div>'}`:'';
+    const legacyExport=!editable&&serviceCatalogRaw
+      ? '<button type="button" id="export-catalog" class="with-sticker">'+sticker('download')+'Скачать личную копию JSON</button>' : '';
     return `<details class="catalog-options" ${catalogOptionsOpen?'open':''}>
       <summary class="with-sticker">${sticker('settings')}Настройки каталога</summary>
       <div class="catalog-options-body">
@@ -3878,7 +3907,7 @@ W - k 6 j s`);
         </label>${courseModeNotice?'<p class="hint" role="status">'+escapeHtml(courseModeNotice)+'</p>':''}`:''}
         <label class="catalog-option"><input id="follow-lessons" type="checkbox" ${state.sidebarFollow?'checked':''}>Прокручивать к выбранному ${pieces?'фрагменту':'уроку'}</label>
         ${pieces||sequentialCourse()?'':`<label class="catalog-option"><input id="guided-path" type="checkbox" ${state.guidedPath?'checked':''}>${PORTAL_SITE?'Группировать по учебным главам':'Учебный маршрут по навыкам'}</label>`}
-        ${authorTools}
+        ${authorTools}${legacyExport}
       </div>
     </details>`;
   }
@@ -3898,7 +3927,7 @@ W - k 6 j s`);
         </div>
       </header>
       <div id="catalog-results" class="lessons" role="region" aria-label="${pieces?'Список произведений':'Список уроков'}" tabindex="0"${deferResults?' data-deferred':''}>${deferResults?'':catalogResultsHtml()}</div>
-      ${catalogOptionsHtml(pieces,serviceCanCustomize())}
+      ${catalogOptionsHtml(pieces,serviceCanCustomize()&&(pieces||canEditCourse()))}
     </aside>`;
   }
   function bindCatalogResults(){
@@ -3908,7 +3937,7 @@ W - k 6 j s`);
     document.querySelectorAll('[data-lesson]').forEach(button=>button.onclick=()=>selectLesson(button.dataset.lesson));
     document.querySelectorAll('[data-edit-theme]').forEach(button=>button.onclick=(event)=>{event.stopPropagation();openThemeEditor(button.dataset.editTheme);});
     document.querySelectorAll('[data-edit-lesson]').forEach(button=>button.onclick=(event)=>{event.stopPropagation();openLessonEditor(button.dataset.editLesson);});
-    if(serviceCanCustomize())bindCatalogDragAndDrop();
+    if(serviceCanCustomize()&&canEditCourse())bindCatalogDragAndDrop();
   }
   function renderCatalogResults(){
     // A queued input event must still respect the authoritative privacy screens.
@@ -4516,18 +4545,23 @@ W - k 6 j s`);
       if(lessonNavigationReady||serviceAccountInvalidated)return;
       refreshCourseAccess();
       let blocked=false;
+      let editorialTarget=null;
       if(!servicePractice){
         restoreCatalogSelection();
         const query=trainerQuery(),requested=lessonNavigationTarget(query);
         const section=query.get('section');
         if(section==='pieces'||(TRAINER_ROUTES&&section==='learning'))setContentSection(section,false);
-        if(requested&&!applyLessonSelection(requested,false)){
+        const editorial=['lesson','review'].includes(query.get('editor'))&&serviceClient?.status().permissions?.chiefAdmin===true;
+        if(requested&&!applyLessonSelection(requested,false,editorial)){
           blocked=true;
           openCourseFallback();
+        }else if(requested&&editorial&&query.get('editor')==='lesson'&&sectionOf(requested)==='learning'){
+          editorialTarget=requested.id;
         }
       }
       lessonNavigationReady=true;
       syncLessonNavigation('replace',false,blocked);
+      if(editorialTarget)openLessonEditor(editorialTarget);
     }
     // Guest navigation can start from the bundled route while the public catalog loads.
     // An account first needs its saved route mode and verified lesson history.
@@ -4537,7 +4571,18 @@ W - k 6 j s`);
         onCourseProgress:()=>{refreshCourseAccess();render();},
         readTrainer:()=>({lessonId:state.lesson.id,fingerprint:window.PracticeAssessment.pianoSignature(state.lesson),mode:state.attemptMode,completed:state.completed,midiConnected:midiInputConnected(),openResponse:openResponsePractice()}),
         prepareTrainer:attempt=>{clearCatalogNotes();state.preparationSelection=null;state.preparationAttempt=null;state.rangeFull=true;state.rangeLesson=state.lesson.id;state.rangeStart=0;setAttemptMode(attempt.mode);state.playbackBpm=attempt.bpm;state.message='Серверная попытка открыта. Сыграй фразу на MIDI-пианино.';render();}});
-      try{await gamePlayer.load(selectOpeningLesson);}catch(error){state.message='Маршрут временно недоступен: '+error.message;state.messageType='warn';}
+      try{
+        await gamePlayer.load(()=>{
+          const edits=new Map((gamePlayer.status?.()?.course?.lessons||[]).filter(row=>row.textRevision>0).map(row=>[row.id,row]));
+          for(const lesson of serviceCourseOriginal?[...lessons,serviceCourseOriginal]:lessons){
+            const copy=edits.get(lesson.id);
+            if(!copy||sectionOf(lesson)!=='learning')continue;
+            Object.assign(lesson,{title:copy.title,description:copy.description});
+            if(lesson.learning)lesson.learning={...lesson.learning,goal:copy.goal};
+          }
+          selectOpeningLesson();
+        });
+      }catch(error){state.message='Маршрут временно недоступен: '+error.message;state.messageType='warn';}
     }
     selectOpeningLesson();
     refreshCourseAccess();

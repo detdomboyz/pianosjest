@@ -13,3 +13,24 @@ test('a source update that already contains an identical correction needs no des
 test('private removals do not delete source records and do not hide future lessons',()=>{const b=base(),c=copy(b);c.lessons.shift();const p=overlay(b,c);assert.deepEqual(p.lessons.removed,['a']);const next=copy(b);next.lessons.push({id:'new',themeId:'t',title:'Новое',description:'',pattern:'t',contentKind:'exercise'});const result=P.apply(next,p);assert.ok(result.ok);assert.deepEqual(result.snapshot.lessons.map(x=>x.id),['b','new']);assert.equal(b.lessons.length,2);});
 test('colliding personal IDs, removed sources and dangling theme references fail as explicit conflicts',()=>{const b=base(),c=copy(b);c.lessons.push({id:'new',themeId:'t',title:'Своё',description:'',pattern:'t',contentKind:'piece'});const p=overlay(b,c),next=copy(b);next.lessons.push({id:'new',themeId:'t',title:'Чужое новое',description:'',pattern:'u',contentKind:'exercise'});assert.equal(P.apply(next,p).conflicts[0].code,'PERSONAL_CATALOG_ID_CONFLICT');const changed=copy(b);changed.lessons[0].title='Личное';const gone=copy(b);gone.lessons.shift();assert.equal(P.apply(gone,overlay(b,changed)).conflicts[0].code,'PERSONAL_CATALOG_BASE_MISSING');const dangling=copy(b);dangling.lessons[0].themeId='missing';assert.equal(P.apply(b,overlay(b,dangling)).conflicts[0].code,'PERSONAL_CATALOG_THEME_MISSING');});
 test('malformed overlays cannot inject prototype fields, duplicate IDs or unsupported versions',()=>{const b=base(),p=overlay(b,b);assert.throws(()=>P.validate({...p,version:2}));const duplicate=copy(p);duplicate.lessons.order.push('a');assert.throws(()=>P.validate(duplicate));const attack=copy(p);attack.lessons.patches=[{id:'a',fields:[{key:'__proto__',before:{present:false},after:{present:true,value:{polluted:true}}}]}];assert.throws(()=>P.validate(attack));assert.equal({}.polluted,undefined);});
+
+test('students see source exercises and can still save their repertoire without losing earlier private edits',()=>{
+  const official=base();
+  official.themes.push({id:'c',name:'Курс',order:2,contentKind:'exercise'});
+  official.lessons.push({id:'lesson',themeId:'c',title:'Официальный урок',pattern:'q w',contentKind:'exercise'});
+  const personal=copy(official);
+  personal.lessons.find(row=>row.id==='lesson').title='Старый личный черновик';
+  personal.lessons.find(row=>row.id==='lesson').contentKind='piece';
+  personal.lessons.push({id:'private',themeId:'c',title:'Прежнее личное упражнение',pattern:'w q',contentKind:'exercise'});
+  personal.lessons.find(row=>row.id==='a').title='Личная мелодия';
+  const publicView=P.withCourse(personal,official,official);
+  assert.equal(publicView.lessons.find(row=>row.id==='lesson').title,'Официальный урок');
+  assert.ok(!publicView.lessons.some(row=>row.id==='private'));
+  assert.equal(publicView.lessons.find(row=>row.id==='a').title,'Личная мелодия');
+  const edited=copy(publicView);
+  edited.lessons.find(row=>row.id==='a').title='Обновлённая мелодия';
+  const next=P.withCourse(edited,personal,official);
+  assert.equal(next.lessons.find(row=>row.id==='lesson').title,'Старый личный черновик');
+  assert.ok(next.lessons.some(row=>row.id==='private'));
+  assert.equal(next.lessons.find(row=>row.id==='a').title,'Обновлённая мелодия');
+});

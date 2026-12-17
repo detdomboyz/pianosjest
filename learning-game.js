@@ -33,7 +33,7 @@
   function renderProgress(){
     const user=client.status().user,level=learning?.experience.portal.level;
     const linked=learning?.experience.portal.totalXp!=null;
-    window.MelodiaNavigation?.account(signedIn());
+    window.MelodiaNavigation?.account(signedIn(),client.status().permissions?.chiefAdmin);
     $('account-link-label').textContent=signedIn()?user.displayName:'Войти';
     $('account-link').href=signedIn()?'/account#profile':'/account';
     $('account-link').querySelector('use').setAttribute('href','stickers.svg#'+(signedIn()?'user':'login'));

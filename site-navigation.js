@@ -60,7 +60,8 @@
       return (section || query.get('section')) === 'pieces' ? '/trainer/pieces' : '/trainer/lessons';
     }
     if (['/account', '/account/', '/account.html'].includes(path)) {
-      const hash = ['#library', '#preferences', '#public-music'].includes(address.hash) ? address.hash : '#profile';
+      if (address.hash === '#marketing') return '/account#admin';
+      const hash = ['#library', '#preferences', '#public-music', '#admin'].includes(address.hash) ? address.hash : '#profile';
       return '/account' + hash;
     }
     if (new URLSearchParams(address.search).get('settings') === '1') return '/?settings=1';
@@ -106,7 +107,7 @@
     ]
   };
   const narrow = matchMedia('(max-width: 760px)');
-  let rail, list, identity, toggle, shade, page, section, destination, notifications;
+  let rail, list, identity, toggle, shade, page, section, destination, notifications, chiefAdmin=false;
   let catalogSlot, catalogToggle, onTrainerLayout;
   let user = false, group = 'root', currentGroup = 'root', railOpen = false, catalogMounted = false;
 
@@ -276,6 +277,7 @@
       const profile = navigate('Аккаунт', 'user', '/account#profile');
       profile.classList.add('portal-account');
       identity.append(shortcuts, profile);
+      if (chiefAdmin) identity.append(navigate('Администрирование', 'shield', '/account#admin'));
     } else {
       identity.append(navigate('Войти', 'login', '/account'), navigate('Вступить', 'join', '/account?mode=register'));
     }
@@ -378,10 +380,12 @@
     });
   }
 
-  function account(value) {
+  function account(value, admin) {
     const signedIn = Boolean(value);
-    if (signedIn === user) return;
+    const permission = signedIn && admin === true;
+    if (signedIn === user && permission === chiefAdmin) return;
     user = signedIn;
+    chiefAdmin = permission;
     if (rail) { render(); renderIdentity(); }
   }
 

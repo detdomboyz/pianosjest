@@ -57,5 +57,21 @@
     const themeIds=new Set(result.themes.map(row=>row.id));for(const row of result.lessons)if(!themeIds.has(row.themeId))conflicts.push({code:'PERSONAL_CATALOG_THEME_MISSING',id:row.id,key:'themeId'});
     return conflicts.length?{ok:false,conflicts,snapshot:null}:{ok:true,conflicts:[],snapshot:result};
   }
-  return Object.freeze({VERSION,KIND,MAX_BYTES,create,validate,apply,equivalent:(a,b)=>equal(clone(a),clone(b))});
+  function withCourse(pieces,course,official){
+    const courseIds=new Set(official.lessons.filter(row=>row.contentKind!=='piece').map(row=>row.id));
+    const lessons=new Map();
+    const themes=new Map();
+    const learning=course.lessons.filter(row=>row.contentKind!=='piece'||courseIds.has(row.id));
+    const learningThemes=new Set(learning.map(row=>row.themeId));
+    for(const row of course.themes)if(row.contentKind!=='piece'||learningThemes.has(row.id))themes.set(row.id,row);
+    for(const row of learning){lessons.set(row.id,row);courseIds.add(row.id);}
+    const repertoire=pieces.lessons.filter(row=>row.contentKind==='piece'&&!courseIds.has(row.id));
+    const pieceThemes=new Set(repertoire.map(row=>row.themeId));
+    for(const row of pieces.themes){
+      if((row.contentKind==='piece'||pieceThemes.has(row.id))&&!themes.has(row.id))themes.set(row.id,row);
+    }
+    for(const row of repertoire)lessons.set(row.id,row);
+    return {...pieces,themes:[...themes.values()],lessons:[...lessons.values()]};
+  }
+  return Object.freeze({VERSION,KIND,MAX_BYTES,create,validate,apply,withCourse,equivalent:(a,b)=>equal(clone(a),clone(b))});
 });

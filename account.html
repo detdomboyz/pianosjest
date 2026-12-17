@@ -161,6 +161,52 @@
       <form id="password-form"><label>Текущий пароль<input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required></label><label>Новый пароль<input id="new-password" name="password" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label><button type="submit" class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#key"></use></svg>Изменить пароль</button></form>
     </section>
   </div>
+  <section id="admin-workspace" class="management" aria-labelledby="admin-title" hidden>
+    <header class="management-header">
+      <h1 id="admin-title" class="with-sticker"><svg class="sticker" width="24" height="24" aria-hidden="true"><use href="stickers.svg#shield"></use></svg>Администрирование</h1>
+      <nav id="admin-tabs" class="workspace-nav" aria-label="Управление сайтом">
+        <a href="#admin">Уроки курса</a><a href="#marketing">Маркетинг</a>
+      </nav>
+    </header>
+    <div id="admin-denied" hidden><p>Доступ открыт главному администратору.</p><a href="#profile">Открыть профиль</a></div>
+    <section id="admin" aria-label="Редактор курса" hidden>
+      <div class="management-course">
+        <div class="management-index">
+          <label for="admin-lesson-search">Найти урок<input type="search" id="admin-lesson-search" placeholder="Название, глава или номер урока"></label>
+          <p id="admin-course-status" class="help" role="status"></p>
+          <ul id="admin-lesson-list" class="management-lessons" aria-label="Уроки курса"></ul>
+          <button type="button" id="admin-lesson-more" hidden>Показать ещё</button>
+        </div>
+        <form id="admin-lesson-form" class="management-editor" hidden>
+          <div class="section-head">
+            <div><h2 id="admin-lesson-editor-title">Редактор урока</h2><p id="admin-lesson-edition" class="help"></p></div>
+            <a id="admin-lesson-preview" href="/trainer/lessons">Открыть урок</a>
+          </div>
+          <label>Название<input id="admin-lesson-title" maxlength="200" required></label>
+          <label>Цель занятия<textarea id="admin-lesson-goal" maxlength="500" rows="2"></textarea></label>
+          <label>Описание и инструкции<textarea id="admin-lesson-description" maxlength="4000" rows="7"></textarea></label>
+          <div class="actions">
+            <button type="submit" class="primary with-sticker" id="admin-publish-text" disabled><svg class="sticker" width="24" height="24" aria-hidden="true"><use href="stickers.svg#send"></use></svg>Опубликовать текст</button>
+            <a id="admin-lesson-notes" href="/trainer/lessons">Редактировать ноты в черновике</a>
+          </div>
+          <p id="admin-text-status" class="help" role="status" aria-live="polite"></p>
+          <button type="button" id="admin-reload-editor" hidden>Загрузить опубликованный текст</button>
+        </form>
+      </div>
+    </section>
+    <section id="marketing" aria-labelledby="marketing-title" hidden>
+      <div class="section-head">
+        <h2 id="marketing-title">Аудитория и активность</h2>
+        <label for="marketing-period">Период<select id="marketing-period"><option value="7">7 дней</option><option value="30" selected>30 дней</option></select></label>
+      </div>
+      <p class="help" id="marketing-status" role="status"></p>
+      <dl id="marketing-metrics" class="management-metrics" hidden></dl>
+      <div id="marketing-registrations" hidden>
+        <h3>Регистрации по дням</h3>
+        <ol class="management-days" id="marketing-days"></ol>
+      </div>
+    </section>
+  </section>
   <section id="public-music" hidden aria-labelledby="public-title"><h2 id="public-title" class="with-sticker"><svg class="sticker sticker-badge" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#community"></use></svg>Музыка сообщества</h2><p>Версии, которые авторы явно открыли для всех.</p><div id="public-list" class="melody-list"></div><button type="button" id="more-public" hidden class="with-sticker"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#more"></use></svg>Показать ещё</button></section>
 </main>
 <dialog id="publish-dialog" aria-labelledby="publish-title"><form id="publish-form"><h2 id="publish-title">Опубликовать мелодию для всех</h2><p>Общедоступными станут ноты, описание, музыкальные метаданные, источник и твоё имя для публикаций. Личные настройки и логин не публикуются.</p><details><summary>Проверить полный снимок публикации</summary><pre id="publication-preview"></pre></details><label>На каком основании можно публиковать эту музыку?<textarea id="publication-rights" rows="3" minlength="10" maxlength="2000" required></textarea></label><label class="check"><input id="publication-confirm" type="checkbox" required>У меня есть право публиковать эту музыку и описание.</label><p id="publish-status" role="status" aria-live="polite"></p><div class="actions"><button class="with-sticker primary" type="submit"><svg class="sticker" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="stickers.svg#send"></use></svg>Опубликовать для всех</button><button type="button" id="cancel-publish">Отмена</button></div></form></dialog>

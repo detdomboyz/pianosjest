@@ -3,6 +3,7 @@
   const $=id=>document.getElementById(id);
   window.MelodiaNavigation?.mount('account');
   const accountSections=['profile','library','preferences','security','feedback'];
+  const managementSections=['admin','marketing'];
   const autoSsoKey='melodiajest-auto-sso-v1';
   const ssoLaunchKey='melodiajest-sso-launch-v1';
   let providerIntent=0;
@@ -13,11 +14,23 @@
     recover:{title:'Восстановить доступ',lead:'Введи логин и резервный код, чтобы задать новый пароль.',action:'Сохранить новый пароль',icon:'key'}
   };
   let captchaBundle, captchaWidget, captchaProof='', captchaMode='', captchaRevision=0;
+  let adminLessons=null,adminSelected=null,adminLimit=24,adminDirty=false,adminOperation=null,adminLoading=false,adminSaving=false,
+    adminAccess=false,marketingRequest=0,marketingPeriod=null;
   const client=window.MelodiaService.create({fetch:window.fetch.bind(window),storage:window.localStorage,locks:navigator.locks,channelFactory:typeof BroadcastChannel==='function'?()=>new BroadcastChannel('melodiajest-auth-v1'):null,
-    onStatus:s=>{if(s.notice)message(s.notice);$('pending-export').hidden=!s.pending||s.locked;},onAccountChange:()=>{
+    onStatus:s=>{
+      if(s.notice)message(s.notice);
+      $('pending-export').hidden=!s.pending||s.locked;
+      if(adminAccess!==s.permissions.chiefAdmin){
+        adminAccess=s.permissions.chiefAdmin;
+        if(!adminAccess)clearAdministration();
+        window.MelodiaNavigation?.account(Boolean(s.user&&!s.locked),adminAccess);
+        if(loadedAccount!==null)renderWorkspace();
+      }
+    },onAccountChange:()=>{
       $('private-workspace').hidden=true;$('recovery-result').hidden=true;$('recovery-code').value='';
       $('auth').hidden=false;$('logout').hidden=true;$('account-intro').hidden=true;$('pieces-nav').hidden=true;
       window.MelodiaNavigation?.account(false);workspaceReady=false;
+      $('admin-workspace').hidden=true;clearAdministration();
       setAuth('login');message('Аккаунт в другой вкладке изменился. Войди заново.');clearPrivateView();loadedAccount=null;
     }});
   function element(tag,text,attrs={}){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;for(const[key,value]of Object.entries(attrs)){if(key==='class')node.className=value;else node.setAttribute(key,String(value));}return node;}
@@ -163,19 +176,132 @@
     if(!login)loadCaptcha();
   }
   function clearPrivateView(){items.clear();$('melody-list').replaceChildren();$('feedback-list').replaceChildren();$('feedback-form').reset();$('password-form').reset();$('preferences-form').reset();$('profile-form').reset();$('profile-form').hidden=$('profile-numbers').hidden=true;$('profile-status').textContent='';clearEditor();$('composer').hidden=true;preferenceBase=profileBase=null;publicLoaded=false;}
+  function clearAdministration(){
+    adminLessons=adminSelected=adminOperation=null;
+    adminLimit=24;adminDirty=adminLoading=adminSaving=false;marketingPeriod=null;marketingRequest++;
+    $('admin-lesson-search').value='';
+    $('admin-lesson-list').replaceChildren();$('admin-lesson-form').reset();$('admin-lesson-form').hidden=true;
+    $('marketing-metrics').replaceChildren();$('marketing-metrics').hidden=true;
+    $('marketing-days').replaceChildren();$('marketing-registrations').hidden=true;
+  }
+  function canManage(owner=client.status().user?.id){
+    const state=client.status();
+    return Boolean(owner&&state.user?.id===owner&&!state.locked&&state.permissions.chiefAdmin);
+  }
+  function renderAdminLessons(){
+    const query=$('admin-lesson-search').value.trim().toLocaleLowerCase('ru-RU');
+    const list=$('admin-lesson-list');
+    const lessons=(adminLessons||[]).filter(lesson=>[lesson.title,lesson.stageTitle,lesson.id].join(' ').toLocaleLowerCase('ru-RU').includes(query));
+    list.replaceChildren(...lessons.slice(0,adminLimit).map(lesson=>{
+      const button=element('button',undefined,{type:'button','aria-pressed':String(lesson.id===adminSelected?.id)});
+      button.append(element('strong',lesson.title),element('small',lesson.stageTitle,{class:'help'}));
+      button.onclick=()=>{
+        if(adminSaving||lesson.id===adminSelected?.id)return;
+        if(adminDirty&&!confirm('Открыть другой урок и удалить несохранённые правки текста?'))return;
+        selectAdminLesson(lesson);renderAdminLessons();$('admin-lesson-title').focus();
+      };
+      const row=element('li');row.append(button);return row;
+    }));
+    $('admin-course-status').textContent=lessons.length?'Найдено уроков '+lessons.length:'Уроки не найдены.';
+    $('admin-lesson-more').hidden=lessons.length<=adminLimit;
+  }
+  function selectAdminLesson(lesson){
+    adminSelected=lesson;
+    adminDirty=false;adminOperation=null;
+    $('admin-lesson-form').hidden=false;$('admin-publish-text').disabled=true;
+    $('admin-reload-editor').hidden=true;$('admin-text-status').textContent='';
+    $('admin-lesson-editor-title').textContent=lesson.title;
+    $('admin-lesson-edition').textContent=lesson.publishedAt
+      ? 'Опубликовано '+new Date(lesson.publishedAt).toLocaleString('ru-RU') : 'Редакция курса из сборки';
+    $('admin-lesson-title').value=lesson.title;
+    $('admin-lesson-goal').value=lesson.goal||'';
+    $('admin-lesson-description').value=lesson.description||'';
+    const url=window.MelodiaRoutes.trainerUrl({section:'learning',lesson:lesson.id});
+    $('admin-lesson-preview').href=url+'?editor=review';
+    $('admin-lesson-notes').href=url+'?editor=lesson';
+  }
+  async function loadAdminCourse({reload=false}={}){
+    const owner=client.status().user?.id;
+    if(!canManage(owner)||adminLoading||adminLessons&&!reload)return;
+    adminLoading=true;
+    $('admin-course-status').textContent='Загружаем уроки…';
+    try{
+      const {lessons}=await client.api('/admin/course');
+      if(!canManage(owner))return;
+      const selected=lessons.find(item=>item.id===adminSelected?.id)||lessons[0];
+      adminLessons=lessons;
+      if(selected)selectAdminLesson(selected);
+      renderAdminLessons();
+    }catch(error){if(canManage(owner))$('admin-course-status').textContent=error.message;}
+    finally{if(canManage(owner))adminLoading=false;}
+  }
+  async function loadMarketing(){
+    const owner=client.status().user?.id;
+    const days=$('marketing-period').value;
+    if(!canManage(owner)||marketingPeriod===days)return;
+    marketingPeriod=days;
+    const request=++marketingRequest;
+    const status=$('marketing-status');
+    status.textContent='Загружаем статистику…';
+    $('marketing-metrics').hidden=$('marketing-registrations').hidden=true;
+    try{
+      const report=await client.api('/admin/marketing?days='+days);
+      if(request!==marketingRequest||!canManage(owner))return;
+      const format=new Intl.NumberFormat('ru-RU');
+      const metrics=[
+        ['Новые аккаунты',report.registrations],['Пользователи с MIDI-попытками',report.activeLearners],
+        ['Зачтённые попытки',report.passedAttempts],['Новые открытые мелодии',report.publications]
+      ];
+      $('marketing-metrics').replaceChildren(...metrics.map(([label,count])=>{
+        const group=element('div');group.append(element('dt',label),element('dd',format.format(count)));return group;
+      }));
+      $('marketing-metrics').hidden=false;
+      const max=Math.max(1,...report.daily.map(day=>day.registrations));
+      $('marketing-days').replaceChildren(...report.daily.slice().reverse().map(day=>{
+        const row=element('li'),date=element('time',day.date.slice(8)+'.'+day.date.slice(5,7),{datetime:day.date});
+        const track=element('span',undefined,{class:'management-bar','aria-hidden':'true'}),bar=element('span');
+        bar.style.width=(day.registrations/max*100)+'%';
+        track.append(bar);
+        row.append(date,track,element('span',format.format(day.registrations)));
+        return row;
+      }));
+      $('marketing-registrations').hidden=report.registrations===0;
+      status.textContent=report.registrations?'Даты регистрации показаны по UTC.':'За этот период новых аккаунтов нет.';
+    }catch(error){
+      if(request===marketingRequest&&canManage(owner)){marketingPeriod=null;status.textContent=error.message;}
+    }
+  }
+  function showAdministration(view,signedIn){
+    $('admin-workspace').hidden=!view||!signedIn;
+    if(!view||!signedIn)return;
+    const permitted=canManage();
+    $('admin-denied').hidden=permitted;
+    $('admin-tabs').hidden=!permitted;
+    for(const id of managementSections)$(id).hidden=!permitted||view!==id;
+    for(const tab of $('admin-tabs').querySelectorAll('a')){
+      if(tab.hash==='#'+view)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');
+    }
+    if(permitted){
+      if(view==='admin')void loadAdminCourse();
+      else void loadMarketing();
+    }
+  }
   function renderWorkspace(){
     const state=client.status(),signedIn=Boolean(state.user)&&!state.locked,showPublic=location.hash==='#public-music';
     const destination=location.hash.slice(1),section=accountSections.includes(destination)?destination:'profile';
+    const administration=managementSections.includes(destination)?destination:null;
     $('auth').hidden=signedIn||showPublic;
-    $('account-intro').hidden=!signedIn||showPublic;
-    $('private-workspace').hidden=!signedIn||!workspaceReady||showPublic;
+    $('account-intro').hidden=!signedIn||showPublic||Boolean(administration);
+    $('private-workspace').hidden=!signedIn||!workspaceReady||showPublic||Boolean(administration);
     $('public-music').hidden=!showPublic;
     for(const id of accountSections)$(id).hidden=id!==section;
     for(const tab of document.querySelectorAll('[data-workspace-tabs] a')){
       if(tab.hash==='#'+section)tab.setAttribute('aria-current','page');
       else tab.removeAttribute('aria-current');
     }
+    showAdministration(administration,signedIn);
     if(showPublic)document.title='Мелодии сообщества — melodiajest';
+    else if(administration&&signedIn)document.title=(administration==='admin'?'Администрирование':'Маркетинг')+' — melodiajest';
     else if(signedIn)document.title='Мой аккаунт — melodiajest';
     else document.title=authKind==='login'?authViews.login.title:authViews[authKind].title+' — melodiajest';
     providerVisibility(state);
@@ -188,13 +314,13 @@
     $('auth-wait').hidden=true;workspaceReady=false;
     $('logout').hidden=$('pieces-nav').hidden=!signedIn;
     $('identity').textContent=signedIn?state.user.displayName:'';
-    window.MelodiaNavigation?.account(signedIn);
+    window.MelodiaNavigation?.account(signedIn,state.permissions.chiefAdmin);
     $('libreta-link').hidden=!state.sso.enabled||state.sso.linked||state.locked;
     $('libreta-linked').hidden=!state.sso.linked;
     $('praicer-link').hidden=!state.sso.praicer?.enabled||state.sso.praicer.linked||state.locked;
     $('praicer-linked').hidden=!state.sso.praicer?.linked;
     $('password-form').hidden=!state.passwordEnabled;
-    if(loadedAccount!==(state.user?.id||null)){clearPrivateView();loadedAccount=state.user?.id||null;}
+    if(loadedAccount!==(state.user?.id||null)){clearPrivateView();clearAdministration();loadedAccount=state.user?.id||null;}
     renderWorkspace();
     if(signedIn){
       const results=await Promise.allSettled([loadLibrary(),loadFeedback(),loadPreferences(),loadProfile(state.user.id)]);
@@ -329,10 +455,56 @@
     showRecovery(result.recoveryCode);await workspace();message(kind==='register'?'Аккаунт создан. Сохрани резервный код.':'Вход выполнен.');
   });});
   const logout=()=>void busy($('auth-form'),async()=>{
-    if(dirty)throw Error('Сначала сохрани или скачай черновик мелодии.');await client.logout();recoveryCode='';$('recovery-result').hidden=true;$('recovery-code').value='';clearEditor();$('composer').hidden=true;await workspace();setAuth('login',{navigate:true});message('Вы вышли из аккаунта.');
+    if(dirty)throw Error('Сначала сохрани или скачай черновик мелодии.');
+    if(adminDirty)throw Error('У текста урока есть несохранённые правки. Сохрани их в разделе администрирования.');
+    await client.logout();recoveryCode='';$('recovery-result').hidden=true;$('recovery-code').value='';clearEditor();$('composer').hidden=true;await workspace();setAuth('login',{navigate:true});message('Вы вышли из аккаунта.');
     try{localStorage.setItem(autoSsoKey,'signed-out');}catch{}
   });
   $('logout').addEventListener('click',logout);$('workspace-logout').addEventListener('click',logout);
+  $('admin-lesson-search').addEventListener('input',()=>{if(canManage()&&adminLessons){adminLimit=24;renderAdminLessons();}});
+  $('admin-lesson-more').addEventListener('click',()=>{if(canManage()&&adminLessons){adminLimit+=24;renderAdminLessons();}});
+  $('admin-lesson-form').addEventListener('input',()=>{
+    if(!adminSelected||!canManage())return;
+    adminDirty=$('admin-lesson-title').value.trim()!==adminSelected.title||
+      $('admin-lesson-goal').value.trim()!==(adminSelected.goal||'')||
+      $('admin-lesson-description').value.trim()!==(adminSelected.description||'');
+    adminOperation=null;
+    $('admin-publish-text').disabled=!adminDirty;
+  });
+  $('admin-reload-editor').addEventListener('click',()=>{
+    if(!adminDirty||confirm('Загрузить опубликованный текст и удалить несохранённые правки?'))void loadAdminCourse({reload:true});
+  });
+  $('admin-lesson-form').addEventListener('submit',async event=>{
+    event.preventDefault();
+    const form=event.currentTarget,fields=[...form.querySelectorAll('input,textarea')];
+    const owner=client.status().user?.id,lesson=adminSelected,save=$('admin-publish-text'),status=$('admin-text-status');
+    if(!canManage(owner)||!lesson||!adminDirty||save.disabled)return;
+    adminOperation??=crypto.randomUUID();
+    save.disabled=adminSaving=true;
+    for(const field of fields)field.readOnly=true;
+    form.setAttribute('aria-busy','true');
+    status.textContent='Публикуем текст…';
+    try{
+      const updated=await client.api('/admin/course/'+encodeURIComponent(lesson.id),{method:'PUT',data:{
+        title:$('admin-lesson-title').value,goal:$('admin-lesson-goal').value,description:$('admin-lesson-description').value,
+        expectedRevision:lesson.textRevision,operationId:adminOperation
+      }});
+      if(!canManage(owner))return;
+      adminLessons=adminLessons.map(item=>item.id===updated.id?updated:item);
+      if(adminSelected?.id===updated.id){selectAdminLesson(updated);status.textContent='Текст опубликован в курсе.';}
+      renderAdminLessons();
+    }catch(error){
+      if(!canManage(owner)||adminSelected?.id!==lesson.id)return;
+      status.textContent=error.message;
+      $('admin-reload-editor').hidden=error.code!=='REVISION_CONFLICT';
+    }finally{
+      adminSaving=false;
+      form.removeAttribute('aria-busy');
+      for(const field of fields)field.readOnly=false;
+      if(canManage(owner))save.disabled=!adminDirty;
+    }
+  });
+  $('marketing-period').addEventListener('change',()=>void loadMarketing());
   $('download-recovery').addEventListener('click',()=>download('melodiajest-recovery.txt','melodiajest\nЛогин: '+client.status().user.username+'\nРезервный код: '+recoveryCode+'\nНе публикуйте этот файл.\n'));
   $('recovery-done').addEventListener('click',()=>{$('recovery-result').hidden=true;$('recovery-code').value='';recoveryCode='';});
   $('new-melody').addEventListener('click',()=>openEditor());$('cancel-melody').addEventListener('click',()=>{if(dirty&&!confirm('Закрыть черновик? Несохранённое можно сначала скачать в JSON.'))return;clearEditor();$('composer').hidden=true;$('new-melody').focus();});
@@ -382,7 +554,7 @@
   });});
   $('more-public').addEventListener('click',()=>void loadPublic().catch(errorMessage));
   $('pending-export').addEventListener('click',()=>download('melodiajest-private-pending.json',client.pendingExport()));
-  window.addEventListener('beforeunload',event=>{if(dirty||client.status().pending){event.preventDefault();event.returnValue='';}});
+  window.addEventListener('beforeunload',event=>{if(dirty||adminDirty||client.status().pending){event.preventDefault();event.returnValue='';}});
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void client.checkSession();});
   window.addEventListener('hashchange',renderWorkspace);
   (async()=>{

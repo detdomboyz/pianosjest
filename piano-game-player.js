@@ -125,7 +125,7 @@
     }
     function mount(){
       const status=client.status();
-      root.MelodiaNavigation?.account(Boolean(status.user&&!status.locked));
+      root.MelodiaNavigation?.account(Boolean(status.user&&!status.locked),status.permissions?.chiefAdmin);
       const main=document.querySelector('main.main');if(!main)return;
       const portalHost=document.getElementById('portal-practice-game');
       if(portalHost){

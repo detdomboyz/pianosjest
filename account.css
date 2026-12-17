@@ -406,3 +406,34 @@
     white-space: nowrap;
   }
 }
+.management { max-width: 1340px; margin-inline: auto; }
+.management-header { display: flex; flex-flow: row wrap; max-width: none; align-items: baseline; justify-content: space-between; gap: 12px 24px; padding: 0 0 14px; border-bottom: 1px solid var(--line); }
+.management-header h1 { margin: 0; font-size: clamp(1.65rem, 3vw, 2.4rem); }
+.management-header .workspace-nav { gap: 6px; margin: 0; padding: 0; border: 0; }
+.management-header .workspace-nav a { padding: 9px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; }
+.management-header .workspace-nav a:is(:hover,[aria-current="page"]) { background: var(--surface-2); color: var(--accent); }
+.management-course { display: grid; grid-template-columns: minmax(205px, 340px) minmax(0, 1fr); gap: 24px; align-items: start; }
+.management-index { min-width: 0; }
+.management-index input { width: 100%; }
+.management-lessons { list-style: none; padding: 0; margin: 8px 0; max-height: min(52dvh, 550px); overflow: auto; }
+.management-lessons button { display: grid; width: 100%; gap: 3px; text-align: left; padding: 10px 12px; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--text); overflow-wrap: anywhere; }
+.management-lessons button:is(:hover,[aria-pressed="true"]) { background: var(--surface-2); }
+.management-lessons button[aria-pressed="true"] { border-inline-start: 2px solid var(--accent); color: var(--accent); }
+.management-editor { border-inline-start: 1px solid var(--line); padding-inline-start: 24px; }
+.management-editor .section-head { align-items: start; }
+.management-editor textarea { width: 100%; min-height: 64px; resize: vertical; }
+#marketing > .section-head label { min-width: 110px; }
+.management-metrics { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(150px,100%),1fr)); gap: 14px; padding-block: 16px; border-block: 1px solid var(--line); }
+.management-metrics div { display: flex; flex-direction: column-reverse; gap: 3px; }
+.management-metrics dt { color: var(--muted); font-size: .9rem; }
+.management-metrics dd { margin: 0; font-size: clamp(1.45rem,3vw,2.1rem); font-variant-numeric: tabular-nums; }
+.management-days { list-style: none; margin: 0; padding: 0 8px 0 0; display: grid; gap: 4px; max-width: 820px; max-height: 52dvh; overflow: auto; }
+.management-days li { display: grid; grid-template-columns: 72px minmax(30px,1fr) 40px; align-items: center; gap: 10px; padding-block: 4px; font-variant-numeric: tabular-nums; }
+.management-days li > span:last-child { text-align: end; }
+.management-bar { height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.management-bar > span { display: block; height: 100%; background: var(--accent); }
+@media (max-width: 740px) {
+  .management-course { grid-template-columns: minmax(0,1fr); gap: 18px; }
+  .management-editor { border-inline-start: 0; border-top: 1px solid var(--line); padding-inline-start: 0; padding-block-start: 12px; }
+  .management-lessons { max-height: 28dvh; }
+}

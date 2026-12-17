@@ -34,6 +34,8 @@ function config(input) {
     const origin = new URL(input.origin || 'http://127.0.0.1:63370');
     const development = input.development === true;
     S.check(origin.origin === (input.origin || origin.origin) && (origin.protocol === 'https:' || (development && origin.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname))), 500, 'ORIGIN_CONFIG', 'Укажи канонический HTTPS-адрес сервиса.');
+    S.check(!input.chiefAdminSubject || /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(input.chiefAdminSubject),
+        500, 'ADMIN_CONFIG', 'Некорректная настройка главного администратора.');
     const dataDir = path.resolve(input.dataDir);
     fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
     const actual = fs.realpathSync(dataDir);
@@ -149,8 +151,14 @@ async function createService(input) {
         }
         return { raw, session, user: session?.user_id ? (await store.getUser(session.user_id)) : null };
     }
-    function sessionResult(user, raw, methods = {}) {
+    async function isChiefAdmin(user){
+        if(!user||!options.chiefAdminSubject)return false;
+        const [owner]=await store.identityOwners([{issuer:libretaIssuer,subject:options.chiefAdminSubject}]);
+        return owner===user.id;
+    }
+    async function sessionResult(user, raw, methods = {}) {
         return { serviceVersion: 1, user, csrfToken: S.csrf(secret, raw), passwordEnabled: methods.password === true,
+            permissions: { chiefAdmin: await isChiefAdmin(user) },
             registration: { kind: 'username-password', recovery: 'one-time-code' },
             captcha: { enabled: Boolean(captcha) },
             sso: { enabled: Boolean(libreta), linked: methods.libreta === true, linking: 'explicit-authenticated-link',
@@ -166,7 +174,7 @@ async function createService(input) {
             (await store.revokeSession(oldRaw)); (await store.newSession(raw, user.id, now()));
             return methods;
         },user.id);
-        send(res, 200, { ...sessionResult(user, raw, methods), ...extra }, { 'Set-Cookie': cookie(raw) });
+        send(res, 200, { ...await sessionResult(user, raw, methods), ...extra }, { 'Set-Cookie': cookie(raw) });
     }
     function requireWritable() {
         S.check(options.maintenanceReadOnly !== true, 503, 'MAINTENANCE_READ_ONLY', 'Обновление сервиса: чтение доступно, сохранение скоро возобновится. Твой черновик остаётся у тебя.');
@@ -327,12 +335,12 @@ async function createService(input) {
             const old = (await authenticate(req));
             if (old.session) {
                 const methods = old.user ? await store.accountMethods(old.user.id, libretaIssuer, praicerIssuer) : undefined;
-                return send(res, 200, sessionResult(old.user, old.raw, methods));
+                return send(res, 200, await sessionResult(old.user, old.raw, methods));
             }
             (await rate(req, 'session', 120, 3600));
             const raw = S.token();
             (await store.newSession(raw, null, now()));
-            return send(res, 200, sessionResult(null, raw), { 'Set-Cookie': cookie(raw) });
+            return send(res, 200, await sessionResult(null, raw), { 'Set-Cookie': cookie(raw) });
         }
         if (req.method === 'GET' && route === '/auth/challenge') {
             S.check(captcha, 404, 'NOT_FOUND', 'Проверка безопасности не подключена.');
@@ -459,6 +467,18 @@ async function createService(input) {
         }
         const mutation = req.method !== 'GET';
         const auth = (await authenticate(req, { required: true, mutation }));
+        if(route==='/admin'||route.startsWith('/admin/')){
+            S.check(await isChiefAdmin(auth.user),403,'CHIEF_ADMIN_REQUIRED','Доступ открыт главному администратору.');
+            if(req.method==='GET'&&route==='/admin/course')return send(res,200,await game.adminCourse());
+            if(req.method==='GET'&&route==='/admin/marketing')return send(res,200,await game.marketing(url.searchParams.get('days')||'30',now()));
+            const courseTarget=/^\/admin\/course\/([a-zA-Z0-9_-]{1,160})$/.exec(route);
+            if(courseTarget){
+                S.check(req.method==='PUT',405,'METHOD','Используй публикацию с номером редакции.');
+                await rate(req,'course-text-publish',60,3600,auth.user.id);
+                return send(res,200,await game.publishCourseText(auth.user.id,courseTarget[1],await body(req,32768),now()));
+            }
+            return send(res,404,{error:{code:'NOT_FOUND',message:'Раздел не найден.'}});
+        }
         if(route==='/learning/state'&&req.method==='GET')return send(res,200,await game.state(auth.user.id));
         if(route==='/learning/history'&&req.method==='GET')return send(res,200,await game.history(auth.user.id));
         if(route==='/learning/profile'){
@@ -572,6 +592,7 @@ if (require.main === module) {
         throw Error('Explicit data directory and canonical origin are required');
     const database=process.env.MELODIA_POSTGRES_CONFIG?new PostgresDatabase(require('./db-config.cjs').loadPostgresConfig(process.env.MELODIA_POSTGRES_CONFIG)):undefined;
     createService({ development, database, dataDir: process.env.MELODIA_SERVICE_DATA_DIR, origin: process.env.MELODIA_SERVICE_ORIGIN,
+        chiefAdminSubject: process.env.MELODIA_CHIEF_ADMIN_LIBRETA_SUBJECT,
         captchaEnabled: process.env.MELODIA_CAPTCHA_ENABLED === '1',
         libreta: process.env.MELODIA_LIBRETA_SSO_CLIENT_SECRET ? {clientSecret: process.env.MELODIA_LIBRETA_SSO_CLIENT_SECRET,
             issuer: process.env.MELODIA_LIBRETA_ORIGIN, socket:process.env.MELODIA_LIBRETA_SOCKET} : undefined,

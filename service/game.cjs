@@ -6,6 +6,8 @@ const {loadCourse}=require('./course.cjs'),{eventsInput,grade}=require('./game-g
 const {check}=S;
 const publicationEdition='publication-v1';
 const publicationKey=id=>'publication:'+id;
+const courseTextKind='course-text:';
+const DAY_MS=24*60*60*1000;
 function createGame(store,registry=loadCourse()){
   const q=store.statement,atomic=store.atomic,{course,byId,lesson,publicLesson}=registry;
   async function preferences(owner){const row=await q('SELECT * FROM learning_preferences WHERE user_id=?').get(owner);return row?{courseMode:row.course_mode,ratingSystem:row.rating_system,revision:row.revision}:{courseMode:'sequential',ratingSystem:'ten',revision:0};}
@@ -124,7 +126,68 @@ function createGame(store,registry=loadCourse()){
     return {items:rows.map(row=>({id:row.id,title:JSON.parse(row.raw).entry.title,likes:Number(row.likes)}))};
   }
   async function ratingsSummary(){const rows=await q('SELECT lesson_id,edition_version,SUM(canonical_units) AS total,count(*) AS n FROM lesson_ratings WHERE active=1 GROUP BY lesson_id,edition_version').all();return new Map(rows.filter(row=>byId.get(row.lesson_id)?.editionVersion===row.edition_version).map(row=>[row.lesson_id,Ratings.average(Number(row.total),row.n)]));}
-  async function publicCourse(){const ratings=await ratingsSummary();return {version:1,policyVersion:1,sha256:course.contentSha256,counts:course.counts,route:course.route,lessons:course.lessons.map(row=>({...publicLesson(row),rating:ratings.get(row.id)||null}))};}
+  async function latestCourseTexts(id){
+    const records=id
+      ? await q('SELECT response_raw FROM game_operation_receipts WHERE kind=?').all(courseTextKind+id)
+      : await q('SELECT response_raw FROM game_operation_receipts WHERE kind LIKE ?').all(courseTextKind+'%');
+    const latest=new Map();
+    for(const {response_raw:raw} of records){
+      const copy=JSON.parse(raw);
+      if(copy.revision>(latest.get(copy.id)?.revision||0))latest.set(copy.id,copy);
+    }
+    return latest;
+  }
+  function publishedCopy(row,copy){
+    return copy?{title:copy.title,description:copy.description,goal:copy.goal,textRevision:copy.revision}
+      :{title:row.title,description:row.description,goal:row.goal,textRevision:0};
+  }
+  async function adminCourse(){
+    const latest=await latestCourseTexts();
+    return {lessons:course.lessons.map(row=>({id:row.id,stageTitle:row.stageTitle,
+      ...publishedCopy(row,latest.get(row.id)),publishedAt:latest.get(row.id)?.publishedAt||null}))};
+  }
+  async function publishCourseText(owner,id,input,now){
+    S.exactFields(input,['title','description','goal','expectedRevision','operationId']);
+    const row=lesson(id);
+    const text={
+      title:V.text(input.title,200,1).trim(),
+      description:V.text(input.description,4000).trim(),
+      goal:V.text(input.goal,500).trim()
+    };
+    const expected=V.revision(input.expectedRevision);
+    // The operation receipt is also the immutable editorial revision. Its
+    // author, revision check and idempotent result are saved in one transaction.
+    return operation(owner,courseTextKind+id,input,now,async()=>{
+      const latest=(await latestCourseTexts(id)).get(id);
+      const revision=latest?.revision||0;
+      check(revision===expected,409,'REVISION_CONFLICT','Урок уже обновлён. Открой опубликованную редакцию перед своим сохранением.');
+      return {id,stageTitle:row.stageTitle,...text,revision:revision+1,textRevision:revision+1,publishedAt:now};
+    });
+  }
+  async function publicCourse(){
+    const ratings=await ratingsSummary();
+    const latest=await latestCourseTexts();
+    return {version:1,policyVersion:1,sha256:course.contentSha256,counts:course.counts,route:course.route,
+      lessons:course.lessons.map(row=>{
+        const copy=latest.get(row.id);
+        return {...publicLesson(row),...(copy?publishedCopy(row,copy):{}),rating:ratings.get(row.id)||null};
+      })};
+  }
+  async function marketing(period,now){
+    check(period==='7'||period==='30',400,'MARKETING_PERIOD','Выбери 7 или 30 дней.');
+    const days=Number(period),lastDay=Math.floor(now/DAY_MS),firstDay=lastDay-days+1,since=firstDay*DAY_MS,until=now+1;
+    const registrations=await q('SELECT CAST(created_at / 86400000 AS BIGINT) AS day,COUNT(*) AS n FROM users WHERE created_at>=? AND created_at<? GROUP BY CAST(created_at / 86400000 AS BIGINT)').all(since,until);
+    const activity=await q('SELECT COUNT(DISTINCT owner_id) AS n FROM learning_attempts WHERE submitted_at>=? AND submitted_at<?').get(since,until);
+    const passed=await q("SELECT COUNT(*) AS n FROM learning_attempts WHERE status='passed' AND submitted_at>=? AND submitted_at<?").get(since,until);
+    const published=await q('SELECT COUNT(*) AS n FROM publications WHERE visible=1 AND created_at>=? AND created_at<?').get(since,until);
+    const byDay=new Map(registrations.map(row=>[Number(row.day),Number(row.n)]));
+    return {days,asOf:now,registrations:registrations.reduce((total,row)=>total+Number(row.n),0),
+      activeLearners:Number(activity.n),passedAttempts:Number(passed.n),publications:Number(published.n),
+      daily:Array.from({length:days},(_,index)=>{
+        const day=firstDay+index;
+        return {date:new Date(day*DAY_MS).toISOString().slice(0,10),registrations:byDay.get(day)||0};
+      })};
+  }
   function checkVersion(row,input){check(input.musicVersion===row.musicVersion&&input.editionVersion===row.editionVersion,409,'LESSON_CHANGED','Урок обновился. Перезагрузи его перед новой попыткой.');}
   async function start(owner,input,now){
     S.exactFields(input,['lessonId','musicVersion','editionVersion','mode','nonce','operationId']);
@@ -222,6 +285,6 @@ function createGame(store,registry=loadCourse()){
     });
   }
   async function history(owner){const rows=await q('SELECT id,lesson_id,music_version,edition_version,status,started_at,submitted_at,result_raw FROM learning_attempts WHERE owner_id=? ORDER BY started_at DESC,id LIMIT 50').all(owner);return {items:rows.map(row=>({id:row.id,lessonId:row.lesson_id,musicVersion:row.music_version,editionVersion:row.edition_version,status:row.status,startedAt:row.started_at,submittedAt:row.submitted_at,result:row.result_raw?JSON.parse(row.result_raw):null}))};}
-  return {course,registry,preferences,savePreferences,publicCourse,state,profile,saveProfile,leaderboard,publicationReactions,savePublicationLike,publicationRanks,start,submit,cancel,attempt,rating,saveRating,comments,createComment,updateComment,history};
+  return {course,registry,preferences,savePreferences,publicCourse,adminCourse,publishCourseText,marketing,state,profile,saveProfile,leaderboard,publicationReactions,savePublicationLike,publicationRanks,start,submit,cancel,attempt,rating,saveRating,comments,createComment,updateComment,history};
 }
 module.exports={createGame};
