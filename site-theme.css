@@ -191,6 +191,23 @@ body[data-coral][data-portal-page="trainer"] { background: var(--surface); }
 .portal-rail-catalog .lessons { overscroll-behavior: contain; }
 .portal-rail-catalog .theme-row { position: static; padding: 5px 0; }
 .portal-rail-catalog .catalog-options[open] > .catalog-options-body { max-height: 29dvh; overflow: auto; }
+.catalog-course-mode {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: .83rem;
+}
+.catalog-course-mode select { width: 100%; min-width: 0; }
+.catalog-course-hint {
+  margin: 8px 0 0;
+  padding: 8px 4px;
+  align-items: flex-start;
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.4;
+}
+.catalog-course-hint .sticker { flex-shrink: 0; }
+.catalog-completed { color: #a4e4c9; }
 @media (min-width: 761px) {
   [data-portal-page="trainer"] .portal-rail { width: var(--trainer-rail-width); }
   [data-portal-page="trainer"].portal-menu-open :is(#app,.portal-menu-bar) { margin-inline-start: var(--trainer-rail-width); }

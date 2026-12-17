@@ -4,7 +4,7 @@ const A='detail-p-eighth-rest-middle-ring-left-g-01',B='detail-p-left-g-position
 // Delay the dependency used by the real boot; no browser navigation code is
 // copied here. The corresponding successful12s HTTP delay is exercised in CUA.
 async function pending(challenge=false){
- let app,index=0,release,reject,entered;const entries=[{url:'https://melodiajest.test/trainer.html?lesson='+A+(challenge?'&challenge=1':'')+'&qa=keep#score',state:{outside:'opaque'}}],calls=[],events=new Map(),data=new Map();
+ let app,index=0,release,reject,entered;const entries=[{url:'https://melodiajest.test/trainer.html?lesson='+A+(challenge?'&challenge=1':'')+'&qa=keep#score',state:{outside:'opaque'}}],calls=[],events=new Map(),data=new Map([['melodiajest-guest-course-mode-v1','free']]);
  const loading=new Promise((resolve,fail)=>{release=resolve;reject=fail;}),started=new Promise(resolve=>{entered=resolve;});
  const location={get href(){return entries[index].url;},get search(){return new URL(this.href).search;},protocol:'https:'};
  const history={get state(){return entries[index].state;},replaceState(state,_title,url){calls.push('replace');entries[index]={url,state};},pushState(state,_title,url){calls.push('push');entries.splice(index+1);entries.push({url,state});index++;}};

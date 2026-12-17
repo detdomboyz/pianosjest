@@ -33,6 +33,7 @@ function loadApp(options={}) {
     catalogSnapshot, applyCatalogSnapshot, challengeEligible, completeLesson, handleNoteOn, handleNoteOff,
     resetLessonState, practiceRange, setPracticeRange, practiceFragmentHtml, checkCurrentRhythm, loadLearningProgress, learningContractHtml, filteredCatalog, nextLesson,previewSoundDurationMs,openLessonEditor,
     setContentSection,selectLesson,sectionLessons,loadCatalogWorkspace,restoreCatalogSelection,catalogNavigationHtml,piecePracticeHtml,rememberCatalogSelection,
+    setCourseMode,lessonNeighbors,
     loadUiPreferences,saveUiPreferences,learningMaterialHtml,setLearningMaterialMode,bindLearningMaterialControls,restoreSidebarPosition,autoFitKeyboardWidth,
     loadCatalog,saveCatalog,connectMidi,connectMidiBridgeEvents,launchMidiKeyboardProgram,selectMidiInput,refreshMidiDevices,portalMidiSettingsHtml,portalGuideControlsHtml,
     catalogSaveSnapshot,retryCatalogSave,catalogSaveNoticeHtml,persistBrowserCatalog,

@@ -1,7 +1,7 @@
 (function(root){
   'use strict';
   const sticker=name=>root.MelodiaStickers?.markup(name)||'';
-  function create({client,readTrainer,prepareTrainer,onCatalogOpen,onOutcome}){
+  function create({client,readTrainer,prepareTrainer,onCatalogOpen,onOutcome,onCourseProgress}){
     let course=null,learning=null,result=null,notice='',preparing=false,focusResult=false;
     let resultGeneration=0;
     const routes=root.MelodiaRoutes;
@@ -10,7 +10,39 @@
     const capture=root.MelodiaLearning.create({client,requireLocks:true,onChange(){mount();}}),escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const current=()=>course?.lessons.find(row=>row.id===readTrainer().lessonId);
     function active(){const saved=capture.status().pending,t=readTrainer();return capture.status().ready&&saved?.attempt.lessonId===t.lessonId&&saved.attempt.gradeFingerprint===t.fingerprint;}
-    async function load(){course=await client.api('/course',{publicRequest:true});if(client.status().user){learning=await client.api('/learning/state');try{capture.read();const id=new URLSearchParams(root.location.search).get('attempt');if(id&&/^[a-f0-9-]{36}$/.test(id)){const saved=await client.api('/learning/attempts/'+id);if(saved.lessonId===readTrainer().lessonId&&saved.result)result=saved.result;}}catch(error){notice=error.message;}}root.document.body.classList.add('game-player');mount();}
+    async function load(selectOpeningLesson){
+      const signedIn=Boolean(client.status().user);
+      [course,learning]=await Promise.all([client.api('/course',{publicRequest:true}),signedIn?client.api('/learning/state'):null]);
+      selectOpeningLesson?.();
+      if(signedIn&&!client.status().locked){
+        try{
+          capture.read();
+          const id=new URLSearchParams(root.location.search).get('attempt');
+          if(id&&/^[a-f0-9-]{36}$/.test(id)){
+            const saved=await client.api('/learning/attempts/'+id);
+            if(saved.lessonId===readTrainer().lessonId&&saved.result)result=saved.result;
+          }
+        }catch(error){notice=error.message;}
+      }
+      root.document.body.classList.add('game-player');
+      mount();
+    }
+    async function setCourseMode(mode){
+      if(!learning)throw Error('Настройки курса пока не загрузились. Попробуй ещё раз.');
+      const {ratingSystem,revision}=learning.preferences;
+      try{
+        const preferences=await client.api('/learning/preferences',{method:'PUT',data:{
+          courseMode:mode,ratingSystem,expectedRevision:revision,operationId:crypto.randomUUID()
+        }});
+        learning={...learning,preferences};
+      }catch(error){
+        if(error.code==='REVISION_CONFLICT'){
+          learning=await client.api('/learning/state');
+          onCourseProgress?.();
+        }
+        throw error;
+      }
+    }
     async function start(){
       if(preparing)return;
       if(!client.status().user){root.location.href='/account';return;}
@@ -39,7 +71,7 @@
         const saved=await capture.submit(input);
         if(resultGeneration===generation){result=saved;focusResult=true;}
         notice='Результат сохранён в аккаунте.';
-        try{learning=await client.api('/learning/state');}catch{notice='Результат сохранён. Обновление маршрута пока недоступно.';}
+        try{learning=await client.api('/learning/state');onCourseProgress?.();}catch{notice='Результат сохранён. Обновление маршрута пока недоступно.';}
         return saved;
       }
       catch(error){notice=error.message+' Запись сохранена для повтора отправки.';throw error;}finally{mount();}
@@ -57,7 +89,7 @@
       void start().catch(error=>{notice=error.message;mount();});
       return true;
     }
-    async function recover(){const restored=await capture.recover();if(restored?.result){result=restored.result;focusResult=true;notice='Сохранение подтверждено сервером.';learning=await client.api('/learning/state');}else if(restored?.expired){notice='Срок попытки закончился; сервер подтвердил, что результата нет. Можно скачать запись и отменить попытку.';}else if(restored?.attempt){const t=readTrainer();if(restored.attempt.lessonId===t.lessonId&&restored.attempt.gradeFingerprint===t.fingerprint){preparing=true;try{prepareTrainer(restored.attempt);}finally{preparing=false;}notice='Попытка восстановлена. Начни фразу сначала.';}else notice='Незавершённая попытка относится к другому уроку. Можно отменить её.';}mount();}
+    async function recover(){const restored=await capture.recover();if(restored?.result){result=restored.result;focusResult=true;notice='Сохранение подтверждено сервером.';learning=await client.api('/learning/state');onCourseProgress?.();}else if(restored?.expired){notice='Срок попытки закончился; сервер подтвердил, что результата нет. Можно скачать запись и отменить попытку.';}else if(restored?.attempt){const t=readTrainer();if(restored.attempt.lessonId===t.lessonId&&restored.attempt.gradeFingerprint===t.fingerprint){preparing=true;try{prepareTrainer(restored.attempt);}finally{preparing=false;}notice='Попытка восстановлена. Начни фразу сначала.';}else notice='Незавершённая попытка относится к другому уроку. Можно отменить её.';}mount();}
     function exportCopy(){const text=capture.exportPending(),url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='melodiajest-private-attempt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
     function resultDetails(row){
       const xp=result.xp,metrics=result.metrics,passed=result.passed;
@@ -146,7 +178,7 @@
       bind('game-start',start);bind('game-try-again',async()=>{result=null;await start();});bind('game-recover',recover);bind('game-export',exportCopy);bind('game-cancel',async()=>{const saved=await capture.cancel();if(saved?.result){result=saved.result;focusResult=true;}notice=saved?.result?.passed?'Результат уже был сохранён сервером.':'Незавершённая попытка отменена.';mount();});
       if(focusResult&&!portalHost){document.getElementById('game-result-title')?.focus({preventScroll:true});focusResult=false;}
     }
-    return {load,mount,active,complete,resetLocal,retryResult,invalidateAccount:()=>capture.releaseOwnership(),status:()=>({learning,result,pending:capture.status().pending}),start};
+    return {load,mount,active,complete,resetLocal,retryResult,setCourseMode,invalidateAccount:()=>capture.releaseOwnership(),status:()=>({course,learning,result,pending:capture.status().pending}),start};
   }
   root.PianoGamePlayer={create};
 })(typeof window==='object'?window:globalThis);

@@ -83,6 +83,108 @@ test('history traversal in memory does not create learning hints or a new result
  const b=browser();await b.boot();b.app.selectLesson(B);b.app.state.attemptMode='memory';b.app.state.learningMaterialMode='expanded';b.go(-1);assert.equal(b.app.state.lesson.id,A);assert.equal(b.app.state.attemptMode,'memory');assert.equal(b.app.learningMaterialHtml(),'');assert.doesNotMatch(b.app.sidebarHtml(),/data-lesson=|data-learning-prerequisite/);
 });
 
+function courseBrowser({address='',guest=new Map(),account=null,musicVersion}={}){
+ const currentCourse=require('../service/course-registry.json');
+ const storageFor=values=>({getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)});
+ const accountValues=account?.values??guest,clock={now:100};
+ const client={
+  storage:storageFor(accountValues),status:()=>({user:account?{id:'course-fixture'}:null,locked:false}),
+  async init(){},async getObject(){return {raw:null};}
+ };
+ let learning=account?{preferences:{courseMode:account.mode||'sequential'},progress:musicVersion?[{lessonId:'course01-01',musicVersion}]:[]}:null;
+ const gamePlayer={create(){return {
+  async load(select){select();},active:()=>false,resetLocal(){},
+  status:()=>({course:currentCourse,learning}),
+  async setCourseMode(mode){learning={...learning,preferences:{courseMode:mode}};}
+ };}};
+ const app=loadApp({events:true,clock,serviceClient:client,gamePlayer,storage:storageFor(guest),
+  search:address,console:{log(){},warn(){},error(){}},
+  timers:{setTimeout(){return 1;},clearTimeout(){},setInterval(){return 1;},clearInterval(){}}});
+ function playFirstLesson({errors=0}={}){
+  for(let i=0;i<errors;i++){app.handleNoteOn(61);app.handleNoteOff(61);}
+  for(const beat of [0,1,2,3,5,6,7,8]){
+   clock.now=100+beat*60000/54;
+   app.handleNoteOn(60,'t');
+   clock.now+=1000;
+   app.handleNoteOff(60);
+  }
+ }
+ return {app,guest,playFirstLesson};
+}
+
+const visibleCourseIds=app=>Array.from(app.filteredCatalog().flatMap(group=>group.lessons.map(lesson=>lesson.id)));
+
+test('the piano course opens just the first step and blocks Next, direct URLs and catalog selection',async()=>{
+ const {app}=courseBrowser({address:'?section=learning&lesson=course01-03'});
+ await app.boot();
+ assert.equal(app.state.lesson.id,'course01-01');
+ assert.deepEqual(visibleCourseIds(app),['course01-01']);
+ assert.equal(app.lessonNeighbors().nextLocked,true);
+ app.nextLesson();
+ assert.equal(app.state.lesson.id,'course01-01');
+ app.selectLesson('course01-02');
+ assert.equal(app.state.lesson.id,'course01-01');
+ assert.match(app.sidebarHtml(),/Доступ к урокам/);
+ assert.match(app.portalHeroHtml(true),/После прохождения урока/);
+});
+
+test('only a successful full practice opens the next lesson and the same browser can resume or repeat',async()=>{
+ const session=courseBrowser();
+ await session.app.boot();
+ session.playFirstLesson({errors:3});
+ assert.equal(session.app.state.completed,true);
+ assert.deepEqual(visibleCourseIds(session.app),['course01-01']);
+ session.app.resetLessonState();
+ session.playFirstLesson();
+ assert.deepEqual(visibleCourseIds(session.app),['course01-01','course01-02']);
+ assert.equal(session.app.lessonNeighbors().next.id,'course01-02');
+ assert.equal(Object.keys(session.app.state.learningProgress).length,0);
+ session.app.nextLesson();
+ session.app.selectLesson('course01-01');
+ assert.equal(session.app.state.lesson.id,'course01-01');
+ const reopened=courseBrowser({guest:session.guest});
+ await reopened.app.boot();
+ assert.equal(reopened.app.state.lesson.id,'course01-02');
+ assert.deepEqual(visibleCourseIds(reopened.app),['course01-01','course01-02']);
+});
+
+test('free choice persists for the guest and re-enabling the sequence does not unlock unplayed steps',async()=>{
+ const session=courseBrowser();
+ await session.app.boot();
+ await session.app.setCourseMode('free');
+ session.app.selectLesson('course01-03');
+ assert.equal(session.app.state.lesson.id,'course01-03');
+ const reopened=courseBrowser({guest:session.guest,address:'?section=learning&lesson=course01-03'});
+ await reopened.app.boot();
+ assert.equal(reopened.app.state.lesson.id,'course01-03');
+ assert.ok(visibleCourseIds(reopened.app).length>3);
+ await reopened.app.setCourseMode('sequential');
+ assert.equal(reopened.app.state.lesson.id,'course01-01');
+ assert.deepEqual(visibleCourseIds(reopened.app),['course01-01']);
+ reopened.app.setContentSection('pieces');
+ assert.ok(visibleCourseIds(reopened.app).length>1);
+ assert.doesNotMatch(reopened.app.sidebarHtml(),/catalog-course-mode/);
+});
+
+test('account progress resumes a verified score edition without adopting guest practice or preferences',async()=>{
+ const lesson=require('../service/course-registry.json').lessons.find(item=>item.id==='course01-01');
+ const visitor=courseBrowser();
+ await visitor.app.boot();
+ visitor.playFirstLesson();
+ await visitor.app.setCourseMode('free');
+ const account={values:new Map()};
+ const old=courseBrowser({guest:visitor.guest,account,musicVersion:'old'});
+ await old.app.boot();
+ assert.deepEqual(visibleCourseIds(old.app),['course01-01']);
+ const verified=courseBrowser({guest:visitor.guest,account,musicVersion:lesson.musicVersion});
+ await verified.app.boot();
+ assert.deepEqual(visibleCourseIds(verified.app),['course01-01','course01-02']);
+ assert.equal(verified.app.state.lesson.id,'course01-02');
+ await verified.app.setCourseMode('free');
+ verified.app.selectLesson('course01-03');
+ assert.equal(verified.app.state.lesson.id,'course01-03');
+});
+
 test('navigation preserves every complete built-in record, canonical server edition, order and musical baseline',()=>{
  const baseline=require('./fixtures/piano-before-navigation-history-v1.json'),b=browser();b.app.selectLesson(A);b.app.selectLesson(B);b.app.setContentSection('pieces');b.app.nextLesson();b.app.setContentSection('learning');
  const cohortIds=new Set(baseline.fullRecords.map(l=>l.id));assert.deepEqual(Array.from(b.app.lessons.filter(l=>cohortIds.has(l.id)),l=>({id:l.id,sha256:sha(JSON.stringify(l))})),baseline.fullRecords);assert.equal(b.app.lessons.length,require('./fixtures/piano-curriculum-counts.json').catalogRecords);assert.equal(sha(JSON.stringify(assertPreservedThemes(b.app.themes,require('./fixtures/piano-before-c-first-inversion-right-v1.json').themes))),baseline.themesSha256);
