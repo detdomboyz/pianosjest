@@ -17,8 +17,21 @@ test('actual open-response MIDI,bridge,keyboard and virtual inputs do not create
 test('an unsupported declared response and a forced challenge mode cannot start or award a result',()=>{
  const app=loadApp({events:true,timers}),l=fixtureLesson(app);l.learning.practiceProtocol.version=99;app.setTestLesson(l);app.state.attemptMode='challenge';const before=JSON.stringify(app.state.learningProgress);app.handleNoteOn(64,'midi');app.handleNoteOff(64);assert.equal(app.challengeEligible(),false);assert.equal(app.state.started,false);assert.equal(app.state.errors,0);assert.equal(app.state.attemptEvents.length,0);assert.equal(app.completeLesson(),false);assert.equal(app.state.completed,false);assert.equal(JSON.stringify(app.state.learningProgress),before);assert.match(app.currentNoteHtml(),/недоступ|поврежд|не поддерж/i);assert.doesNotMatch(app.currentNoteHtml(),/C4|D4|E4/);
 });
-test('an ordinary prepared lesson keeps its expected-note error and advancement behavior',()=>{
- const app=loadApp({events:true,timers});app.setTestLesson(app.lessons.find(l=>l.id==='course02-02'));assert.equal(app.challengeEligible(),true);app.handleNoteOn(61,'midi');app.handleNoteOff(61);assert.equal(app.state.errors,1);assert.equal(app.state.stepIndex,0);app.handleNoteOn(60,'midi');app.handleNoteOff(60);assert.equal(app.state.stepIndex,1);assert.ok(app.state.attemptEvents.length>0);
+test('an ordinary prepared lesson checks notes from its first correct press',()=>{
+ const app=loadApp({events:true,timers});
+ app.setTestLesson(app.lessons.find(l=>l.id==='course02-02'));
+ assert.equal(app.challengeEligible(),true);
+ app.handleNoteOn(61,'midi');
+ app.handleNoteOff(61);
+ assert.equal(app.state.errors,0);
+ assert.equal(app.state.stepIndex,0);
+ app.handleNoteOn(60,'midi');
+ app.handleNoteOff(60);
+ assert.equal(app.state.stepIndex,1);
+ app.handleNoteOn(61,'midi');
+ app.handleNoteOff(61);
+ assert.equal(app.state.errors,1);
+ assert.equal(app.state.stepIndex,1);
 });
 test('the actual keyboard suppresses fixed targets during free input and the display escapes labels',()=>{
  const keyboard={innerHTML:''},root={innerHTML:''},doc={documentElement:{style:{setProperty(){}}},addEventListener(){},getElementById:id=>({'app':root,'keyboard-root':keyboard})[id]||null,querySelector(){return null;},querySelectorAll(){return[];}};

@@ -101,12 +101,17 @@ function courseBrowser({address='',guest=new Map(),account=null,musicVersion}={}
   search:address,console:{log(){},warn(){},error(){}},
   timers:{setTimeout(){return 1;},clearTimeout(){},setInterval(){return 1;},clearInterval(){}}});
  function playFirstLesson({errors=0}={}){
-  for(let i=0;i<errors;i++){app.handleNoteOn(61);app.handleNoteOff(61);}
   for(const beat of [0,1,2,3,5,6,7,8]){
    clock.now=100+beat*60000/54;
    app.handleNoteOn(60,'t');
    clock.now+=1000;
    app.handleNoteOff(60);
+   if(beat===0){
+    for(let i=0;i<errors;i++){
+     app.handleNoteOn(61);
+     app.handleNoteOff(61);
+    }
+   }
   }
  }
  return {app,guest,playFirstLesson};
@@ -133,6 +138,7 @@ test('only a successful full practice opens the next lesson and the same browser
  await session.app.boot();
  session.playFirstLesson({errors:3});
  assert.equal(session.app.state.completed,true);
+ assert.equal(session.app.state.errors,3);
  assert.deepEqual(visibleCourseIds(session.app),['course01-01']);
  session.app.resetLessonState();
  session.playFirstLesson();

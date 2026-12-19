@@ -265,6 +265,73 @@ test('ordinary MIDI notes are played and the connect action comes back after unp
   assert.doesNotMatch(app.portalHeroHtml(true),/id="midi-btn"/);
 });
 
+test('only the first target note starts the lesson and its recording',async()=>{
+  const {app,press,release,clock}=midiPortalFixture();
+  await app.connectMidi();
+  for(let i=0;i<5;i++){
+    press(74);
+    release(74);
+  }
+  app.handleNoteOn(app.KEY_MAP.d,'d');
+  app.handleNoteOff(app.KEY_MAP.d);
+  app.handleNoteOn(62);
+  assert.equal(app.state.active.has(62),true,'a warm-up note can still be played');
+  assert.equal(app.state.started,false);
+  assert.equal(app.state.stepIndex,0);
+  assert.equal(app.state.timer,null);
+  assert.equal(app.state.attemptBpm,0);
+  assert.equal(app.state.errors,0);
+  assert.equal(app.lessonStatusText(),'Ожидание');
+  assert.equal(app.state.attemptEvents.length,0);
+
+  clock.now+=100;
+  press(60);
+  assert.equal(app.state.started,true);
+  assert.equal(app.state.startAt,clock.now);
+  assert.equal(app.state.stepIndex,1);
+  assert.equal(app.state.errors,0);
+  assert.equal(app.lessonStatusText(),'Идёт урок');
+  app.handleNoteOff(62);
+  assert.equal(app.state.attemptEvents.length,1,'releasing a warm-up note is outside the recording');
+  assert.equal(app.state.attemptEvents[0].midi,60);
+  release(60);
+  press(74);
+  release(74);
+  assert.equal(app.state.errors,1,'a wrong note during the lesson counts');
+  assert.deepEqual(Array.from(app.state.attemptEvents,event=>[event.type,event.midi]),[
+    ['on',60],['off',60],['on',74],['off',74]
+  ]);
+  app.resetLessonState();
+  press(74);
+  release(74);
+  assert.equal(app.state.errors,0);
+  assert.equal(app.state.attemptEvents.length,0);
+});
+
+test('any required note of an opening chord can start a memory attempt',async()=>{
+  const {app,press,release}=midiPortalFixture();
+  await app.connectMidi();
+  app.setTestLesson(app.makeLesson('opening-chord','test','Аккорд','','[ty] u'));
+  app.state.attemptMode='memory';
+  press(65);
+  assert.equal(app.state.started,false);
+  assert.equal(app.state.errors,0);
+  press(62);
+  assert.equal(app.state.started,true);
+  assert.equal(app.state.stepIndex,0);
+  release(65);
+  press(67);
+  release(67);
+  assert.equal(app.state.errors,1);
+  press(60);
+  assert.equal(app.state.stepIndex,1,'both required notes finish the chord');
+  release(62);
+  release(60);
+  assert.deepEqual(Array.from(app.state.attemptEvents,event=>[event.type,event.midi]),[
+    ['on',62],['on',67],['off',67],['on',60],['off',62],['off',60]
+  ]);
+});
+
 test('a hidden lesson ignores 800 MIDI keypresses and remains ready when visible again',async()=>{
   const {app,casio,press,release,clock,visibility}=midiPortalFixture();
   await app.connectMidi();

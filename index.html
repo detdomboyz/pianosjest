@@ -3244,8 +3244,11 @@ W - k 6 j s`);
       return;
     }
     maybeCompleteEnding();
+    const step=currentStep();
+    const expected=step?stepMidiList(step):[];
     const fresh=!state.completed&&!state.active.has(midi),at=performance.now();
-    if(fresh){
+    const playingLesson=state.started||(fresh&&expected.includes(midi));
+    if(fresh&&playingLesson){
       if(!state.attemptBpm){
         state.attemptBpm=state.playbackBpm||lessonBpm(state.lesson);
         state.attemptMidiSource=sourceKey;
@@ -3253,15 +3256,13 @@ W - k 6 j s`);
       }
       const fromMidi=sourceKey.startsWith('midi');
       state.attemptEvents.push({type:'on',midi,at,source:fromMidi?'midi':'manual'});
-      if(PORTAL_SITE&&state.attemptMode!=='memory')scorePresses.set(midi,{at,step:state.stepIndex,fromMidi});
+      scorePresses.set(midi,{at,step:state.stepIndex,fromMidi});
     }
     if(state.playbackVisualActive)stopPlayback(false);
     state.active.add(midi); playSound(midi);
     if(checkMidiControlCombo(sourceKey))return;
-    if(fresh)noteDuringScoreRest(midi,at);
-    const step=currentStep();
-    if(!step||state.completed||state.awaitingRelease){renderKeyboardOnly();return;}
-    const expected=stepMidiList(step);
+    if(fresh&&playingLesson)noteDuringScoreRest(midi,at);
+    if(!playingLesson||!step||state.completed||state.awaitingRelease){renderKeyboardOnly();return;}
     if(step.type==='chord'){
       if(expected.includes(midi)){
         startTimer(); state.matchedChord.add(midi);
@@ -3296,7 +3297,8 @@ W - k 6 j s`);
       releaseMidiControlLock(); renderKeyboardOnly(); return;
     }
     const at=performance.now();
-    if(!state.completed&&state.attemptEvents.length)state.attemptEvents.push({type:'off',midi,at});
+    // Record a release only if its attack was part of this attempt.
+    if(!state.completed&&scorePresses.has(midi))state.attemptEvents.push({type:'off',midi,at});
     releaseScorePress(midi,at);
     state.active.delete(midi); state.matchedChord.delete(midi);
     finishReleasedPhrase(); maybeCompleteEnding();
