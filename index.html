@@ -2854,7 +2854,8 @@ W - k 6 j s`);
   const GUIDE_MIDI={combo:[41,42,43],up:48,down:50};
   const GUIDE_MIDI_CHORD_WINDOW_MS=80;
   const midiGuidePending=new Set(),midiGuideConsumed=new Set(),midiInputNotes=new Set();
-  let midiGuideTimer=null;
+  let midiGuideTimer=null,midiInputReadyAt=0;
+  function portalMidiInForeground(){return document.visibilityState==='visible'&&document.hasFocus();}
   function midiChordLabel(control){return control.combo.map(note=>noteName(note).replace('#','♯')).join(' + ');}
   function canOpenPortalGuide(){return !state.sectionEmpty&&state.attemptMode!=='memory'&&!state.editor&&!serviceAccountInvalidated;}
   function takePendingGuideNotes(){
@@ -2868,7 +2869,9 @@ W - k 6 j s`);
     for(const note of takePendingGuideNotes())midiGuideConsumed.add(note);
   }
   function flushPendingGuideNotes(){
-    for(const note of takePendingGuideNotes())playMidiInputNote(note);
+    const notes=takePendingGuideNotes();
+    if(!portalMidiInForeground())return;
+    for(const note of notes)playMidiInputNote(note);
   }
   function handleGuideMidi(midi,pressed){
     if(!pressed){
@@ -2911,6 +2914,8 @@ W - k 6 j s`);
   }
   function handleMidiInputMessage(event){
     if(serviceAccountInvalidated)return;
+    // Web MIDI timestamps reception, so packets queued before focus returned stay out of the lesson.
+    if(PORTAL_SITE&&(!portalMidiInForeground()||!(event.timeStamp>=midiInputReadyAt)))return;
     const [status,midi,velocity]=event.data;
     const kind=status&0xf0;
     if(!Number.isInteger(midi)||midi<0||midi>127||!(kind===0x80||kind===0x90))return;
@@ -2930,6 +2935,29 @@ W - k 6 j s`);
     }
     midiInputNotes.clear();
     releaseMidiControlLock();
+  }
+  function pausePortalMidiInput(){
+    const input=state.selectedInput;
+    if(!input?.onmidimessage)return;
+    input.onmidimessage=null;
+    const hadHeldNotes=midiInputNotes.size>0;
+    clearMidiInputNotes();
+    if(!state.completed&&state.attemptEvents.some(event=>event.source==='midi')){
+      const bpm=state.playbackBpm;
+      clearCatalogNotes();
+      resetLessonState(true);
+      state.playbackBpm=bpm;
+      state.message='MIDI-попытка прервана при уходе с вкладки. Сыграй упражнение сначала.';
+      state.messageType='warn';
+      render();
+    }else if(hadHeldNotes)renderKeyboardOnly();
+  }
+  function syncPortalMidiInput(){
+    if(!portalMidiInForeground()){pausePortalMidiInput();return;}
+    const input=state.selectedInput;
+    if(!input||input.state==='disconnected'||serviceAccountInvalidated||input.onmidimessage===handleMidiInputMessage)return;
+    midiInputReadyAt=performance.now();
+    input.onmidimessage=handleMidiInputMessage;
   }
   function hasMidiCombo(combo){ return combo.every(m=>state.active.has(m)); }
   function checkMidiControlCombo(source){
@@ -3496,7 +3524,8 @@ W - k 6 j s`);
       state.selectedInputId=input?.id||'';
     }
     if(input){
-      input.onmidimessage=handleMidiInputMessage;
+      if(PORTAL_SITE)syncPortalMidiInput();
+      else input.onmidimessage=handleMidiInputMessage;
       state.midiStatus='Подключено: '+(input.name||'MIDI-пианино');
     }
     if(doRender)render();
@@ -4487,7 +4516,9 @@ W - k 6 j s`);
     const k=e.key; if(KEY_MAP[k]!==undefined){ e.preventDefault(); handleNoteOff(KEY_MAP[k]); }
   });
   window.addEventListener('mouseup',()=>{ if(state.mouseMidi!==null){handleNoteOff(state.mouseMidi);state.mouseMidi=null;} });
+  if(PORTAL_SITE)window.addEventListener('focus',syncPortalMidiInput);
   if(PORTAL_SITE)window.addEventListener('blur',()=>{
+    pausePortalMidiInput();
     const notes=new Set(Object.values(state.pcPressedByCode).map(key=>KEY_MAP[key]));
     if(state.mouseMidi!==null)notes.add(state.mouseMidi);
     if(!notes.size)return;
@@ -4596,7 +4627,10 @@ W - k 6 j s`);
     if(!serviceAccountInvalidated&&state.attemptMode!=='memory'&&state.sidebarFollow&&state.lessonFilter===initialSidebarFilter)state.sidebarFollowPending=true;
     render();
   }
-  if(serviceClient)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void serviceClient.checkSession();});
+  if(serviceClient)document.addEventListener('visibilitychange',()=>{
+    syncPortalMidiInput();
+    if(document.visibilityState==='visible')void serviceClient.checkSession();
+  });
   window.PBT_RUN_DIAGNOSTICS=(includeFingering=true)=>auditBeginnerCurriculum(Boolean(includeFingering));
   window.PBT_TEST_API={
     lessonIds:()=>lessons.map(lesson=>lesson.id),

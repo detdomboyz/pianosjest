@@ -177,10 +177,14 @@ function midiPortalFixture(){
   const guide={hidden:true},guideBody={scrollTop:0,clientHeight:250};
   const trigger={dataset:{practicePanel:'guide'},focus(){},setAttribute(){}};
   const root={querySelectorAll:()=>[trigger],querySelector:()=>trigger,addEventListener(){}};
+  const windowEvents=new Map(),documentEvents=new Map(),clock={now:100};
+  const listen=(events,name,fn)=>events.set(name,[...(events.get(name)||[]),fn]);
+  let focused=true;
   const document={
     getElementById:id=>({app:root,'trainer-guide':guide}[id]||null),
     querySelector:selector=>selector==='#trainer-guide .trainer-float-body'?guideBody:null,
-    addEventListener(){},
+    visibilityState:'visible',hasFocus:()=>focused,
+    addEventListener:(name,fn)=>listen(documentEvents,name,fn),
   };
   const casio={id:'casio',name:'CASIO USB-MIDI',state:'connected',connection:'open'};
   const access={inputs:new Map([[casio.id,casio]])};
@@ -191,13 +195,16 @@ function midiPortalFixture(){
     clearTimeout(id){pending.delete(id);},
     setInterval(){return 1;},clearInterval(){},
   };
-  const serviceClient={storage:{getItem:()=>null}};
-  const app=loadApp({document,events:true,serviceClient,timers,requestMIDIAccess:async()=>access});
+  const serviceClient={storage:{getItem:()=>null},checkSession:async()=>{}};
+  const app=loadApp({document,clock,events:true,serviceClient,timers,onWindowEvent:(name,fn)=>listen(windowEvents,name,fn),requestMIDIAccess:async()=>access});
   app.setTestLesson(app.lessons.find(lesson=>lesson.id==='course01-01'));
-  const send=(status,midi,velocity)=>casio.onmidimessage({data:[status,midi,velocity]});
+  const send=(status,midi,velocity,timeStamp=clock.now)=>casio.onmidimessage?.({data:[status,midi,velocity],timeStamp});
   const press=midi=>send(0x90,midi,76),release=midi=>send(0x90,midi,0);
   const chord=[41,42,43];
-  return {app,guide,guideBody,casio,access,press,release,chord,flush(){
+  return {app,guide,guideBody,casio,access,press,release,chord,clock,send,
+    visibility(value){document.visibilityState=value;documentEvents.get('visibilitychange')?.forEach(fn=>fn());},
+    focus(value){focused=value;windowEvents.get(value?'focus':'blur')?.forEach(fn=>fn());},
+    flush(){
     const callbacks=[...pending.values()];
     pending.clear();
     callbacks.forEach(callback=>callback());
@@ -256,6 +263,76 @@ test('ordinary MIDI notes are played and the connect action comes back after unp
   access.inputs.set(casio.id,casio);
   access.onstatechange();
   assert.doesNotMatch(app.portalHeroHtml(true),/id="midi-btn"/);
+});
+
+test('a hidden lesson ignores 800 MIDI keypresses and remains ready when visible again',async()=>{
+  const {app,casio,press,release,clock,visibility}=midiPortalFixture();
+  await app.connectMidi();
+  visibility('hidden');
+  for(let i=0;i<800;i++){
+    clock.now+=42;
+    press(60);release(60);
+  }
+  assert.equal(app.state.stepIndex,0);
+  assert.equal(app.state.attemptEvents.length,0);
+  assert.equal(app.state.completed,false);
+  assert.equal(casio.onmidimessage,null);
+  visibility('visible');
+  clock.now+=1;
+  press(60);
+  assert.equal(app.state.stepIndex,1);
+  assert.equal(app.state.selectedInput,casio);
+});
+
+test('after focus returns the MIDI input drops delayed notes but plays fresh notes immediately',async()=>{
+  const {app,press,release,clock,send,focus}=midiPortalFixture();
+  await app.connectMidi();
+  focus(false);
+  const old=clock.now+500;
+  clock.now+=30*60*1000;
+  focus(true);
+  for(let i=0;i<800;i++){
+    send(0x90,60,76,old+i*10);
+    send(0x80,60,0,old+i*10+5);
+  }
+  assert.equal(app.state.stepIndex,0);
+  assert.equal(app.state.attemptEvents.length,0);
+  clock.now+=1;
+  press(60);
+  send(0x80,60,0,old);
+  assert.equal(app.state.active.has(60),true,'an old release cannot cut off a fresh note');
+  release(60);
+  assert.equal(app.state.stepIndex,1);
+  assert.equal(app.state.active.size,0);
+});
+
+test('leaving a MIDI lesson cancels pending guide keys and clears an incomplete take',async()=>{
+  const {app,guide,casio,chord,press,release,clock,focus,flush}=midiPortalFixture();
+  await app.connectMidi();
+  press(chord[0]);
+  focus(false);
+  flush();
+  assert.equal(guide.hidden,true);
+  assert.equal(app.state.attemptEvents.length,0);
+  focus(true);
+  clock.now+=1;
+  app.state.playbackBpm=48;
+  press(60);
+  assert.equal(app.state.active.has(60),true);
+  assert.equal(app.state.stepIndex,1);
+  focus(false);
+  assert.equal(app.state.active.size,0);
+  assert.equal(app.state.stepIndex,0);
+  assert.equal(app.state.started,false);
+  assert.equal(app.state.attemptEvents.length,0);
+  assert.equal(app.state.playbackBpm,48);
+  assert.equal(app.state.selectedInput,casio);
+  focus(true);
+  clock.now+=1;
+  release(60);
+  assert.equal(app.state.attemptEvents.length,0);
+  press(60);
+  assert.equal(app.state.stepIndex,1);
 });
 
 test('the portal puts the score in one work area and keeps the current target accessible',()=>{

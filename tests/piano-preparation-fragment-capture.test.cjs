@@ -3,7 +3,12 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const P=require('../piano-preparation.js'),S=require('../piano-preparation-store.js'),F=require('../piano-preparation-fragment.js'),C=require('../piano-preparation-capture.js'),A=require('../practice-assessment.js'),{loadApp}=require('./helpers/load-app.cjs');
 const copy=x=>JSON.parse(JSON.stringify(x)),app=loadApp(),NOW=Date.now(),LEGACY='music-learning-piano-v1';
 function environment(){const map=new Map(),queues=new Map(),access=[],storage={getItem(k){access.push(['read',k]);return map.get(k)??null;},setItem(k,v){access.push(['write',k]);map.set(k,v);}},locks={request(name,options,work){assert.ok([S.LOCK_NAME,S.fragments.LOCK_NAME,require('../piano-progress-store.js').LOCK_NAME].includes(name));assert.equal(options.mode,'exclusive');const job=(queues.get(name)||Promise.resolve()).then(()=>work({name}));queues.set(name,job.catch(()=>{}));return job;}};return {map,queues,storage,locks,access};}
-function actual(){const e=environment(),clock={now:0},listeners=new Map(),a=loadApp({events:true,web:true,clock,storage:e.storage,locks:e.locks,onWindowEvent:(k,f)=>listeners.set(k,f)});return {...e,a,clock,listeners};}
+function actual(){
+ const e=environment(),clock={now:0},listeners=new Map();
+ const timers={setInterval:()=>1,clearInterval(){}};
+ const a=loadApp({events:true,web:true,clock,timers,storage:e.storage,locks:e.locks,onWindowEvent:(k,f)=>listeners.set(k,f)});
+ return {...e,a,clock,listeners};
+}
 function events(r,n=0){const beat=60000/r.targetBpm,start=1000+n*100000,base=r.steps[0].startBeat;return r.steps.flatMap(s=>[{type:'on',source:'midi',midi:s.midis[0],at:start+(s.startBeat-base)*beat},{type:'off',midi:s.midis[0],at:start+(s.startBeat-base+s.durationBeats)*beat}]).sort((a,b)=>a.at-b.at||(a.type==='off'?-1:1));}
 function input(r,n=0,mode='challenge'){const list=events(r,n);return {full:false,requirement:r,mode,bpm:r.targetBpm,observedUntil:list.at(-1).at,assisted:false,observationInterrupted:false,timedOut:false,errors:0,events:list};}
 function send(e,list){for(const ev of list){e.clock.now=ev.at;if(ev.type==='on')e.a.handleNoteOn(ev.midi,'midi');else e.a.handleNoteOff(ev.midi);}}
@@ -31,7 +36,26 @@ test('scope is locked after the first attack and freezes exact range/edition/mod
 });
 
 test('changing the actual selected MIDI input during a fragment interrupts observation before its final release',async()=>{
- const e=actual(),{requirement:r}=select(e),list=events(r);send(e,list.slice(0,-1));e.a.selectMidiInput('different-device',false);assert.equal(e.a.state.attemptObservationInterrupted,true);send(e,list.slice(-1));await e.a.fragmentCapture.settled();assert.equal(e.a.state.passed,false);assert.equal(e.map.has(LEGACY),false);assert.equal(e.map.has(S.fragments.STORAGE_KEY),false);
+ const e=actual(),{requirement:r}=select(e),list=events(r);
+ const first={id:'training-midi',state:'connected',connection:'open'};
+ const second={id:'different-device',state:'connected',connection:'open'};
+ e.a.state.midiAccess={inputs:new Map([[first.id,first],[second.id,second]])};
+ e.a.selectMidiInput(first.id,false);
+ for(const event of list.slice(0,-1)){
+  e.clock.now=event.at;
+  const pressed=event.type==='on';
+  first.onmidimessage({data:[pressed?0x90:0x80,event.midi,pressed?80:0]});
+ }
+ e.a.selectMidiInput(second.id,false);
+ assert.equal(first.onmidimessage,null);
+ assert.equal(e.a.state.attemptObservationInterrupted,true);
+ const last=list.at(-1);
+ e.clock.now=last.at;
+ second.onmidimessage({data:[0x80,last.midi,0]});
+ await e.a.fragmentCapture.settled();
+ assert.equal(e.a.state.passed,false);
+ assert.equal(e.map.has(LEGACY),false);
+ assert.equal(e.map.has(S.fragments.STORAGE_KEY),false);
 });
 
 test('normal full mode, other lessons and piece navigation retain their original range, tempo and legacy behavior',async()=>{
