@@ -18,17 +18,20 @@ function fixture(options={}){
     querySelector(){return null;}
   }
   const app=new Element('app'),main=new Element(),account=new Element(),status=options.noStatus?null:new Element('service-account-status'),player=new Element('game-player-root'),heading=new Element('test-lesson-heading');
-  const portal=options.savedResult?new Element('portal-practice-game'):null;
+  const portal=options.savedResult||options.submittedResult?new Element('portal-practice-game'):null;
   new Element('player-site-head');new Element('player-identity');new Element('player-catalog-toggle');new Element('player-advanced');
   status?.setAttribute('role','status');status?.setAttribute('aria-live','polite');if(status)account.append(status);app.append(account);app.append(main);main.append(player);main.append(heading);
   if(portal){main.append(portal);portal.append(player);}
   const state={user:options.guest?null:{id:'fixture-owner',displayName:'Fixture'},notice:options.notice||'',pending:false,saving:false,locked:false};
   const trainer={lessonId:'fixture-lesson',fingerprint:'fixture-fingerprint',mode:options.memory?'memory':'practice',completed:false,midiConnected:true};
-  const capture={status:()=>({pending:null,ready:false,busy:false}),read(){},releaseOwnership(){}};
+  const capture={
+    status:()=>({pending:options.submittedResult?{attempt:{lessonId:trainer.lessonId,gradeFingerprint:trainer.fingerprint}}:null,ready:Boolean(options.submittedResult),busy:false}),
+    read(){},releaseOwnership(){},submit:async()=>options.submittedResult,cancel:async()=>null
+  };
   const doc={body:new Element(),getElementById:id=>ids.get(id)||null,querySelector:selector=>selector==='main.main'?main:selector==='#app > .catalog-save-notice'?account:null,createElement:()=>new Element()};
-  const context=vm.createContext({document:doc,location:{search:portal?'?attempt=11111111-1111-4111-8111-111111111111':''},URLSearchParams,MelodiaLearning:{create:()=>capture}});
+  const context=vm.createContext({document:doc,location:{search:options.savedResult?'?attempt=11111111-1111-4111-8111-111111111111':''},URLSearchParams,MelodiaLearning:{create:()=>capture}});
   vm.runInContext(fs.readFileSync('piano-game-player.js','utf8'),context,{filename:'piano-game-player.js'});
-  const client={status:()=>({...state}),api:async path=>path==='/course'?{lessons:[{id:trainer.lessonId,gradeFingerprint:trainer.fingerprint,challengeReady:true}]}:path.startsWith('/learning/attempts/')?{lessonId:trainer.lessonId,result:options.savedResult}:{nextLessonId:null}};
+  const client={status:()=>({...state}),api:async path=>path==='/course'?{lessons:[{id:trainer.lessonId,gradeFingerprint:trainer.fingerprint,challengeReady:true,musicVersion:'current-music',editionVersion:'current-edition'}]}:path.startsWith('/learning/attempts/')?{lessonId:trainer.lessonId,result:options.savedResult}:{nextLessonId:null}};
   const outcomes=[];
   const ui=context.PianoGamePlayer.create({client,readTrainer:()=>trainer,prepareTrainer(){throw Error('This test must not start an attempt');},onOutcome:value=>outcomes.push(value)});
   const visible=element=>{for(let n=element;n;n=n.parentNode)if(n.hidden)return false;return !!element;};
@@ -72,4 +75,30 @@ test('a saved portal result is delivered to the floating outcome without replaci
   f.ui.resetLocal();
   f.ui.mount();
   assert.equal(f.outcomes.at(-1),null);
+});
+
+test('a fresh successful submission exposes earned XP, quality and the matching lesson recap',async()=>{
+  const result={lessonId:'fixture-lesson',musicVersion:'current-music',editionVersion:'current-edition',passed:true,
+    xp:{earned:3,bestForGoal:97,musicTotal:242},metrics:{notes:100,pulse:96,holds:89},quality:93};
+  const f=fixture({submittedResult:result});
+  await f.ui.load();
+  await f.ui.complete({});
+  const outcome=f.outcomes.at(-1);
+  assert.equal(outcome.id,result);
+  assert.equal(outcome.celebrate,true);
+  assert.equal(outcome.recap,true);
+  assert.match(outcome.details,/>\+3 XP</);
+  assert.match(outcome.details,/class="result-quality"[^>]*>93 из 100</);
+  assert.doesNotMatch(outcome.details,/>\+(97|242) XP</);
+});
+
+test('a historical result keeps its XP and skips celebration and a recap of a later edition',async()=>{
+  const result={lessonId:'fixture-lesson',musicVersion:'current-music',editionVersion:'previous-edition',passed:true,
+    xp:{earned:0,bestForGoal:100},metrics:{notes:100,pulse:100,holds:100},quality:100};
+  const f=fixture({savedResult:result});
+  await f.ui.load();
+  const outcome=f.outcomes.at(-1);
+  assert.equal(outcome.celebrate,false);
+  assert.equal(outcome.recap,false);
+  assert.match(outcome.details,/>0 XP</);
 });

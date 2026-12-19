@@ -9,6 +9,13 @@
   let lessonsById=new Map(),routeOrder=new Map();
   const commentPages=new Map();
   function element(tag,text,attributes={}){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;for(const [key,value]of Object.entries(attributes))node.setAttribute(key,String(value));return node;}
+  function commentEmojiPreview(input){
+    const preview=element('div',undefined,{class:'comment-emoji-preview',hidden:'','aria-hidden':'true'});
+    input.after(preview);
+    const update=()=>window.MelodiaEmoji?.render(preview,input.value,{preview:true});
+    input.addEventListener('input',update);
+    update();
+  }
   function message(text,bad=false){$('page-status').textContent=text;$('page-status').style.color=bad?'var(--coral)':'var(--mint)';}
   const client=window.MelodiaService.create({fetch:window.fetch.bind(window),storage:window.localStorage,locks:navigator.locks,
     channelFactory:typeof BroadcastChannel==='function'?()=>new BroadcastChannel('melodiajest-auth-v1'):null,
@@ -126,10 +133,13 @@
     if(selected?.id!==item.id)return;myRating=saved;$('detail-average').textContent=average(saved.average);$('lesson-social-status').textContent=remove?'Оценка убрана. История сохранена.':'Оценка сохранена.';showRatingInput();
   }
   function commentCard(item,topic){
-    const card=element('article',undefined,{class:'comment-card'}),meta=element('div',undefined,{class:'comment-meta'});meta.append(element('strong',item.author),element('time',new Date(item.createdAt).toLocaleString('ru-RU'),{datetime:new Date(item.createdAt).toISOString()}));if(item.revision>1)meta.append(element('span',item.deleted?'Удалён':'Изменён'));card.append(meta);if(item.parentId)card.append(element('span','Ответ в обсуждении',{class:'reply-label'}));card.append(element('p',item.body));
+    const card=element('article',undefined,{class:'comment-card'}),meta=element('div',undefined,{class:'comment-meta'});meta.append(element('strong',item.author),element('time',new Date(item.createdAt).toLocaleString('ru-RU'),{datetime:new Date(item.createdAt).toISOString()}));if(item.revision>1)meta.append(element('span',item.deleted?'Удалён':'Изменён'));card.append(meta);if(item.parentId)card.append(element('span','Ответ в обсуждении',{class:'reply-label'}));
+    const body=element('p',item.body);
+    window.MelodiaEmoji?.render(body,item.body);
+    card.append(body);
     if(item.mine&&signedIn()&&!item.deleted){const actions=element('div',undefined,{class:'small-actions'}),edit=element('button','Изменить',{type:'button',class:'quiet-action'}),remove=element('button','Удалить',{type:'button',class:'quiet-action'});actions.append(edit,remove);card.append(actions);
       edit.onclick=()=>{
-        const form=element('form'),label=element('label','Редакция комментария'),input=element('textarea',undefined,{maxlength:4000,rows:3,required:'','aria-label':'Новый текст комментария'}),save=element('button','Сохранить',{type:'submit',class:'small-action'}),cancel=element('button','Отмена',{type:'button',class:'quiet-action'});input.value=item.body;form.append(label,input,save,cancel);card.append(form);actions.hidden=true;input.focus();cancel.onclick=()=>{form.remove();actions.hidden=false;edit.focus();};form.onsubmit=event=>{event.preventDefault();void busy(form,async()=>{await updateComment(item,input.value,false,topic);});};
+        const form=element('form'),label=element('label','Редакция комментария'),input=element('textarea',undefined,{maxlength:4000,rows:3,required:'','aria-label':'Новый текст комментария'}),save=element('button','Сохранить',{type:'submit',class:'small-action'}),cancel=element('button','Отмена',{type:'button',class:'quiet-action'});input.value=item.body;form.append(label,input,save,cancel);card.append(form);commentEmojiPreview(input);actions.hidden=true;input.focus();cancel.onclick=()=>{form.remove();actions.hidden=false;edit.focus();};form.onsubmit=event=>{event.preventDefault();void busy(form,async()=>{await updateComment(item,input.value,false,topic);});};
       };
       remove.onclick=()=>{if(confirm('Удалить свой комментарий из обсуждения? История редакций сохранится.'))void busy(actions,()=>updateComment(item,'',true,topic));};
     }
@@ -144,7 +154,9 @@
   }
   async function postComment(scope){
     client.requireUser();const lessonId=scope==='lesson'?selected.id:'',input=scope==='lesson'?$('lesson-comment-body'):$('global-comment-body'),text=input.value;
-    await client.api('/comments',{method:'POST',data:{scope,lessonId,parentId:null,body:text,operationId:crypto.randomUUID()}});if(input.value===text)input.value='';await loadComments(scope,lessonId,true);
+    await client.api('/comments',{method:'POST',data:{scope,lessonId,parentId:null,body:text,operationId:crypto.randomUUID()}});
+    if(input.value===text){input.value='';input.dispatchEvent(new Event('input'));}
+    await loadComments(scope,lessonId,true);
     if(scope==='lesson')$('lesson-social-status').textContent='Комментарий опубликован.';else $('global-comment-note').textContent='Комментарий опубликован.';
   }
   async function loadHistory(){
@@ -251,6 +263,7 @@
   $('chapter-select').onchange=event=>{chapter=event.target.value;shown=20;renderRoute();};$('route-more').onclick=()=>{shown+=20;renderRoute();};
   $('settings-form').onsubmit=event=>{event.preventDefault();void busy(event.currentTarget,async()=>{const prefs=await client.api('/learning/preferences',{method:'PUT',data:{courseMode:event.target.elements.courseMode.value,ratingSystem:$('rating-system').value,expectedRevision:learning.preferences.revision,operationId:crypto.randomUUID()}});learning.preferences=prefs;$('settings-status').textContent='Сохранено в аккаунте.';renderProgress();renderRoute();},'settings-status');};
   $('rating-form').onsubmit=event=>{event.preventDefault();void busy(event.currentTarget,()=>saveRating(false),'lesson-social-status');};$('rating-remove').onclick=()=>void busy($('rating-form'),()=>saveRating(true),'lesson-social-status');
+  for(const scope of ['global','lesson'])commentEmojiPreview($(scope+'-comment-body'));
   $('global-comment-form').onsubmit=event=>{event.preventDefault();void busy(event.currentTarget,()=>postComment('global'));};$('lesson-comment-form').onsubmit=event=>{event.preventDefault();void busy(event.currentTarget,()=>postComment('lesson'),'lesson-social-status');};
   $('global-more').onclick=()=>void loadComments('global').catch(error=>message(error.message,true));$('lesson-comments-more').onclick=()=>void loadComments('lesson',selected.id).catch(error=>{$('lesson-social-status').textContent=error.message;});
   window.addEventListener('hashchange',()=>setSection());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void client.checkSession();});

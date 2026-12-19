@@ -2,7 +2,7 @@
   'use strict';
   const sticker=name=>root.MelodiaStickers?.markup(name)||'';
   function create({client,readTrainer,prepareTrainer,onCatalogOpen,onOutcome,onCourseProgress}){
-    let course=null,learning=null,result=null,notice='',preparing=false,focusResult=false;
+    let course=null,learning=null,result=null,submittedResult=null,notice='',preparing=false,focusResult=false;
     let resultGeneration=0;
     const routes=root.MelodiaRoutes;
     const openingQuery=routes?.trainerQuery(root.location)??new URLSearchParams(root.location.search);
@@ -69,7 +69,7 @@
       const generation=resultGeneration;
       try{
         const saved=await capture.submit(input);
-        if(resultGeneration===generation){result=saved;focusResult=true;}
+        if(resultGeneration===generation){result=submittedResult=saved;focusResult=true;}
         notice='Результат сохранён в аккаунте.';
         try{learning=await client.api('/learning/state');onCourseProgress?.();}catch{notice='Результат сохранён. Обновление маршрута пока недоступно.';}
         return saved;
@@ -93,7 +93,8 @@
     function exportCopy(){const text=capture.exportPending(),url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='melodiajest-private-attempt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
     function resultDetails(row){
       const xp=result.xp,metrics=result.metrics,passed=result.passed;
-      let html='<div class="result-summary"><h2 class="result-heading with-sticker" id="game-result-title" tabindex="-1">'+sticker(passed?'check':'repeat')+(passed?'Урок зачтён':result.cancelled?'Попытка отменена':'Нужен повтор')+'</h2><p class="reward-number">+'+escape(xp.earned)+' XP</p></div>';
+      let html='<div class="result-summary"><h2 class="result-heading with-sticker" id="game-result-title" tabindex="-1">'+sticker(passed?'check':'repeat')+(passed?'Урок зачтён':result.cancelled?'Попытка отменена':'Нужен повтор')+'</h2><p class="reward-number">'+(xp.earned>0?'+':'')+escape(xp.earned)+' XP</p>'+
+        (passed&&Number.isFinite(result.quality)?'<p class="result-quality" title="Качество исполнения">'+escape(result.quality)+' из 100</p>':'')+'</div>';
       if(metrics)html+='<div class="result-metrics">'+[['Ноты',metrics.notes],['Пульс',metrics.pulse],['Удержания',metrics.holds]].map(([title,value])=>'<div><span>'+title+'</span><strong>'+escape(value)+'%</strong></div>').join('')+'</div>';
       if(row&&result.musicVersion!==row.musicVersion)html+='<p class="result-note">Результат относится к прежней музыкальной редакции. История и полученный опыт сохранены.</p>';
       const reasons=result.assessment?.reasons;
@@ -129,9 +130,14 @@
       const main=document.querySelector('main.main');if(!main)return;
       const portalHost=document.getElementById('portal-practice-game');
       if(portalHost){
-        const t=readTrainer();
+        const t=readTrainer(),row=current();
         const match=status.user&&!status.locked&&result?.lessonId===t.lessonId;
-        onOutcome?.(match?{id:result,details:resultDetails(current()),links:resultLinks(t)}:null);
+        onOutcome?.(match?{
+          id:result,details:resultDetails(row),links:resultLinks(t),
+          celebrate:result.passed&&result===submittedResult,
+          recap:Boolean(result.passed&&row&&t.fingerprint===row.gradeFingerprint&&
+            result.musicVersion===row.musicVersion&&result.editionVersion===row.editionVersion)
+        }:null);
       }
       if(!course)return;
       const layout=document.querySelector('.layout');

@@ -153,7 +153,7 @@
   let applicationBrowserStorage;try{applicationBrowserStorage=globalThis.localStorage;}catch{applicationBrowserStorage={getItem(){throw Error('STORAGE_UNAVAILABLE');},setItem(){throw Error('STORAGE_UNAVAILABLE');}};}
   let serviceCatalogReady=false,serviceAccountInvalidated=false;
   let serviceBaseCatalog=null,serviceCatalogRaw=null,servicePrivateCatalog=null,serviceCourseOriginal=null,gamePlayer=null;
-  let portalPanel='',portalOutcomeId=null,portalOutcomeNode=null,portalOutcomeHtml='';
+  let portalPanel='',portalOutcomeId=null,portalOutcomeNode=null,portalOutcomeHtml='',portalOutcomeCelebrate=false;
   function trainerQuery(address=location){return TRAINER_ROUTES?TRAINER_ROUTES.trainerQuery(address):new URLSearchParams(address.search);}
   function serviceCourseRequested(query){return query.get('challenge')==='1'||/^[a-f0-9-]{36}$/.test(query.get('attempt')||'');}
   const serviceClient=window.PBT_RUNTIME?.serviceVersion===1?window.MelodiaService.create({fetch:window.fetch.bind(window),storage:applicationBrowserStorage,locks:navigator.locks,channelFactory:typeof BroadcastChannel==='function'?()=>new BroadcastChannel('melodiajest-auth-v1'):null,onStatus:status=>{const node=document.getElementById('service-account-status');if(node)node.textContent=status.notice||'';gamePlayer?.mount();},onAccountChange:handleServiceAccountChange}):null;
@@ -2739,7 +2739,7 @@ W - k 6 j s`);
       const finishedWhole=state.started&&!range.partial&&state.stepIndex>=range.end;
       const playedWhole=finishedWhole&&!isSoftFailed();
       if(usesCoursePracticeLimit()&&finishedWhole){
-        state.coursePracticeResult={passed:playedWhole,limit:state.practiceErrorLimit};
+        state.coursePracticeResult={passed:playedWhole,errors:practiceErrorCount(),limit:state.practiceErrorLimit};
         if(!playedWhole){
           state.message=state.timeExceeded?'Время вышло. Сыграй упражнение ещё раз.':'Общий лимит ошибок превышен. Сыграй упражнение ещё раз.';
           state.messageType='warn';return;
@@ -4219,10 +4219,20 @@ W - k 6 j s`);
       trigger.setAttribute('aria-expanded',String(portalPanel===name));
       if(name==='outcome')trigger.hidden=!portalOutcomeId;
     }
+    if(portalPanel==='outcome'&&portalOutcomeCelebrate){
+      const celebration=document.querySelector('#trainer-outcome .result-celebration');
+      if(celebration){
+        portalOutcomeCelebrate=false;
+        celebration.classList.add('result-burst');
+        window.MelodiaEmoji?.render(celebration,'🎉');
+        setTimeout(()=>celebration.classList.remove('result-burst'),850);
+      }
+    }
   }
   function setPortalPanel(name,moveFocus=true){
     const previous=portalPanel;
     if(name!==previous)cancelPendingGuideNotes();
+    if(previous==='outcome'&&name!==previous)document.querySelector('#trainer-outcome .result-burst')?.classList.remove('result-burst');
     if(name==='guide'&&name!==previous&&state.started&&!state.completed&&state.attemptMode==='challenge')state.attemptAssisted=true;
     portalPanel=name;
     paintPortalPanels();
@@ -4253,20 +4263,37 @@ W - k 6 j s`);
     const node=document.getElementById('trainer-outcome');
     if(!node)return;
     const local=state.completed&&state.attemptMode==='practice';
+    const practice=local?state.coursePracticeResult:null;
+    const passed=server?server.id.passed:practice?.passed;
     const id=server?.id||(local?state.attemptEvents:null);
     if(id!==portalOutcomeId){
       portalOutcomeId=id;
+      portalOutcomeCelebrate=Boolean(server?server.celebrate:passed);
       if(id&&portalPanel!=='setup'&&portalPanel!=='guide')portalPanel='outcome';
       else if(portalPanel==='outcome')portalPanel='';
     }
     if(id){
-      const content=server?.details||'<div class="result-summary"><h2 class="result-heading with-sticker" id="game-result-title" tabindex="-1">'+sticker(state.coursePracticeResult?.passed===false?'repeat':'check')+
-        (state.contentSection==='pieces'?'Фрагмент сыгран':practiceCompletionTitle())+'</h2></div><p class="result-note">'+escapeHtml(state.message)+'</p>';
+      const content=server?.details||'<div class="result-summary"><h2 class="result-heading with-sticker" id="game-result-title" tabindex="-1">'+sticker(practice?.passed===false?'repeat':'check')+
+        (state.contentSection==='pieces'?'Фрагмент сыгран':practiceCompletionTitle())+'</h2>'+
+        (practice?'<p class="reward-number">0 XP</p><p class="result-quality">Ошибки '+practice.errors+' из '+practice.limit+'</p>':'')+
+        '</div><p class="result-note">'+escapeHtml(state.message)+'</p>'+
+        (practice?.passed?'<p class="result-xp-note">XP начисляются за зачтённые MIDI-испытания.</p>':'');
+      const goal=(server?server.recap:passed)?String(state.lesson.learning?.goal||state.lesson.description||'').trim().replace(/\s+/g,' '):'';
+      const sentence=goal.split(/(?<=[.!?…])\s/,1)[0];
+      const skill=sentence.length>155?sentence.slice(0,156).replace(/\s+\S*$/,'')+'…':sentence;
       const html='<button type="button" class="trainer-float-close with-sticker" data-close-practice-panel aria-label="Закрыть результат">'+sticker('close')+'</button>'+
-        content+'<div class="lesson-actions result-lesson-actions" role="group" aria-label="Что сыграть дальше">'+lessonActionsHtml(lessonNeighbors())+'</div>'+
+        content+(skill?'<p class="result-lesson-skill"><strong>Навык урока</strong> '+escapeHtml(skill)+'</p>':'')+
+        '<div class="lesson-actions result-lesson-actions" role="group" aria-label="Что сыграть дальше">'+lessonActionsHtml(lessonNeighbors())+'</div>'+
         (server?.links?'<div class="result-actions">'+server.links+'</div>':'');
       if(node!==portalOutcomeNode||html!==portalOutcomeHtml){
         node.innerHTML=html;
+        if(passed){
+          const celebration=document.createElement('span');
+          celebration.className='result-celebration';
+          celebration.setAttribute('aria-hidden','true');
+          celebration.textContent='🎉';
+          node.querySelector('.result-heading').before(celebration);
+        }
         portalOutcomeNode=node;
         portalOutcomeHtml=html;
       }

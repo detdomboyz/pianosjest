@@ -36,3 +36,32 @@ button.with-sticker {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.melodia-emoji {
+  display: inline-block;
+  position: relative;
+  white-space: nowrap;
+}
+
+.melodia-emoji > img {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 1.65em;
+  height: 1.65em;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.melodia-emoji-playing > img { opacity: 1; }
+.melodia-emoji-playing > .melodia-emoji-source { opacity: 0; }
+.comment-emoji-preview { font-size: 1.24rem; line-height: 1.65; overflow-wrap: anywhere; }
+.comment-emoji-preview .melodia-emoji { margin-inline-end: .23em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .melodia-emoji-playing > img { opacity: 0; }
+  .melodia-emoji-playing > .melodia-emoji-source { opacity: 1; }
+}
