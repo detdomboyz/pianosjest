@@ -83,13 +83,13 @@ test('history traversal in memory does not create learning hints or a new result
  const b=browser();await b.boot();b.app.selectLesson(B);b.app.state.attemptMode='memory';b.app.state.learningMaterialMode='expanded';b.go(-1);assert.equal(b.app.state.lesson.id,A);assert.equal(b.app.state.attemptMode,'memory');assert.equal(b.app.learningMaterialHtml(),'');assert.doesNotMatch(b.app.sidebarHtml(),/data-lesson=|data-learning-prerequisite/);
 });
 
-function courseBrowser({address='',guest=new Map(),account=null,musicVersion}={}){
+function courseBrowser({address='',guest=new Map(),account=null,musicVersion,unavailable=false}={}){
  const currentCourse=require('../service/course-registry.json');
  const storageFor=values=>({getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)});
  const accountValues=account?.values??guest,clock={now:100};
  const client={
   storage:storageFor(accountValues),status:()=>({user:account?{id:'course-fixture'}:null,locked:false}),
-  async init(){},async getObject(){return {raw:null};}
+  async init(){if(unavailable)throw Error('Synthetic session outage');},async getObject(){return {raw:null};}
  };
  let learning=account?{preferences:{courseMode:account.mode||'sequential'},progress:musicVersion?[{lessonId:'course01-01',musicVersion}]:[]}:null;
  const gamePlayer={create(){return {
@@ -100,9 +100,9 @@ function courseBrowser({address='',guest=new Map(),account=null,musicVersion}={}
  const app=loadApp({events:true,clock,serviceClient:client,gamePlayer,storage:storageFor(guest),
   search:address,console:{log(){},warn(){},error(){}},
   timers:{setTimeout(){return 1;},clearTimeout(){},setInterval(){return 1;},clearInterval(){}}});
- function playFirstLesson({errors=0}={}){
+ function playFirstLesson({errors=0,pauseEarlyMs=0}={}){
   for(const beat of [0,1,2,3,5,6,7,8]){
-   clock.now=100+beat*60000/54;
+   clock.now=100+beat*60000/54-(beat>=5?pauseEarlyMs:0);
    app.handleNoteOn(60,'t');
    clock.now+=1000;
    app.handleNoteOff(60);
@@ -136,12 +136,13 @@ test('the piano course opens just the first step and blocks Next, direct URLs an
 test('only a successful full practice opens the next lesson and the same browser can resume or repeat',async()=>{
  const session=courseBrowser();
  await session.app.boot();
- session.playFirstLesson({errors:3});
+ session.playFirstLesson({errors:4});
  assert.equal(session.app.state.completed,true);
- assert.equal(session.app.state.errors,3);
+ assert.equal(session.app.state.errors,4);
  assert.deepEqual(visibleCourseIds(session.app),['course01-01']);
  session.app.resetLessonState();
- session.playFirstLesson();
+ session.playFirstLesson({errors:3});
+ assert.equal(session.app.state.errors,3);
  assert.deepEqual(visibleCourseIds(session.app),['course01-01','course01-02']);
  assert.equal(session.app.lessonNeighbors().next.id,'course01-02');
  assert.equal(Object.keys(session.app.state.learningProgress).length,0);
@@ -152,6 +153,52 @@ test('only a successful full practice opens the next lesson and the same browser
  await reopened.app.boot();
  assert.equal(reopened.app.state.lesson.id,'course01-02');
  assert.deepEqual(visibleCourseIds(reopened.app),['course01-01','course01-02']);
+});
+
+test('one early entry after the first lesson rest is one error in the shared practice allowance',async()=>{
+ const session=courseBrowser();
+ await session.app.boot();
+ session.app.state.rhythmCheck=true;
+ session.playFirstLesson({errors:2,pauseEarlyMs:650});
+ assert.equal(session.app.state.errors,2);
+ assert.equal(session.app.state.rhythmErrors,1);
+ assert.equal(session.app.state.completed,true);
+ assert.equal(session.app.lessonNeighbors().nextLocked,false);
+ assert.deepEqual(visibleCourseIds(session.app),['course01-01','course01-02']);
+});
+
+test('saved practice allowances can be stricter or more generous than the default',async()=>{
+ const key=require('../service-client.js').UI_KEY;
+ const account={values:new Map([[key,'{"practiceErrorLimit":0}']])};
+ const guest=new Map([[key,'{"practiceErrorLimit":4}']]);
+ const strict=courseBrowser({guest,account});
+ await strict.app.boot();
+ strict.app.state.rhythmCheck=true;
+ strict.playFirstLesson({pauseEarlyMs:650});
+ assert.equal(strict.app.state.rhythmErrors,1);
+ assert.equal(strict.app.lessonStatusText(),'Нужен повтор');
+ assert.equal(strict.app.lessonNeighbors().nextLocked,true);
+ assert.match(strict.app.portalHeroHtml(true),/id="stat-errors">1 \/ 0</);
+
+ const relaxed=courseBrowser({guest,unavailable:true});
+ await relaxed.app.boot();
+ relaxed.playFirstLesson({errors:4});
+ assert.equal(relaxed.app.state.errors,4);
+ assert.equal(relaxed.app.lessonStatusText(),'Урок пройден');
+ assert.equal(relaxed.app.lessonNeighbors().nextLocked,false);
+ assert.match(relaxed.app.portalHeroHtml(true),/id="stat-errors">4 \/ 4</);
+});
+
+test('the verified MIDI challenge still checks the original timing grid',async()=>{
+ const key=require('../service-client.js').UI_KEY;
+ const session=courseBrowser({account:{values:new Map([[key,'{"practiceErrorLimit":9}']])}});
+ await session.app.boot();
+ session.app.setAttemptMode('challenge');
+ assert.equal(session.app.state.attemptMode,'challenge');
+ session.playFirstLesson({pauseEarlyMs:650});
+ assert.equal(session.app.state.rhythmErrors,4);
+ assert.equal(session.app.state.passed,false);
+ assert.equal(session.app.lessonNeighbors().nextLocked,true);
 });
 
 test('free choice persists for the guest and re-enabling the sequence does not unlock unplayed steps',async()=>{

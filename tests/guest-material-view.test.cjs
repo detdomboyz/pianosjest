@@ -2,6 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const Service=require('../service-client.js'),{loadApp}=require('./helpers/load-app.cjs');
 const KEY='melodiajest-guest-material-view-v1';
+const PRACTICE_LIMIT_KEY='melodiajest-guest-practice-error-limit-v1';
 function setup({data=new Map(),user=null,blocked=false}={}){
  const writes=[],reads=[],requests=[];let current=user;
  const storage={getItem(key){reads.push(key);if(blocked)throw Error('blocked');return data.get(key)??null;},setItem(key,value){if(blocked)throw Error('blocked');writes.push([key,value]);data.set(key,value);}};
@@ -14,7 +15,22 @@ for(const mode of ['compact','expanded','hidden'])test('actual material selectio
 });
 
 test('guest persists only the allowlisted nonpersonal view,leaving legacy and private data byte-exact',async()=>{
- const data=new Map([[Service.UI_KEY,'{"privateLegacy":"do-not-read"}'],['music-learning-piano-v1','old-progress'],['melodiajest:user:owner:'+Service.UI_KEY,'account-private']]),before=new Map(data),f=setup({data}),c=f.newClient();await c.init();c.storage.setItem(Service.UI_KEY,JSON.stringify({learningMaterialMode:'hidden',blindMode:true,privateCatalog:'private',selectedLesson:'personal-id',userId:'owner'}));c.storage.setItem('music-learning-piano-v1','guest-only');c.storage.setItem('catalog','guest-private');const next=f.newClient();await next.init();assert.deepEqual(JSON.parse(next.storage.getItem(Service.UI_KEY)),{learningMaterialMode:'hidden'});assert.equal(next.storage.getItem('music-learning-piano-v1'),null);assert.equal(next.storage.getItem('catalog'),null);for(const[key,value]of before)assert.equal(data.get(key),value);assert.ok(f.reads.every(key=>key===KEY));assert.deepEqual(f.writes,[[KEY,'hidden']]);assert.ok(f.requests.every(x=>x.options.method==='GET'));
+ const data=new Map([[Service.UI_KEY,'{"privateLegacy":"do-not-read"}'],['music-learning-piano-v1','old-progress'],['melodiajest:user:owner:'+Service.UI_KEY,'account-private']]),before=new Map(data),f=setup({data}),c=f.newClient();await c.init();c.storage.setItem(Service.UI_KEY,JSON.stringify({learningMaterialMode:'hidden',blindMode:true,privateCatalog:'private',selectedLesson:'personal-id',userId:'owner'}));c.storage.setItem('music-learning-piano-v1','guest-only');c.storage.setItem('catalog','guest-private');const next=f.newClient();await next.init();assert.deepEqual(JSON.parse(next.storage.getItem(Service.UI_KEY)),{learningMaterialMode:'hidden'});assert.equal(next.storage.getItem('music-learning-piano-v1'),null);assert.equal(next.storage.getItem('catalog'),null);for(const[key,value]of before)assert.equal(data.get(key),value);assert.ok(f.reads.every(key=>key===KEY||key===PRACTICE_LIMIT_KEY));assert.deepEqual(f.writes,[[KEY,'hidden']]);assert.ok(f.requests.every(x=>x.options.method==='GET'));
+});
+
+test('the guest practice allowance survives reload as an isolated nonnegative integer',async()=>{
+ const f=setup(),c=f.newClient();
+ await c.init();
+ c.storage.setItem(Service.UI_KEY,'{"practiceErrorLimit":0,"userId":"private"}');
+ const next=f.newClient();
+ await next.init();
+ assert.deepEqual(JSON.parse(next.storage.getItem(Service.UI_KEY)),{practiceErrorLimit:0});
+ assert.deepEqual(f.writes,[[PRACTICE_LIMIT_KEY,'0']]);
+ c.storage.setItem(Service.UI_KEY,'{"practiceErrorLimit":-1}');
+ assert.equal(f.data.get(PRACTICE_LIMIT_KEY),'0');
+ f.data.set(PRACTICE_LIMIT_KEY,'{"practiceErrorLimit":9,"private":true}');
+ assert.equal(f.newClient().storage.getItem(Service.UI_KEY),null);
+ assert.ok(f.requests.every(x=>x.options.method==='GET'));
 });
 
 test('unknown stored and imported modes are ignored without adopting another preference object',async()=>{

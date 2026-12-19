@@ -2181,10 +2181,11 @@ W - k 6 j s`);
   initializeBuiltInCatalog();
   upgradeCatalogToV7(0);
   installReviewedLessons();
+  const DEFAULT_PRACTICE_ERROR_LIMIT=3;
   const state = {
     lesson:lessons[0], stepIndex:0, active:new Set(), started:false, completed:false, passed:false,
     contentSection:'learning',learningMaterialMode:'compact',sectionSelected:{learning:'',pieces:''},sectionEmpty:false,guidedPath:true, attemptMode:'practice', attemptEvents:[], attemptBpm:0, attemptMidiSource:'', attemptObservationInterrupted:false, attemptAssisted:false, awaitingRelease:false, awaitingEnding:false, endingTimer:null, learningProgress:{}, legacySave:null, assessment:null, preparationSelection:null, preparationAttempt:null, fragmentLog:null, preparationLog:null, preparationPanelOpen:false, preparationExportText:'', preparationExportNotice:'', preparationExportBusy:false, preparationImportText:'', preparationInspection:null, preparationImportPlan:null, preparationImportResult:null, preparationImportBusy:false,
-    errors:0,rhythmErrors:0,rhythmCheck:false,rhythmStartAt:0,rhythmBeatMs:0,rhythmLastOffsetMs:0,startAt:0,elapsed:0,timer:null,timeExceeded:false, message:'Нажми первую правильную клавишу, чтобы начать урок. Можно играть MIDI, мышкой или клавиатурой ПК.',messageType:'', matchedChord:new Set(),
+    errors:0,rhythmErrors:0,practiceErrorLimit:DEFAULT_PRACTICE_ERROR_LIMIT,coursePracticeResult:null,rhythmCheck:false,rhythmStartAt:0,rhythmBeatMs:0,rhythmLastOffsetMs:0,startAt:0,elapsed:0,timer:null,timeExceeded:false, message:'Нажми первую правильную клавишу, чтобы начать урок. Можно играть MIDI, мышкой или клавиатурой ПК.',messageType:'', matchedChord:new Set(),
     midiStatus:MIDI_IDLE_MESSAGE, midiDevices:[], midiAccess:null, midiConnecting:false, selectedInputId:'', selectedInput:null, midiBridgeConnected:false, midiBridgeWindowOpen:false,
     mode:'score', scoreHeight:'half', keyboardSize:61, keyboardView:'full', keyboardOctave:null, showNotes:true, showQwerty:true, showFingers:true, showOctaves:true, showOctaveStart:true,
     labelLayout:'mini', boldMode:'both', keyWidth:28, keyWidthMode:'auto', keyWidthInitialized:false, labelFont:9, fingerLookahead:5, soundOn:false, volume:0.18, lessonFilter:'', pcPressedByCode:{}, mouseMidi:null, controlLock:false, sidebarScroll:0, sidebarFollow:true, sidebarFollowPending:true, scoreScroll:0, scoreScrollLeft:0, scoreFollow:true, scoreFollowPending:true, playbackPlaying:false, playbackVisualActive:false, playbackIndex:0, playbackBpm:0, playbackTimer:null, playbackReleaseTimer:null, playbackRest:false, playbackNextAt:0, playbackActive:new Set(), blindMode:false, blindRestore:null, curriculumAudit:null, fingeringAudit:null, editor:null, contentStatus:'Загрузка каталога…'
@@ -2195,6 +2196,7 @@ W - k 6 j s`);
     try{
       const raw=JSON.parse(localStorage.getItem(UI_STORAGE_KEY)||'null');
       if(!raw||typeof raw!=='object') return;
+      if(COURSE_ROUTE_ENABLED&&Number.isSafeInteger(raw.practiceErrorLimit)&&raw.practiceErrorLimit>=0)state.practiceErrorLimit=raw.practiceErrorLimit;
       if([61,76,88].includes(Number(raw.keyboardSize))) state.keyboardSize=Number(raw.keyboardSize);
       state.keyboardView=raw.keyboardView==='focus'?'focus':'full';
       if(Number.isFinite(Number(raw.keyWidth))) state.keyWidth=Math.max(18,Math.min(70,Math.round(Number(raw.keyWidth))));
@@ -2213,6 +2215,7 @@ W - k 6 j s`);
       let previous=null;try{previous=JSON.parse(localStorage.getItem(UI_STORAGE_KEY)||'null');}catch{};
       localStorage.setItem(UI_STORAGE_KEY,JSON.stringify({
         ...(previous&&typeof previous==='object'&&!Array.isArray(previous)?previous:{}),learningMaterialMode:state.learningMaterialMode,
+        ...(COURSE_ROUTE_ENABLED?{practiceErrorLimit:state.practiceErrorLimit}:{}),
         keyboardSize:state.keyboardSize,keyboardView:state.keyboardView,keyWidth:state.keyWidth,keyWidthMode:state.keyWidthMode,labelFont:state.labelFont,labelLayout:state.labelLayout,boldMode:state.boldMode,fingerLookahead:state.fingerLookahead,
         showNotes:state.showNotes,showQwerty:state.showQwerty,showFingers:state.showFingers,showOctaves:state.showOctaves,showOctaveStart:state.showOctaveStart,rhythmCheck:state.rhythmCheck,blindMode:state.blindMode
       }));
@@ -2225,10 +2228,20 @@ W - k 6 j s`);
   function lessonRhythm(lesson=state.lesson){const rhythm=lesson?normalizeLessonRhythm(lesson.rhythm,lesson.steps.length):null;return rhythm&&lesson===state.lesson&&activePreparationFragment()?{...rhythm,steps:rhythm.steps.slice(0,visibleStepCount())}:rhythm;}
   function rhythmStep(index=state.stepIndex,lesson=state.lesson){ const rhythm=lessonRhythm(lesson); return rhythm&&rhythm.steps[index]||null; }
   function rhythmLimit(lesson=state.lesson){ return Math.max(3,Number(lesson&&lesson.maxErrors)||3); }
+  function usesCoursePracticeLimit(){return COURSE_ROUTE_ENABLED&&state.contentSection==='learning'&&state.attemptMode==='practice';}
+  function practiceErrorCount(){return state.errors+(state.rhythmCheck?state.rhythmErrors:0);}
+  function activePracticeErrorLimit(){return state.coursePracticeResult?.limit??state.practiceErrorLimit;}
+  function practiceCompletionTitle(){
+    return state.coursePracticeResult?state.coursePracticeResult.passed?'Урок пройден':'Нужен повтор':'Практика завершена';
+  }
   function expectedMidis(){ const st=state.playbackVisualActive?state.lesson.steps[scoreProgressIndex()]:currentStep(); return st ? stepMidiList(st) : []; }
-  function isSoftFailed(){ if(state.attemptMode!=='practice')return state.errors>0||state.rhythmErrors>0||state.timeExceeded||(state.completed&&!state.passed); return state.errors >= state.lesson.maxErrors || (state.rhythmCheck&&lessonRhythm()&&state.rhythmErrors>=rhythmLimit()) || state.timeExceeded; }
+  function isSoftFailed(){
+    if(state.attemptMode!=='practice')return state.errors>0||state.rhythmErrors>0||state.timeExceeded||(state.completed&&!state.passed);
+    if(usesCoursePracticeLimit())return state.timeExceeded||practiceErrorCount()>activePracticeErrorLimit();
+    return state.errors>=state.lesson.maxErrors||(state.rhythmCheck&&lessonRhythm()&&state.rhythmErrors>=rhythmLimit())||state.timeExceeded;
+  }
   function attemptStatusText(){return state.attemptMode==='practice'?'Свободная практика':state.completed?(state.passed?'Чистая MIDI-попытка':'Нужен повтор'):isSoftFailed()?'Нужен повтор · можно доиграть':'Проверка MIDI-попытки';}
-  function lessonStatusText(){ if(openResponsePractice())return 'Свободный ответ'; if(state.completed) return state.passed?'Чистая MIDI-попытка':state.attemptMode==='practice'?'Практика завершена':'Повторить'; if(state.attemptMode==='memory'&&state.started)return 'Идёт проверка'; if(state.awaitingRelease)return 'Отпусти последние клавиши'; if(state.awaitingEnding)return 'Тишина до конца фразы'; if(isSoftFailed()) return 'Нужен повтор'; return state.started?'Идёт урок':'Ожидание'; }
+  function lessonStatusText(){ if(openResponsePractice())return 'Свободный ответ'; if(state.completed) return state.passed?'Чистая MIDI-попытка':state.attemptMode==='practice'?practiceCompletionTitle():'Повторить'; if(state.attemptMode==='memory'&&state.started)return 'Идёт проверка'; if(state.awaitingRelease)return 'Отпусти последние клавиши'; if(state.awaitingEnding)return 'Тишина до конца фразы'; if(isSoftFailed()) return 'Нужен повтор'; return state.started?'Идёт урок':'Ожидание'; }
   function setCssVars(){ document.documentElement.style.setProperty('--key-w', state.keyWidth+'px'); document.documentElement.style.setProperty('--label-fs', state.labelFont+'px'); }
   function ensureAudio(){ if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==='suspended') audioCtx.resume(); }
   function playSound(midi){ if(!state.soundOn) return; try{ ensureAudio(); if(activeSounds.has(midi)) return; const now=audioCtx.currentTime; const osc=audioCtx.createOscillator(); const osc2=audioCtx.createOscillator(); const gain=audioCtx.createGain(); const filter=audioCtx.createBiquadFilter(); osc.type='triangle'; osc2.type='sine'; osc.frequency.value=midiToFreq(midi); osc2.frequency.value=midiToFreq(midi)*2.003; osc2.detune.value=3; filter.type='lowpass'; filter.frequency.value=2400; gain.gain.setValueAtTime(0.0001,now); gain.gain.exponentialRampToValueAtTime(state.volume, now+0.018); gain.gain.exponentialRampToValueAtTime(Math.max(0.0001,state.volume*0.62), now+0.18); osc.connect(filter); osc2.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination); osc.start(now); osc2.start(now); activeSounds.set(midi,{osc,osc2,gain}); }catch(e){ console.warn(e); }}
@@ -2366,7 +2379,10 @@ W - k 6 j s`);
   }
   function setPracticeRange(start=0,full=false){clearCatalogNotes();state.rangeLesson=state.lesson.id;state.rangeStart=start;state.rangeFull=full;resetLessonState();render();}
   function practiceFragmentHtml(){const r=practiceRange();if(!r.size)return '';return '<section class="practice-fragment"><b>'+(r.partial?'Фрагмент упражнения '+(r.start+1)+'–'+r.end:'Упражнение целиком')+'</b> / '+window.PianoLearningUI.actionCountText(r.total)+'. Короткий фрагмент помогает сначала освоить движение.<br><button data-practice-start="'+Math.max(0,r.start-r.size)+'">Предыдущий фрагмент</button><button data-practice-start="'+(r.end<r.total?r.end:0)+'">'+(r.end<r.total?'Следующий фрагмент':'Первый фрагмент')+'</button><button id="practice-full">Играть целиком</button></section>';}
-  function resetLessonState(keepMessage=false){ cancelPendingGuideNotes(); clearScoreHolds(); gamePlayer?.resetLocal();state.preparationAttempt=null;if(state.preparationSelection&&window.PianoPreparationFragment.prepare(state.lesson)?.requirement.key!==state.preparationSelection.requirement.key)state.preparationSelection=null;stopPlayback(false); if(state.timer){clearInterval(state.timer);state.timer=null;} if(state.endingTimer!==null){clearTimeout(state.endingTimer);state.endingTimer=null;} state.awaitingEnding=false;state.stepIndex=practiceRange().start;state.started=false;state.completed=false;state.passed=false;state.attemptEvents=[];state.attemptBpm=0;state.attemptMidiSource='';state.attemptObservationInterrupted=false;state.attemptAssisted=false;state.awaitingRelease=false;state.assessment=null;state.errors=0;state.rhythmErrors=0;state.rhythmStartAt=0;state.rhythmBeatMs=0;state.rhythmLastOffsetMs=0;state.elapsed=0;state.startAt=0;state.timeExceeded=false;state.matchedChord=new Set(); state.playbackIndex=practiceRange().start; state.playbackBpm=lessonBpm(state.lesson); state.scoreScroll=0; state.scoreScrollLeft=0; state.scoreFollowPending=true; state.message=keepMessage?state.message:(state.contentSection==='pieces'?'Фрагмент':'Урок')+' сброшен. Нажми первую правильную клавишу, чтобы стартовать.'; state.messageType=''; if(openResponsePractice()){state.attemptMode='practice';state.rhythmCheck=false;if(!keepMessage)state.message='Свободная практика: сыграй вопрос, выдержи паузу и придумай свой ответ. Сверь его самостоятельно; нажатия не сравниваются с образцом.';} }
+  function resetLessonState(keepMessage=false){
+    state.coursePracticeResult=null;
+    cancelPendingGuideNotes(); clearScoreHolds(); gamePlayer?.resetLocal();state.preparationAttempt=null;if(state.preparationSelection&&window.PianoPreparationFragment.prepare(state.lesson)?.requirement.key!==state.preparationSelection.requirement.key)state.preparationSelection=null;stopPlayback(false); if(state.timer){clearInterval(state.timer);state.timer=null;} if(state.endingTimer!==null){clearTimeout(state.endingTimer);state.endingTimer=null;} state.awaitingEnding=false;state.stepIndex=practiceRange().start;state.started=false;state.completed=false;state.passed=false;state.attemptEvents=[];state.attemptBpm=0;state.attemptMidiSource='';state.attemptObservationInterrupted=false;state.attemptAssisted=false;state.awaitingRelease=false;state.assessment=null;state.errors=0;state.rhythmErrors=0;state.rhythmStartAt=0;state.rhythmBeatMs=0;state.rhythmLastOffsetMs=0;state.elapsed=0;state.startAt=0;state.timeExceeded=false;state.matchedChord=new Set(); state.playbackIndex=practiceRange().start; state.playbackBpm=lessonBpm(state.lesson); state.scoreScroll=0; state.scoreScrollLeft=0; state.scoreFollowPending=true; state.message=keepMessage?state.message:(state.contentSection==='pieces'?'Фрагмент':'Урок')+' сброшен. Нажми первую правильную клавишу, чтобы стартовать.'; state.messageType=''; if(openResponsePractice()){state.attemptMode='practice';state.rhythmCheck=false;if(!keepMessage)state.message='Свободная практика: сыграй вопрос, выдержи паузу и придумай свой ответ. Сверь его самостоятельно; нажатия не сравниваются с образцом.';}
+  }
   function resetLesson(keepMessage=false){ saveSidebarScroll(); resetLessonState(keepMessage); render(); }
   function restartTrainerLesson(keepMessage=false){
     if(PORTAL_SITE&&gamePlayer?.retryResult?.())return;
@@ -2597,7 +2613,17 @@ W - k 6 j s`);
     }
     state.messageType='good'; saveUiPreferences(); render();
   }
-  function updateLiveStats(){ const e=document.getElementById('stat-elapsed'); if(e) e.textContent=state.elapsed.toFixed(1)+' c'; const st=document.getElementById('stat-status'); if(st) st.textContent=lessonStatusText(); const rem=document.getElementById('stat-left'); if(rem) rem.textContent=Math.max(0,visibleStepCount()-state.stepIndex); const er=document.getElementById('stat-errors'); if(er) er.textContent=state.errors+' / '+(state.attemptMode==='practice'?state.lesson.maxErrors:0); const rr=document.getElementById('stat-rhythm'); if(rr) rr.textContent=lessonRhythm()?(state.rhythmCheck?state.rhythmErrors+' / '+rhythmLimit():'выкл.'):'нет данных'; }
+  function updateLiveStats(){
+    const elapsed=document.getElementById('stat-elapsed');if(elapsed)elapsed.textContent=state.elapsed.toFixed(1)+' c';
+    const status=document.getElementById('stat-status');if(status)status.textContent=lessonStatusText();
+    const remaining=document.getElementById('stat-left');if(remaining)remaining.textContent=Math.max(0,visibleStepCount()-state.stepIndex);
+    const errors=document.getElementById('stat-errors'),rhythm=document.getElementById('stat-rhythm');
+    if(errors||rhythm){
+      const counters=practiceErrorStats(Boolean(lessonRhythm()));
+      if(errors)errors.textContent=counters.errors;
+      if(rhythm)rhythm.textContent=counters.rhythm;
+    }
+  }
   function startTimer(){ if(state.started) return; state.started=true; state.startAt=performance.now(); state.timer=setInterval(()=>{ if(!state.completed && state.started){ state.elapsed=(performance.now()-state.startAt)/1000; if(!state.timeExceeded && state.elapsed > state.lesson.timeLimit){ state.timeExceeded=true; state.message='Время вышло. Урок уже не зачтён, но можно доиграть до конца.'; state.messageType='warn'; renderMessageAndStats(); } else updateLiveStats(); } },200); renderMessageAndStats(); }
   const LEARNING_STORAGE_KEY='music-learning-piano-v1';
   function loadLearningProgress(){try{const value=JSON.parse(localStorage.getItem(LEARNING_STORAGE_KEY)||'{}');state.learningProgress=value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch{state.learningProgress={};}}
@@ -2710,7 +2736,15 @@ W - k 6 j s`);
       if(activePreparationFragment()){state.message='Короткая подготовка разобрана. Для проверки выбери челлендж; полное упражнение проверяется отдельно.';state.messageType='good';return;}
       const range=practiceRange();
       const nextLocked=sequentialCourse()&&state.contentSection==='learning'&&lessonNeighbors().nextLocked;
-      const playedWhole=state.started&&!range.partial&&state.stepIndex>=range.end&&!isSoftFailed();
+      const finishedWhole=state.started&&!range.partial&&state.stepIndex>=range.end;
+      const playedWhole=finishedWhole&&!isSoftFailed();
+      if(usesCoursePracticeLimit()&&finishedWhole){
+        state.coursePracticeResult={passed:playedWhole,limit:state.practiceErrorLimit};
+        if(!playedWhole){
+          state.message=state.timeExceeded?'Время вышло. Сыграй упражнение ещё раз.':'Общий лимит ошибок превышен. Сыграй упражнение ещё раз.';
+          state.messageType='warn';return;
+        }
+      }
       const notice=playedWhole?rememberCoursePractice():'';
       if(nextLocked&&playedWhole&&lessonNeighbors().next)state.message='Упражнение сыграно. Следующий урок открыт.'+notice;
       else if(nextLocked)state.message=range.partial?'Фрагмент разобран. Сыграй упражнение целиком, чтобы открыть следующий урок.':'Сыграй упражнение в пределах лимитов, чтобы открыть следующий урок.';
@@ -2825,7 +2859,18 @@ W - k 6 j s`);
     mode.value=state.learningMaterialMode;
     bindLearningMaterialControls();
   }
-  function addError(txt){ state.errors += 1; if(state.errors===state.lesson.maxErrors){ state.message=txt+' Это уже '+state.lesson.maxErrors+' ошибки: урок не зачтён, но можно продолжать играть.'; } else if(state.errors>state.lesson.maxErrors){ state.message=txt+' Урок уже не зачтён, но тренировка продолжается.'; } else state.message=txt; state.messageType='bad'; }
+  function addError(txt){
+    state.errors++;
+    state.message=txt;
+    if(usesCoursePracticeLimit()){
+      if(practiceErrorCount()>activePracticeErrorLimit())state.message+=' Общий лимит ошибок превышен. Можно доиграть.';
+    }else if(state.errors===state.lesson.maxErrors){
+      state.message+=' Это уже '+state.lesson.maxErrors+' ошибки: урок не зачтён, но можно продолжать играть.';
+    }else if(state.errors>state.lesson.maxErrors){
+      state.message+=' Урок уже не зачтён, но тренировка продолжается.';
+    }
+    state.messageType='bad';
+  }
 
   function checkCurrentRhythm(rhythm=lessonRhythm(),at=performance.now(),rest){
     const target=rhythm?.steps[state.stepIndex];
@@ -2842,6 +2887,8 @@ W - k 6 j s`);
     if(Math.abs(offsetMs)<=toleranceMs) return {checked:true,wrong:false,offsetMs};
     // The rest and its entry share one error even when both were out of time.
     if(!rest)state.rhythmErrors++;
+    // In course practice, the next beat follows the new attack after an off-beat entry.
+    if(usesCoursePracticeLimit())state.rhythmStartAt=at-expectedMs;
     return {checked:true,wrong:true,offsetMs,toleranceMs};
   }
 
@@ -4050,16 +4097,22 @@ W - k 6 j s`);
         '><span class="with-sticker">'+sticker(locked?'lock':control.icon)+escapeHtml(title)+'</span><span class="lesson-action-keys">'+shortcut+'</span></button>';
     }).join('');
   }
+  function practiceErrorStats(rhythmAvailable){
+    const showRhythm=rhythmAvailable&&state.rhythmCheck;
+    const rhythm=showRhythm?String(state.rhythmErrors):rhythmAvailable?'выкл.':'нет данных';
+    if(usesCoursePracticeLimit())return {errors:practiceErrorCount()+' / '+activePracticeErrorLimit(),rhythm:state.errors+' · '+rhythm};
+    const practice=state.attemptMode==='practice';
+    return {errors:state.errors+' / '+(practice?state.lesson.maxErrors:0),rhythm:showRhythm?rhythm+' / '+(practice?rhythmLimit():0):rhythm};
+  }
   function practiceStatsHtml(rhythmAvailable){
     if(openResponsePractice())return '';
-    const rhythmStatus=rhythmAvailable?(state.rhythmCheck?state.rhythmErrors+' / '+rhythmLimit():'выкл.'):'нет данных';
-    const maxErrors=state.attemptMode==='practice'?state.lesson.maxErrors:0;
+    const counters=practiceErrorStats(rhythmAvailable),sharedLimit=usesCoursePracticeLimit();
     return `<section class="stats${PORTAL_SITE?' portal-practice-stats':''}" aria-label="Ход занятия">
       <div class="stat"><small>Статус</small><strong id="stat-status">${lessonStatusText()}</strong></div>
       <div class="stat"><small>Время</small><strong id="stat-elapsed">${state.elapsed.toFixed(1)} c</strong></div>
       <div class="stat"><small>Лимит</small><strong>${state.lesson.timeLimit} c</strong></div>
-      <div class="stat"><small>Ошибки нот</small><strong id="stat-errors">${state.errors} / ${maxErrors}</strong></div>
-      <div class="stat"><small>Ошибки ритма</small><strong id="stat-rhythm">${rhythmStatus}</strong></div>
+      <div class="stat"><small>${sharedLimit?'Ошибки всего':'Ошибки нот'}</small><strong id="stat-errors">${counters.errors}</strong></div>
+      <div class="stat"><small>${sharedLimit?'Ноты · ритм':'Ошибки ритма'}</small><strong id="stat-rhythm">${counters.rhythm}</strong></div>
       <div class="stat"><small>Осталось</small><strong id="stat-left">${Math.max(0,visibleStepCount()-state.stepIndex)}</strong></div>
     </section>`;
   }
@@ -4207,8 +4260,8 @@ W - k 6 j s`);
       else if(portalPanel==='outcome')portalPanel='';
     }
     if(id){
-      const content=server?.details||'<div class="result-summary"><h2 class="result-heading with-sticker" id="game-result-title" tabindex="-1">'+sticker('check')+
-        (state.contentSection==='pieces'?'Фрагмент сыгран':'Практика завершена')+'</h2></div><p class="result-note">'+escapeHtml(state.message)+'</p>';
+      const content=server?.details||'<div class="result-summary"><h2 class="result-heading with-sticker" id="game-result-title" tabindex="-1">'+sticker(state.coursePracticeResult?.passed===false?'repeat':'check')+
+        (state.contentSection==='pieces'?'Фрагмент сыгран':practiceCompletionTitle())+'</h2></div><p class="result-note">'+escapeHtml(state.message)+'</p>';
       const html='<button type="button" class="trainer-float-close with-sticker" data-close-practice-panel aria-label="Закрыть результат">'+sticker('close')+'</button>'+
         content+'<div class="lesson-actions result-lesson-actions" role="group" aria-label="Что сыграть дальше">'+lessonActionsHtml(lessonNeighbors())+'</div>'+
         (server?.links?'<div class="result-actions">'+server.links+'</div>':'');
@@ -4257,6 +4310,14 @@ W - k 6 j s`);
     const tools=portalSheet('setup',PORTAL_SETUP_TITLE);
     const body=tools.querySelector('.trainer-float-body');
     body.insertAdjacentHTML('beforeend',portalMidiSettingsHtml());
+    if(COURSE_ROUTE_ENABLED&&state.contentSection==='learning'){
+      body.insertAdjacentHTML('beforeend',`<section class="trainer-setup-section">
+        <label class="field" for="practice-error-limit"><span>Допустимо ошибок в практике</span>
+          <input id="practice-error-limit" type="number" min="0" step="1" required value="${state.practiceErrorLimit}" aria-describedby="practice-error-limit-help">
+        </label>
+        <p id="practice-error-limit-help" class="trainer-setting-help">Общий лимит для неверных нот и ошибок ритма, включая паузы.</p>
+      </section>`);
+    }
     const keyboardOptions=keyboardToolsHtml();
     if(keyboardOptions)body.insertAdjacentHTML('beforeend','<section class="trainer-setup-section trainer-piano-settings" aria-labelledby="trainer-piano-settings-title"><h3 id="trainer-piano-settings-title">Экранное пианино</h3>'+keyboardOptions+'</section>');
     const account=document.createElement('div');
@@ -4392,6 +4453,17 @@ W - k 6 j s`);
       control?.focus?.({preventScroll:true});
     };
     const attempt=document.getElementById('attempt-mode');if(attempt)attempt.onchange=e=>setAttemptMode(e.target.value);
+    const practiceLimit=document.getElementById('practice-error-limit');
+    if(practiceLimit)practiceLimit.onchange=()=>{
+      const value=practiceLimit.valueAsNumber;
+      if(!Number.isSafeInteger(value)||value<0){
+        practiceLimit.value=state.practiceErrorLimit;
+        return;
+      }
+      state.practiceErrorLimit=value;
+      saveUiPreferences();
+      updateLiveStats();
+    };
     const memoryPractice=document.getElementById('memory-practice');if(memoryPractice)memoryPractice.onclick=()=>{setAttemptMode('practice');document.querySelector('.lesson-name')?.focus?.();};
     const memoryCheck=document.getElementById('start-memory-check');if(memoryCheck)memoryCheck.onclick=startMemoryCheck;
     if(!PORTAL_SITE){
@@ -4557,7 +4629,11 @@ W - k 6 j s`);
     return true;
   }
   async function boot(){
-    if(serviceClient){try{await serviceClient.init();loadUiPreferences();}catch(error){state.message=error.message;state.messageType='bad';}}
+    if(serviceClient){
+      try{await serviceClient.init();}
+      catch(error){state.message=error.message;state.messageType='bad';}
+      loadUiPreferences();
+    }
     if(COURSE_ROUTE_ENABLED&&!serviceClient.status().user){
       try{guestCourseMode=applicationBrowserStorage.getItem(GUEST_COURSE_MODE_KEY)==='free'?'free':'sequential';}catch{}
     }
