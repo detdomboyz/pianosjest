@@ -650,42 +650,86 @@ body[data-coral][data-portal-page="trainer"] { background: var(--surface); }
 #trainer-outcome .result-lesson-skill { border-top: 1px solid var(--line); margin: 10px 0 0; padding-top: 9px; font-size: .86rem; line-height: 1.5; overflow-wrap: anywhere; }
 #trainer-outcome .result-lesson-skill strong { display: block; font-size: .76rem; color: var(--accent); margin-bottom: 2px; }
 #trainer-outcome .result-celebration {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 1.65em;
-  height: 1.65em;
-  font-size: 1.25rem;
+  width: 33px;
+  height: 33px;
   flex: none;
-  isolation: isolate;
 }
-.result-burst > .melodia-emoji { animation: lesson-emoji-pop .58s cubic-bezier(.2,.8,.2,1) both; }
-.result-burst::before, .result-burst::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  width: 4px;
-  height: 4px;
-  border-radius: 2px;
-  background: transparent;
-  box-shadow: -21px -12px 0 var(--accent), 8px -24px 0 #e5ba77, 20px 11px 0 #e5ba77, -10px 21px 0 #caadf4;
-  animation: lesson-confetti .72s ease-out both;
+.lesson-celebration-art, .lesson-celebration-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   pointer-events: none;
+  user-select: none;
 }
-.result-burst::after { animation-delay: .08s; rotate: 57deg; }
-@keyframes lesson-emoji-pop {
-  0% { transform: scale(.7) rotate(-13deg); }
-  62% { transform: scale(1.16) rotate(8deg); }
-  100% { transform: scale(1); }
+.result-burst-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 31;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+  user-select: none;
 }
-@keyframes lesson-confetti {
-  0% { transform: scale(.25); opacity: 0; }
-  35% { opacity: 1; }
-  100% { transform: scale(1.36) rotate(20deg); opacity: 0; }
+.result-burst-origin { position: absolute; width: 0; height: 0; }
+.result-burst-halo {
+  position: absolute;
+  inset: -31px auto auto -31px;
+  width: 62px;
+  height: 62px;
+  border: 2px solid #ffc178;
+  border-radius: 50%;
+  box-shadow: 0 0 22px #ffa49475;
+  animation: lesson-burst-halo .74s ease-out both;
+}
+.result-burst-hero {
+  position: absolute;
+  inset: -139px auto auto -54px;
+  width: 108px;
+  height: 108px;
+  animation: lesson-burst-rise 1.55s cubic-bezier(.2,.8,.25,1) both;
+}
+.result-burst-particle {
+  position: absolute;
+  inset: -7px auto auto -5px;
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--particle-color);
+  animation: lesson-burst-confetti 1.23s cubic-bezier(.16,.68,.26,1) var(--particle-delay) both;
+}
+.result-burst-particle:nth-child(3n) {
+  width: 15px;
+  height: 15px;
+  clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 37%);
+}
+.result-burst-particle:nth-child(3n + 1) {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+@keyframes lesson-burst-halo {
+  from { opacity: .8; transform: scale(.28); }
+  to { opacity: 0; transform: scale(4.1); }
+}
+@keyframes lesson-burst-rise {
+  0% { opacity: 0; transform: translateY(107px) scale(.2) rotate(-12deg); }
+  19% { opacity: 1; transform: translateY(0) scale(1.12) rotate(5deg); }
+  40% { transform: translateY(-11px) scale(1) rotate(0); }
+  72% { opacity: 1; transform: translateY(-21px) scale(1) rotate(-5deg); }
+  100% { opacity: 0; transform: translateY(-43px) scale(.73) rotate(-8deg); }
+}
+@keyframes lesson-burst-confetti {
+  0% { opacity: 0; transform: translateY(-16px) scale(.15); }
+  15% { opacity: 1; }
+  58% { opacity: 1; transform: translate(calc(var(--particle-x) * .68), calc(var(--particle-y) * .72)) rotate(calc(var(--particle-angle) * .5)) scale(1.06); }
+  100% { opacity: 0; transform: translate(var(--particle-x), var(--particle-y)) rotate(var(--particle-angle)) scale(.56); }
+}
+@media (max-width: 760px) {
+  .result-burst-origin { transform: scale(.72); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .result-burst > .melodia-emoji, .result-burst::before, .result-burst::after { animation: none; }
-  .result-burst::before, .result-burst::after { display: none; }
+  .result-burst-viewport { display: none; }
 }
 #trainer-outcome .result-metrics { gap: 7px; margin-block: 6px; }
 #trainer-outcome .result-metrics strong { font-size: 1.06rem; }
