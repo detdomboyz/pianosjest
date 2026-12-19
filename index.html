@@ -4363,20 +4363,32 @@ W - k 6 j s`);
     result.setAttribute('aria-labelledby','game-result-title');
     layout.append(result);
   }
+  let portalResizePending=false,portalKeyboardHeight=null,portalScoreRoom=null;
   const portalKeyboardResizeObserver=PORTAL_SITE&&typeof ResizeObserver==='function'
-    ? new ResizeObserver(syncPortalKeyboardHeight)
+    ? new ResizeObserver(()=>{
+      if(portalResizePending)return;
+      portalResizePending=true;
+      // Apply layout changes after the observer's current delivery has finished.
+      requestAnimationFrame(()=>{
+        portalResizePending=false;
+        syncPortalKeyboardHeight();
+      });
+    })
     : null;
   function syncPortalKeyboardHeight(){
     if(!PORTAL_SITE)return;
-    const keyboard=app?.querySelector?.('.layout > .keyboard-panel');
+    const height=app?.querySelector?.('.layout > .keyboard-panel')?.offsetHeight;
+    if(!height)return;
     const score=app.querySelector?.('#score-view');
-    if(keyboard?.offsetHeight){
-      document.documentElement.style.setProperty('--portal-keyboard-height',keyboard.offsetHeight+'px');
-      if(score){
-        const top=score.getBoundingClientRect().top+(window.scrollY||0);
-        const room=Math.max(104,window.innerHeight-keyboard.offsetHeight-top-12);
-        document.documentElement.style.setProperty('--portal-score-room',room+'px');
-      }
+    const room=score?Math.max(104,window.innerHeight-height-score.getBoundingClientRect().top-(window.scrollY||0)-12):null;
+    const style=document.documentElement.style;
+    if(height!==portalKeyboardHeight){
+      style.setProperty('--portal-keyboard-height',height+'px');
+      portalKeyboardHeight=height;
+    }
+    if(room!==null&&room!==portalScoreRoom){
+      style.setProperty('--portal-score-room',room+'px');
+      portalScoreRoom=room;
     }
   }
   function render(){
@@ -4635,7 +4647,6 @@ W - k 6 j s`);
   window.addEventListener('popstate',restoreLessonNavigation);
   let keyboardResizeTimer=null;
   window.addEventListener('resize',()=>{ syncSideCardHeight(); syncPortalKeyboardHeight(); scheduleSidebarResizeFollow(); if(state.keyWidthMode==='auto'){ clearTimeout(keyboardResizeTimer); keyboardResizeTimer=setTimeout(()=>{state.keyWidthInitialized=false;autoFitKeyboardWidth(false);},120); } });
-  window.addEventListener('error', e=>{ app.innerHTML='<div class="error-screen"><b>Ошибка приложения:</b>\n'+escapeHtml(e.message||e.error||e)+'</div>'; });
   async function loadServicePracticeMelody(){
     if(!serviceClient)return false;
     const query=trainerQuery(),privateId=query.get('privateMelody'),publicId=query.get('publication');
@@ -4654,6 +4665,13 @@ W - k 6 j s`);
     themes.push({id:themeId,name:String(raw.title),order:themes.length+1,contentKind:'piece'});lessons.push(item);
     serviceTemporaryLessons.add(lessonId);serviceTemporaryThemes.add(themeId);state.lesson=item;state.contentSection='pieces';state.sectionEmpty=false;state.stepIndex=0;state.practiceStart=0;state.message=privateId?'Открыта личная мелодия. Редактор и публикация находятся в «Моей музыке».':'Открыта пользовательская публикация для практики.';
     return true;
+  }
+  let trainerStarted=false;
+  function reportTrainerStartupError(error){
+    console.error('Ошибка запуска тренажёра',error);
+    if(trainerStarted||!app)return;
+    app.innerHTML='<div class="error-screen" role="alert"><b>Не удалось открыть тренажёр.</b><p>Обнови страницу, чтобы повторить запуск.</p><button class="btn secondary" type="button" data-trainer-reload>Обновить страницу</button></div>';
+    app.querySelector('[data-trainer-reload]').onclick=()=>location.reload();
   }
   async function boot(){
     if(serviceClient){
@@ -4674,6 +4692,7 @@ W - k 6 j s`);
     connectMidiBridgeEvents();
     state.playbackBpm=lessonBpm(state.lesson);
     render();
+    trainerStarted=true;
     await loadCatalog();
     let servicePractice=false;try{servicePractice=await loadServicePracticeMelody();}catch(error){state.message=error.message;state.messageType='bad';}
     const initialSidebarFilter=state.lessonFilter;
@@ -4743,7 +4762,7 @@ W - k 6 j s`);
     snapshot:()=>({lessonId:state.lesson.id,stepIndex:state.stepIndex,playbackIndex:state.playbackIndex,playbackPlaying:state.playbackPlaying,playbackVisualActive:state.playbackVisualActive,scoreProgressIndex:scoreProgressIndex()}),
     diagnostics:window.PBT_RUN_DIAGNOSTICS
   };
-  boot();
+  void boot().catch(reportTrainerStartupError);
 })();
 </script>
 </body>

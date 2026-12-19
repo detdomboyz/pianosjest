@@ -11,7 +11,7 @@ function loadApp(options={}) {
   const appRoot=path.resolve(options.appRoot||ROOT);
   const context = vm.createContext({
     console:options.console||console, URL, URLSearchParams, TextEncoder, setTimeout:options.timers?.setTimeout||setTimeout, clearTimeout:options.timers?.clearTimeout||clearTimeout, setInterval:options.timers?.setInterval||setInterval, clearInterval:options.timers?.clearInterval||clearInterval,
-    performance:{now:()=>options.clock?.now??Date.now()},requestAnimationFrame:options.requestAnimationFrame,
+    performance:{now:()=>options.clock?.now??Date.now()},requestAnimationFrame:options.requestAnimationFrame,ResizeObserver:options.ResizeObserver,
     location: options.location||{ search: options.search||'', protocol:'http:' }, navigator: {locks:options.locks,requestMIDIAccess:options.requestMIDIAccess}, fetch:options.fetch, EventSource:options.EventSource,
     document: options.document||{ getElementById: id => options.elements?.[id]||{}, querySelector: selector => options.selectors?.[selector]||null, addEventListener() {} },
     localStorage: options.storage||{ getItem: () => null, setItem() { throw new Error('Tests must not write user storage'); } },
@@ -26,7 +26,7 @@ function loadApp(options={}) {
   let source = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
   if(options.unreviewed)source=source.replace('  installReviewedLessons();','  /* Frozen pre-review catalogue for migration regression tests. */');
   const exportCode = `globalThis.testApp = {
-    lessons, themes, BEGINNER_CURRICULUM, KEY_MAP, state, makeLesson, parsePattern, installReviewedLessons, normalizeLessonRhythm, normalizeLessonGuide, lessonSpacesBefore,boot,
+    lessons, themes, BEGINNER_CURRICULUM, KEY_MAP, state, makeLesson, parsePattern, installReviewedLessons, normalizeLessonRhythm, normalizeLessonGuide, lessonSpacesBefore,boot,reportTrainerStartupError,
     buildFingeringPlan, ensureFingeringPlan, fingeringSignature, serializeFingeringPlan,
     normalizeStoredFingeringPlan, fingeringSelfCheck, auditBeginnerCurriculum,
     lessonHandMode, fingerLayoutReachCost, fingerHint, stepMidiList, phraseGap,
@@ -44,9 +44,10 @@ function loadApp(options={}) {
     setTestLesson:lesson=>{state.lesson=lesson;resetLessonState();}
   };`;
   // The explicit marker makes unexpected startup changes fail loudly.
-  if (!source.includes('  boot();')) throw new Error('App boot marker not found');
+  const bootCall='  void boot().catch(reportTrainerStartupError);';
+  if (!source.includes(bootCall)) throw new Error('App boot marker not found');
   const stubs=options.events?`render=()=>{};renderKeyboardOnly=()=>{};renderMessageAndStats=()=>{};saveScoreScroll=()=>{};saveSidebarScroll=()=>{};playSound=()=>{};stopSound=()=>{};${options.playback?(options.AudioContext?'':'ensureAudio=()=>{};playPreviewMidi=()=>{};')+'renderScoreViewOnly=()=>{};':'stopPlayback=()=>{};'}`:'';
-  vm.runInContext(source.replace('  boot();',stubs+exportCode), context, { filename: 'index.html' });
+  vm.runInContext(source.replace(bootCall,stubs+exportCode), context, { filename: 'index.html' });
   return context.testApp;
 }
 

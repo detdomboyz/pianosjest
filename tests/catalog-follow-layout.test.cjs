@@ -42,6 +42,74 @@ test('the portal catalog gets the rendered keyboard height on mount and resize',
  keyboard.offsetHeight=295;events.get('resize')();
  assert.equal(measurements.get('--portal-keyboard-height'),'295px');
 });
+
+function resizeFixture(){
+ const keyboard={offsetHeight:185},score={getBoundingClientRect:()=>({top:302})};
+ const writes=[],frames=[],events=new Map(),reloadButton={};
+ const root={
+  innerHTML:'<main>Текущий урок</main>',
+  querySelector(selector){
+   if(selector.startsWith('.layout > .keyboard-panel'))return keyboard;
+   if(selector==='#score-view')return score;
+   if(selector==='[data-trainer-reload]')return reloadButton;
+   return null;
+  }
+ };
+ let onResize,observed,reloads=0;
+ const document={
+  documentElement:{style:{setProperty:(name,value)=>writes.push([name,value])}},
+  getElementById:id=>id==='app'?root:null,
+  querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}
+ };
+ const app=loadApp({
+  document,viewport:{width:1440,height:790},
+  location:{search:'',protocol:'http:',reload(){reloads++;}},
+  console:{error(){}},
+  serviceClient:{storage:{getItem:()=>null,setItem(){}},status:()=>({user:null,locked:false})},
+  onWindowEvent:(name,fn)=>events.set(name,fn),
+  requestAnimationFrame:fn=>frames.push(fn),
+  ResizeObserver:class {
+   constructor(callback){onResize=callback;}
+   observe(target){observed=target;}
+  }
+ });
+ app.state.keyWidthMode='manual';
+ return {app,keyboard,root,writes,frames,events,reloadButton,reloads:()=>reloads,notify:()=>onResize([{target:observed}])};
+}
+
+test('piano resizing defers layout writes to one frame and keeps matching measurements',()=>{
+ const f=resizeFixture();
+ f.app.bindAfterRender();
+ assert.deepEqual(f.writes,[['--portal-keyboard-height','185px'],['--portal-score-room','291px']]);
+ f.keyboard.offsetHeight=170;
+ f.notify();
+ f.notify();
+ assert.equal(f.writes.length,2,'ResizeObserver callback must not change its own layout');
+ assert.equal(f.frames.length,1);
+ f.frames.shift()();
+ assert.deepEqual(f.writes.slice(2),[['--portal-keyboard-height','170px'],['--portal-score-room','306px']]);
+ f.notify();
+ f.frames.shift()();
+ assert.equal(f.writes.length,4,'unchanged geometry must not be written again');
+});
+
+test('a window error leaves the current lesson and keyboard in place',()=>{
+ const f=resizeFixture();
+ const content=f.root.innerHTML;
+ f.events.get('error')?.({message:'ResizeObserver loop completed with undelivered notifications.'});
+ assert.equal(f.root.innerHTML,content);
+ f.events.get('error')?.({message:'An unrelated exception in a listener'});
+ assert.equal(f.root.innerHTML,content);
+});
+
+test('an error before the trainer starts offers to reload',()=>{
+ const f=resizeFixture();
+ f.app.reportTrainerStartupError(Error('initial data unavailable'));
+ assert.match(f.root.innerHTML,/role="alert".*Не удалось открыть тренажёр/s);
+ f.reloadButton.onclick();
+ assert.equal(f.reloads(),1);
+});
+
 test('a stale follow callback cannot scroll a replaced sidebar',()=>{
  const f=fixture();f.app.restoreSidebarPosition();f.grow();const n=f.writes();f.replaceSide();f.flush();assert.equal(f.writes(),n);
 });
